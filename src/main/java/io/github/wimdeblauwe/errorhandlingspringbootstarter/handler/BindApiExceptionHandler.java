@@ -62,7 +62,7 @@ public class BindApiExceptionHandler extends AbstractApiExceptionHandler {
         if (bindingResult.hasGlobalErrors()) {
             bindingResult.getGlobalErrors().stream()
                          .map(globalError -> new ApiGlobalError(errorCodeMapper.getErrorCode(Objects.requireNonNull(globalError.getCode())),
-                                                                errorMessageMapper.getErrorMessage(globalError.getCode(), Objects.requireNonNull(globalError.getDefaultMessage()))))
+                                                                errorMessageMapper.getErrorMessage(globalError.getCode(), globalError.getDefaultMessage())))
                          .forEach(response::addGlobalError);
         }
 
@@ -75,10 +75,11 @@ public class BindApiExceptionHandler extends AbstractApiExceptionHandler {
         return errorCodeMapper.getErrorCode(fieldSpecificCode, Objects.requireNonNull(code));
     }
 
+    @Nullable
     private String getMessage(FieldError fieldError) {
         String code = fieldError.getCode();
         String fieldSpecificCode = fieldError.getField() + "." + code;
-        return errorMessageMapper.getErrorMessage(fieldSpecificCode, Objects.requireNonNull(code), Objects.requireNonNull(fieldError.getDefaultMessage()));
+        return errorMessageMapper.getErrorMessage(fieldSpecificCode, Objects.requireNonNull(code), fieldError.getDefaultMessage());
     }
 
     private String getMessage(BindingResult bindingResult) {

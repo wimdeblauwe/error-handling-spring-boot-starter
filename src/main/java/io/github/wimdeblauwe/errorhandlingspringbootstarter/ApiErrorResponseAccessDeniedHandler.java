@@ -1,10 +1,8 @@
 package io.github.wimdeblauwe.errorhandlingspringbootstarter;
 
-import tools.jackson.databind.ObjectMapper;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.ErrorCodeMapper;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.ErrorMessageMapper;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.HttpStatusMapper;
-import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpStatus;
@@ -12,10 +10,10 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.web.access.AccessDeniedHandler;
+import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.util.Objects;
 
 /**
  * Use this {@link AccessDeniedHandler} implementation if you want to have a consistent response
@@ -66,7 +64,7 @@ public class ApiErrorResponseAccessDeniedHandler implements AccessDeniedHandler 
             throws IOException {
         ApiErrorResponse errorResponse = createResponse(accessDeniedException);
 
-        response.setStatus(Objects.requireNonNull(errorResponse.getHttpStatus()).value());
+        response.setStatus(errorResponse.getHttpStatus().value());
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         response.setCharacterEncoding(StandardCharsets.UTF_8.toString());
         response.getWriter().write(objectMapper.writeValueAsString(errorResponse));

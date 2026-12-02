@@ -7,7 +7,6 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.annotation.AnnotationUtils;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.util.ReflectionUtils;
 import org.springframework.util.StringUtils;
@@ -113,7 +112,7 @@ public class DefaultFallbackApiExceptionHandler implements FallbackApiExceptionH
             BeanInfo beanInfo = Introspector.getBeanInfo(exceptionClass);
             PropertyDescriptor[] propertyDescriptors = beanInfo.getPropertyDescriptors();
             for (PropertyDescriptor propertyDescriptor : propertyDescriptors) {
-                if (propertyDescriptor.getReadMethod().equals(method)) {
+                if (method.equals(propertyDescriptor.getReadMethod())) {
                     return propertyDescriptor.getName();
                 }
             }

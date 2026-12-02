@@ -7,8 +7,6 @@ import org.springframework.web.reactive.function.BodyInserters;
 import org.springframework.web.reactive.function.server.ServerResponse;
 import reactor.core.publisher.Mono;
 
-import java.util.Objects;
-
 public class ReactiveProblemDetailResponseFactory implements ReactiveResponseFactory {
     private final ProblemDetailFactory problemDetailFactory;
 
@@ -18,7 +16,7 @@ public class ReactiveProblemDetailResponseFactory implements ReactiveResponseFac
 
     @Override
     public Mono<ServerResponse> create(ApiErrorResponse errorResponse) {
-        return ServerResponse.status(Objects.requireNonNull(errorResponse.getHttpStatus()))
+        return ServerResponse.status(errorResponse.getHttpStatus())
                              .contentType(MediaType.APPLICATION_PROBLEM_JSON)
                              .body(BodyInserters.fromValue(problemDetailFactory.build(errorResponse)));
     }

@@ -12,9 +12,9 @@ endif::[]
 
 image:https://github.com/wimdeblauwe/error-handling-spring-boot-starter/actions/workflows/build.yml/badge.svg[]
 
-image:https://maven-badges.herokuapp.com/maven-central/io.github.wimdeblauwe/error-handling-spring-boot-starter/badge.svg["Maven Central",link="https://search.maven.org/search?q=a:error-handling-spring-boot-starter"]
+image:https://img.shields.io/maven-central/v/io.github.wimdeblauwe/error-handling-spring-boot-starter[Maven Central Version]
 
-toc::[]
+📕 Want to write production-ready Spring Boot starters like this one? Read https://www.wimdeblauwe.com/books/crafting-spring-boot-starters/[Crafting Spring Boot Starters].
 
 == Goal
 
@@ -32,6 +32,11 @@ NOTE: Documentation is very important to us, so if you find something missing fr
 
 |===
 |error-handling-spring-boot-starter |Spring Boot|Minimum Java version|Docs
+
+|https://github.com/wimdeblauwe/error-handling-spring-boot-starter/releases/tag/5.2.0[5.2.0]
+|4.1.x
+|17
+|https://wimdeblauwe.github.io/error-handling-spring-boot-starter/5.2.0/[Documentation 5.2.0]
 
 |https://github.com/wimdeblauwe/error-handling-spring-boot-starter/releases/tag/5.1.1[5.1.1]
 |4.0.x
