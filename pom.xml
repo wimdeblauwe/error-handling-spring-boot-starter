@@ -22,7 +22,7 @@
         <json-unit.version>4.1.1</json-unit.version>
 
         <!-- Plugins -->
-        <maven-compiler-plugin.version>3.14.1</maven-compiler-plugin.version>
+        <maven-compiler-plugin.version>3.16.0</maven-compiler-plugin.version>
         <errorprone.version>2.53.0</errorprone.version>
         <nullaway.version>0.14.4</nullaway.version>
         <maven-surefire-plugin.version>3.5.4</maven-surefire-plugin.version>
