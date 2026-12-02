@@ -54,45 +54,37 @@ public class ConstraintViolationApiExceptionHandler extends AbstractApiException
         violations.stream()
                   // sort violations to ensure deterministic order
                   .sorted(Comparator.comparing(constraintViolation -> constraintViolation.getPropertyPath().toString()))
-                  .map(constraintViolation -> {
-                      Optional<Path.Node> leafNode = getLeafNode(constraintViolation.getPropertyPath());
-                      if (leafNode.isPresent()) {
-                          Path.Node node = leafNode.get();
-                          ElementKind elementKind = node.getKind();
-                          if (elementKind == ElementKind.PROPERTY) {
-                              return new ApiFieldError(getCode(constraintViolation),
-                                                       node.toString(),
-                                                       getMessage(constraintViolation),
-                                                       constraintViolation.getInvalidValue(),
-                                                       getPath(constraintViolation));
-                          } else if (elementKind == ElementKind.BEAN) {
-                              return new ApiGlobalError(getCode(constraintViolation),
-                                                        getMessage(constraintViolation));
-                          } else if (elementKind == ElementKind.PARAMETER) {
-                              return new ApiParameterError(getCode(constraintViolation),
-                                                           node.toString(),
-                                                           getMessage(constraintViolation),
-                                                           constraintViolation.getInvalidValue());
-                          } else {
-                              LOGGER.warn("Unable to convert constraint violation with element kind {}: {}", elementKind, constraintViolation);
-                              return null;
-                          }
-                      } else {
-                          LOGGER.warn("Unable to convert constraint violation: {}", constraintViolation);
-                          return null;
-                      }
-                  })
-                  .forEach(error -> {
-                      if (error instanceof ApiFieldError apiFieldError) {
-                          response.addFieldError(apiFieldError);
-                      } else if (error instanceof ApiGlobalError apiGlobalError) {
-                          response.addGlobalError(apiGlobalError);
-                      } else if (error instanceof ApiParameterError apiParameterError) {
-                          response.addParameterError(apiParameterError);
-                      }
-                  });
+                  .forEach(constraintViolation -> addError(response, constraintViolation));
 
         return response;
+    }
+
+    private void addError(ApiErrorResponse response, ConstraintViolation<?> constraintViolation) {
+        Optional<Path.Node> leafNode = getLeafNode(constraintViolation.getPropertyPath());
+        if (leafNode.isEmpty()) {
+            LOGGER.warn("Unable to convert constraint violation: {}", constraintViolation);
+            return;
+        }
+
+        Path.Node node = leafNode.get();
+        ElementKind elementKind = node.getKind();
+        if (elementKind == ElementKind.PROPERTY) {
+            response.addFieldError(new ApiFieldError(getCode(constraintViolation),
+                                                     node.toString(),
+                                                     getMessage(constraintViolation),
+                                                     constraintViolation.getInvalidValue(),
+                                                     getPath(constraintViolation)));
+        } else if (elementKind == ElementKind.BEAN) {
+            response.addGlobalError(new ApiGlobalError(getCode(constraintViolation),
+                                                       getMessage(constraintViolation)));
+        } else if (elementKind == ElementKind.PARAMETER) {
+            response.addParameterError(new ApiParameterError(getCode(constraintViolation),
+                                                             node.toString(),
+                                                             getMessage(constraintViolation),
+                                                             constraintViolation.getInvalidValue()));
+        } else {
+            LOGGER.warn("Unable to convert constraint violation with element kind {}: {}", elementKind, constraintViolation);
+        }
     }
 
     private Optional<Path.Node> getLeafNode(Path path) {
@@ -130,6 +122,7 @@ public class ConstraintViolationApiExceptionHandler extends AbstractApiException
         return errorCodeMapper.getErrorCode(fieldSpecificCode, code);
     }
 
+    @Nullable
     private String getMessage(ConstraintViolation<?> constraintViolation) {
         String code = constraintViolation.getConstraintDescriptor().getAnnotation().annotationType().getSimpleName();
         String fieldSpecificCode = constraintViolation.getPropertyPath().toString() + "." + code;

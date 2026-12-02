@@ -336,6 +336,32 @@ class DefaultFallbackApiExceptionHandlerTest {
             assertThat(response.getMessage()).isEqualTo("test message");
             assertThat(response.getProperties()).hasEntrySatisfying("myProperty", new HamcrestCondition<>(Matchers.is("myValue")));
         }
+
+        @Test
+        void testResponseErrorPropertyOnMethodWithSetterOnlyPropertyPresent() {
+            ErrorHandlingProperties properties = new ErrorHandlingProperties();
+            DefaultFallbackApiExceptionHandler handler = createDefaultFallbackApiExceptionHandler(properties);
+            ApiErrorResponse response = handler.handle(new ExceptionWithSetterOnlyProperty("myValue"));
+            assertThat(response.getProperties()).hasEntrySatisfying("myProperty", new HamcrestCondition<>(Matchers.is("myValue")));
+        }
+    }
+
+    static class ExceptionWithSetterOnlyProperty extends RuntimeException {
+        private final String myProperty;
+
+        ExceptionWithSetterOnlyProperty(String myProperty) {
+            this.myProperty = myProperty;
+        }
+
+        @ResponseErrorProperty
+        public String getMyProperty() {
+            return myProperty;
+        }
+
+        // A write-only bean property: its PropertyDescriptor has no read method.
+        // The name sorts before "myProperty", so it is visited first.
+        public void setAWriteOnlyProperty(String value) {
+        }
     }
 
     @Test

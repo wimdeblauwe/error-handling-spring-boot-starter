@@ -3,7 +3,6 @@ package io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.ErrorHandlingProperties;
 import org.jspecify.annotations.Nullable;
 
-import java.util.Objects;
 import java.util.Optional;
 
 import static org.springframework.util.StringUtils.hasText;
@@ -31,7 +30,8 @@ public class ErrorMessageMapper {
         return Optional.ofNullable(getErrorMessageFromProperties(exception.getClass()));
     }
 
-    public String getErrorMessage(String fieldSpecificCode, String code, String defaultMessage) {
+    @Nullable
+    public String getErrorMessage(String fieldSpecificCode, String code, @Nullable String defaultMessage) {
         if (properties.getMessages().containsKey(fieldSpecificCode)) {
             return properties.getMessages().get(fieldSpecificCode);
         }
@@ -39,7 +39,8 @@ public class ErrorMessageMapper {
         return getErrorMessage(code, defaultMessage);
     }
 
-    public String getErrorMessage(String code, String defaultMessage) {
+    @Nullable
+    public String getErrorMessage(String code, @Nullable String defaultMessage) {
         if (properties.getMessages().containsKey(code)) {
             return properties.getMessages().get(code);
         }

@@ -1,15 +1,14 @@
 package io.github.wimdeblauwe.errorhandlingspringbootstarter.servlet;
 
-import tools.jackson.databind.ObjectMapper;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.ApiErrorResponse;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.ErrorHandlingFacade;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.web.filter.OncePerRequestFilter;
+import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
-import java.util.Objects;
 
 public class FilterChainExceptionHandlerFilter extends OncePerRequestFilter {
 
@@ -29,7 +28,7 @@ public class FilterChainExceptionHandlerFilter extends OncePerRequestFilter {
             filterChain.doFilter(request, response);
         } catch (Exception ex) {
             ApiErrorResponse errorResponse = errorHandlingFacade.handle(ex);
-            response.setStatus(Objects.requireNonNull(errorResponse.getHttpStatus()).value());
+            response.setStatus(errorResponse.getHttpStatus().value());
             var jsonResponseBody = objectMapper.writeValueAsString(errorResponse);
             response.getWriter().write(jsonResponseBody);
         }

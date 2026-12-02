@@ -4,13 +4,17 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.json.JsonTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.exc.MismatchedInputException;
 
 import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 @JsonTest
 @Import(ErrorHandlingProperties.class)
@@ -40,7 +44,7 @@ class ApiErrorResponseDeserializationTest {
             .containsExactly(
                 "USER_NOT_FOUND",
                 "Could not find user with id 123",
-                null,
+                HttpStatus.INTERNAL_SERVER_ERROR,
                 List.of(),
                 List.of(),
                 List.of(),
@@ -63,6 +67,57 @@ class ApiErrorResponseDeserializationTest {
                 ApiErrorResponse::getMessage,
                 ApiErrorResponse::getHttpStatus)
             .containsExactly("USER_NOT_FOUND", "Could not find user with id 123", HttpStatusCode.valueOf(404));
+    }
+
+    @Test
+    void nullAndMissingMessagesAndPathStayNull() {
+        var json = """
+            {
+              "code": "VALIDATION_FAILED",
+              "message": null,
+              "fieldErrors": [
+                {
+                  "code": "INVALID",
+                  "property": "name",
+                  "message": null,
+                  "rejectedValue": null,
+                  "path": null
+                },
+                {
+                  "code": "INVALID",
+                  "property": "other"
+                }
+              ],
+              "globalErrors": [
+                {
+                  "code": "ValidCustomer"
+                }
+              ]
+            }""";
+
+        var response = objectMapper.readValue(json, ApiErrorResponse.class);
+
+        assertThat(response.getMessage()).isNull();
+        assertThat(response.getFieldErrors())
+            .extracting(ApiFieldError::getProperty, ApiFieldError::getMessage, ApiFieldError::getPath)
+            .containsExactly(
+                tuple("name", null, null),
+                tuple("other", null, null));
+        assertThat(response.getGlobalErrors()).singleElement()
+            .extracting(ApiGlobalError::getMessage)
+            .isNull();
+    }
+
+    @Test
+    void missingCodeFails() {
+        var json = """
+            {
+              "message": "Something went wrong"
+            }""";
+
+        assertThatThrownBy(() -> objectMapper.readValue(json, ApiErrorResponse.class))
+            .isInstanceOf(MismatchedInputException.class)
+            .hasMessageContaining("Missing required property 'code'");
     }
 
     @Test

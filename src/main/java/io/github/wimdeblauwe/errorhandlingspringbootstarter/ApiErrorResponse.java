@@ -13,7 +13,6 @@ import java.util.Map;
 
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public class ApiErrorResponse {
-    @Nullable
     private final HttpStatusCode httpStatus;
     private final String code;
     @Nullable
@@ -23,7 +22,7 @@ public class ApiErrorResponse {
     private final List<ApiGlobalError> globalErrors;
     private final List<ApiParameterError> parameterErrors;
 
-    public ApiErrorResponse(@Nullable HttpStatusCode httpStatus, String code, @Nullable String message) {
+    public ApiErrorResponse(HttpStatusCode httpStatus, String code, @Nullable String message) {
         this.httpStatus = httpStatus;
         this.code = code;
         this.message = message;
@@ -33,7 +32,6 @@ public class ApiErrorResponse {
         this.parameterErrors = new ArrayList<>();
     }
 
-    @Nullable
     @JsonIgnore
     public HttpStatusCode getHttpStatus() {
         return httpStatus;

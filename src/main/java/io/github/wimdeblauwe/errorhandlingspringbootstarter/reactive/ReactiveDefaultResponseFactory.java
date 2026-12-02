@@ -6,12 +6,10 @@ import org.springframework.web.reactive.function.BodyInserters;
 import org.springframework.web.reactive.function.server.ServerResponse;
 import reactor.core.publisher.Mono;
 
-import java.util.Objects;
-
 public class ReactiveDefaultResponseFactory implements ReactiveResponseFactory {
     @Override
     public Mono<ServerResponse> create(ApiErrorResponse errorResponse) {
-        return ServerResponse.status(Objects.requireNonNull(errorResponse.getHttpStatus()))
+        return ServerResponse.status(errorResponse.getHttpStatus())
                              .contentType(MediaType.APPLICATION_JSON)
                              .body(BodyInserters.fromValue(errorResponse));
     }

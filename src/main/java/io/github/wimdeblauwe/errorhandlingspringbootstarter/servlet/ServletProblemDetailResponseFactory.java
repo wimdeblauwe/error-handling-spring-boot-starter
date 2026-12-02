@@ -6,8 +6,6 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 
-import java.util.Objects;
-
 class ServletProblemDetailResponseFactory implements ServletResponseFactory {
 
     private final ProblemDetailFactory problemDetailFactory;
@@ -19,7 +17,7 @@ class ServletProblemDetailResponseFactory implements ServletResponseFactory {
     @Override
     public ResponseEntity<?> create(ApiErrorResponse errorResponse) {
         ProblemDetail problemDetail = problemDetailFactory.build(errorResponse);
-        return ResponseEntity.status(Objects.requireNonNull(errorResponse.getHttpStatus()))
+        return ResponseEntity.status(errorResponse.getHttpStatus())
                              .contentType(MediaType.APPLICATION_PROBLEM_JSON)
                              .body(problemDetail);
     }

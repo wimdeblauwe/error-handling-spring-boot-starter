@@ -6,7 +6,6 @@ import org.springframework.boot.logging.LogLevel;
 import org.springframework.http.HttpStatusCode;
 
 import java.util.Map;
-import java.util.Objects;
 
 public class LoggingService {
     private static final Logger LOGGER = LoggerFactory.getLogger(LoggingService.class);
@@ -20,12 +19,11 @@ public class LoggingService {
     }
 
     public void logException(ApiErrorResponse errorResponse, Throwable exception) {
-        if(!loggingServiceFilter.shouldLogException(errorResponse, exception)) {
+        if (!loggingServiceFilter.shouldLogException(errorResponse, exception)) {
             return;
         }
 
         HttpStatusCode httpStatus = errorResponse.getHttpStatus();
-        Objects.requireNonNull(httpStatus);
         if (properties.getFullStacktraceClasses().contains(exception.getClass())) {
             logAccordingToRequestedLogLevel(httpStatus, exception, true);
         } else if (!properties.getFullStacktraceHttpStatuses().isEmpty()) {

@@ -6,7 +6,6 @@ import tools.jackson.core.JsonGenerator;
 import tools.jackson.databind.SerializationContext;
 
 import java.util.List;
-import java.util.Objects;
 
 @JacksonComponent
 public class ApiErrorResponseSerializer extends ObjectValueSerializer<ApiErrorResponse> {
@@ -22,7 +21,7 @@ public class ApiErrorResponseSerializer extends ObjectValueSerializer<ApiErrorRe
                                 JsonGenerator jsonGenerator,
                                 SerializationContext serializationContext) {
         if (properties.isHttpStatusInJsonResponse()) {
-            jsonGenerator.writeNumberProperty("status", Objects.requireNonNull(errorResponse.getHttpStatus()).value());
+            jsonGenerator.writeNumberProperty("status", errorResponse.getHttpStatus().value());
         }
         ErrorHandlingProperties.JsonFieldNames fieldNames = properties.getJsonFieldNames();
         jsonGenerator.writeStringProperty(fieldNames.getCode(), errorResponse.getCode());
@@ -33,12 +32,12 @@ public class ApiErrorResponseSerializer extends ObjectValueSerializer<ApiErrorRe
             jsonGenerator.writeArrayPropertyStart(fieldNames.getFieldErrors());
             for (ApiFieldError fieldError : fieldErrors) {
                 jsonGenerator.writeStartObject()
-                    .writeStringProperty(fieldNames.getCode(), fieldError.getCode())
-                    .writeStringProperty(fieldNames.getMessage(), fieldError.getMessage())
-                    .writeStringProperty("property", fieldError.getProperty())
-                    .writePOJOProperty("rejectedValue", fieldError.getRejectedValue())
-                    .writeStringProperty("path", fieldError.getPath())
-                    .writeEndObject();
+                             .writeStringProperty(fieldNames.getCode(), fieldError.getCode())
+                             .writeStringProperty(fieldNames.getMessage(), fieldError.getMessage())
+                             .writeStringProperty("property", fieldError.getProperty())
+                             .writePOJOProperty("rejectedValue", fieldError.getRejectedValue())
+                             .writeStringProperty("path", fieldError.getPath())
+                             .writeEndObject();
             }
             jsonGenerator.writeEndArray();
         }
@@ -48,9 +47,9 @@ public class ApiErrorResponseSerializer extends ObjectValueSerializer<ApiErrorRe
             jsonGenerator.writeArrayPropertyStart(fieldNames.getGlobalErrors());
             for (ApiGlobalError globalError : globalErrors) {
                 jsonGenerator.writeStartObject()
-                    .writeStringProperty(fieldNames.getCode(), globalError.getCode())
-                    .writeStringProperty(fieldNames.getMessage(), globalError.getMessage())
-                    .writeEndObject();
+                             .writeStringProperty(fieldNames.getCode(), globalError.getCode())
+                             .writeStringProperty(fieldNames.getMessage(), globalError.getMessage())
+                             .writeEndObject();
             }
             jsonGenerator.writeEndArray();
         }
@@ -60,11 +59,11 @@ public class ApiErrorResponseSerializer extends ObjectValueSerializer<ApiErrorRe
             jsonGenerator.writeArrayPropertyStart(fieldNames.getParameterErrors());
             for (ApiParameterError parameterError : parameterErrors) {
                 jsonGenerator.writeStartObject()
-                    .writeStringProperty(fieldNames.getCode(), parameterError.getCode())
-                    .writeStringProperty(fieldNames.getMessage(), parameterError.getMessage())
-                    .writeStringProperty("parameter", parameterError.getParameter())
-                    .writePOJOProperty("rejectedValue", parameterError.getRejectedValue())
-                    .writeEndObject();
+                             .writeStringProperty(fieldNames.getCode(), parameterError.getCode())
+                             .writeStringProperty(fieldNames.getMessage(), parameterError.getMessage())
+                             .writeStringProperty("parameter", parameterError.getParameter())
+                             .writePOJOProperty("rejectedValue", parameterError.getRejectedValue())
+                             .writeEndObject();
             }
             jsonGenerator.writeEndArray();
         }
