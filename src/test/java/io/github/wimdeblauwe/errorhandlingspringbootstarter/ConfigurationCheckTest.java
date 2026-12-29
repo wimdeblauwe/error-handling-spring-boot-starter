@@ -225,7 +225,14 @@ class ConfigurationCheckTest {
         // Printed by the failure analyzer
         assertThat(output).contains("APPLICATION FAILED TO START",
                                     "Use error.handling.default-code-strategy=FULLY_QUALIFIED_NAME",
-                                    "Update your configuration as described above.");
+                                    "Update your configuration as described above.",
+                                    "/current/migrate-to-6/");
+    }
+
+    @Test
+    void linksTheMigrationGuideOfTheSameVersion() {
+        assertThat(RemovedPropertiesFailureAnalyzer.getMigrationGuideUrl("6.0.0-rc.1"))
+                .isEqualTo("https://wimdeblauwe.github.io/error-handling-spring-boot-starter/6.0.0-rc.1/migrate-to-6/");
     }
 
     /**
