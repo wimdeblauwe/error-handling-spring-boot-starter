@@ -256,6 +256,47 @@ class ServletErrorHandlingConfigurationTest {
     }
 
     @Test
+    void failingHandlerGivesTheDefaultResponse(CapturedOutput output) {
+        List<Throwable> reports = new ArrayList<>();
+        RuntimeException exception = new RuntimeException("Original error");
+        contextRunner.withBean("failingHandler", ApiExceptionHandler.class, () -> new HandlerWithoutOrder("NOT_USED") {
+                         @Override
+                         public ApiErrorResponse handle(ErrorContext context) {
+                             throwUnchecked(new IOException("Error in handler"));
+                             return super.handle(context);
+                         }
+                     })
+                     .withBean("nextHandler", ApiExceptionHandler.class, () -> new HandlerWithoutOrder("NEXT_HANDLER"))
+                     .withBean(ExceptionReporter.class, () -> (context, response) -> reports.add(context.exception()))
+                     .run(context -> {
+                         ApiErrorResponse response = context.getBean(ErrorHandlingFacade.class).handle(contextOf(exception));
+
+                         assertThat(response.getHttpStatus()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+                         assertThat(response.getCode()).isEqualTo("RUNTIME");
+                         assertThat(response.getMessage()).isEqualTo("Original error");
+                         assertThat(output).contains("Error in handler", "Original error");
+                         assertThat(reports).containsExactly(exception);
+                     });
+    }
+
+    @Test
+    void nextHandlerIsUsedWhenCanHandleFails(CapturedOutput output) {
+        contextRunner.withBean("failingHandler", ApiExceptionHandler.class, () -> new HandlerWithoutOrder("NOT_USED") {
+                         @Override
+                         public boolean canHandle(ErrorContext context) {
+                             throw new IllegalStateException("Error in canHandle");
+                         }
+                     })
+                     .withBean("nextHandler", ApiExceptionHandler.class, () -> new HandlerWithoutOrder("NEXT_HANDLER"))
+                     .run(context -> {
+                         ApiErrorResponse response = context.getBean(ErrorHandlingFacade.class).handle(contextOf(new RuntimeException("Original error")));
+
+                         assertThat(response.getCode()).isEqualTo("NEXT_HANDLER");
+                         assertThat(output).contains("Error in canHandle", "Original error");
+                     });
+    }
+
+    @Test
     void handlersRunInOrder() {
         contextRunner.withUserConfiguration(OrderedHandlers.class)
                      .run(context -> assertThat(context.getBean(ErrorHandlingFacade.class).handle(contextOf(new RuntimeException("Error"))).getCode())

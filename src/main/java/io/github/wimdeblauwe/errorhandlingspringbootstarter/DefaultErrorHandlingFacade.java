@@ -59,8 +59,19 @@ class DefaultErrorHandlingFacade implements ErrorHandlingFacade {
 
     private ApiErrorResponse createResponse(ErrorContext context) {
         for (ApiExceptionHandler handler : handlers) {
-            if (handler.canHandle(context)) {
-                return handler.handle(context);
+            boolean canHandle = false;
+            try {
+                canHandle = handler.canHandle(context);
+                if (canHandle) {
+                    return handler.handle(context);
+                }
+            } catch (Exception e) {
+                // Continue, so the exception we are handling is still logged and the client still gets a response.
+                // Handlers in Kotlin can throw checked exceptions too
+                LOGGER.error("Exception handler {} failed", handler.getClass().getName(), e);
+                if (canHandle) {
+                    break;
+                }
             }
         }
         return fallbackHandler.handle(context);
