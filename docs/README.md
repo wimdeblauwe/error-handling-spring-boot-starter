@@ -30,7 +30,7 @@ GitHub Pages serves the site from the `gh-pages` branch, written by `.github/wor
 
 | Path | What |
 |---|---|
-| `/<version>/` | The docs of every release, and the SNAPSHOT of every push to `main` |
+| `/<version>/` | The docs of every release and release candidate, and the SNAPSHOT of every push to `main` |
 | `/current/` | The newest final release |
 | `/` | Redirects to `/current/` |
 

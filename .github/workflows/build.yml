@@ -5,7 +5,7 @@ on:
   push:
     branches: [ main ]
   pull_request:
-  # The release workflow runs it on main after setting the next development version.
+  # The release workflow runs it on its branch after setting the next development version.
   workflow_dispatch:
 
 permissions:

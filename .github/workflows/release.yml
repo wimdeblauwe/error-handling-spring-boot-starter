@@ -1,13 +1,15 @@
 name: Release
 run-name: Release ${{ inputs.release-version }}
 
-# Started by hand from the Actions tab, on main:
+# Started by hand from the Actions tab, on main, or on a branch such as 6.x for a release candidate of the next major
+# version (e.g. 6.0.0-rc.1). On such a branch, a final release is refused:
 #   1. sets the release version, commits and tags it (e.g. 5.3.0)
 #   2. builds and tests the library and the docs, then pushes the commit and the tag
 #   3. deploys to Maven Central (central-publishing-maven-plugin, waits until published)
 #   4. creates the GitHub release with JReleaser's notes from the conventional commits since the previous release
 #   5. publishes the docs (/<version>/ and /current/)
-#   6. sets the next development version, commits it and runs the Build workflow for the next snapshot pre-release
+#   6. sets the next development version, commits it and runs the Build workflow (on main: for the next snapshot
+#      pre-release)
 # Secrets: OSSRH_USERNAME and OSSRH_PASSWORD (a Central Portal user token), GPG_PRIVATE_KEY (ASCII-armored secret key:
 # gpg --armor --export-secret-keys <id>) and GPG_PASSPHRASE. The release workflow of the 4.x branch uses them too.
 # Every step that publishes something is its own job. When one fails, "Re-run failed jobs" continues from there, on the
@@ -43,9 +45,13 @@ jobs:
     steps:
       - name: Check the inputs
         run: |
-          [[ "$GITHUB_REF" == refs/heads/main ]] || { echo "::error::Releases are made from main, not $GITHUB_REF"; exit 1; }
+          [[ "$GITHUB_REF" == refs/heads/main || "$GITHUB_REF" =~ ^refs/heads/[0-9]+\.x$ ]] \
+            || { echo "::error::Releases are made from main or from a branch such as 6.x, not $GITHUB_REF"; exit 1; }
           [[ "$RELEASE_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ && "$RELEASE_VERSION" != *-SNAPSHOT ]] \
             || { echo "::error::Release version '$RELEASE_VERSION' is not a release version such as 5.3.0"; exit 1; }
+          # The pattern of the pre-releases in the pom. Anything else would become GitHub's "Latest" release
+          [[ "$GITHUB_REF" == refs/heads/main || "$RELEASE_VERSION" =~ -([Rr][Cc]\.?[0-9]+|M[0-9]+)$ ]] \
+            || { echo "::error::Only main can release $RELEASE_VERSION; $GITHUB_REF_NAME is for release candidates such as 6.0.0-rc.1"; exit 1; }
           [[ "$NEXT_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+-SNAPSHOT$ ]] \
             || { echo "::error::Next version '$NEXT_VERSION' is not a SNAPSHOT version such as 5.4.0-SNAPSHOT"; exit 1; }
 
@@ -97,9 +103,9 @@ jobs:
           DOCS_BASE: /error-handling-spring-boot-starter/current
         run: pnpm run build && pnpm run check
 
-      # Atomic: the commit and the tag land together, or not at all (e.g. when main moved in the meantime).
+      # Atomic: the commit and the tag land together, or not at all (e.g. when the branch moved in the meantime).
       - name: Push the release commit and tag
-        run: git push --atomic origin HEAD:main "refs/tags/$RELEASE_VERSION"
+        run: git push --atomic origin "HEAD:$GITHUB_REF_NAME" "refs/tags/$RELEASE_VERSION"
 
   maven-central:
     needs: prepare
@@ -200,7 +206,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: main
+          ref: ${{ github.ref_name }}
 
       - uses: actions/setup-java@v6
         with:
@@ -214,10 +220,10 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           .github/scripts/set-version.sh "$NEXT_VERSION"
           git commit -am "chore(release): prepare for next development iteration $NEXT_VERSION"
-          git push origin HEAD:main
+          git push origin "HEAD:$GITHUB_REF_NAME"
 
-      # Rebuilds main on the new SNAPSHOT: its snapshot pre-release then starts from this release.
-      - name: Run the Build workflow on main
+      # Builds the new SNAPSHOT. On main, its snapshot pre-release then starts from this release.
+      - name: Run the Build workflow
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh workflow run build.yml --ref main
+        run: gh workflow run build.yml --ref "$GITHUB_REF_NAME"
