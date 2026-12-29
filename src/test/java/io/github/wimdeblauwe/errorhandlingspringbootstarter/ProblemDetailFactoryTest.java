@@ -7,8 +7,12 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.HttpStatus;
 
+import java.util.List;
+import java.util.Map;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
+@SuppressWarnings("NullAway")
 @ExtendWith(OutputCaptureExtension.class)
 class ProblemDetailFactoryTest {
 
@@ -19,6 +23,47 @@ class ProblemDetailFactoryTest {
     @BeforeEach
     void setUp() {
         errorResponse = new ApiErrorResponse(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "Validation failed");
+        errorResponse.addFieldError(new ApiFieldError("INVALID_SIZE", "name", "too short", null, "user.name"));
+        errorResponse.addGlobalError(new ApiGlobalError("INVALID_USER", "invalid user"));
+        errorResponse.addParameterError(new ApiParameterError("REQUIRED_NOT_NULL", "id", "must not be null", null));
+    }
+
+    @Test
+    void allErrorsAreIncluded() {
+        assertThat(factory.build(errorResponse).getProperties())
+                .containsEntry("fieldErrors", errorResponse.getFieldErrors())
+                .containsEntry("globalErrors", errorResponse.getGlobalErrors())
+                .containsEntry("parameterErrors", errorResponse.getParameterErrors());
+    }
+
+    @Test
+    void jsonFieldNamesAreUsed() {
+        ErrorHandlingProperties.JsonFieldNames fieldNames = properties.getJsonFieldNames();
+        fieldNames.setCode("errorCode");
+        fieldNames.setMessage("description");
+        fieldNames.setFieldErrors("fieldFailures");
+        fieldNames.setGlobalErrors("globalFailures");
+        fieldNames.setParameterErrors("parameterFailures");
+
+        Map<String, Object> result = factory.build(errorResponse).getProperties();
+
+        assertThat(result).containsOnlyKeys("fieldFailures", "globalFailures", "parameterFailures");
+        assertThat(asMaps(result.get("fieldFailures"))).singleElement().satisfies(error -> assertThat(error)
+                .containsOnlyKeys("errorCode", "description", "property", "rejectedValue", "path")
+                .containsEntry("errorCode", "INVALID_SIZE")
+                .containsEntry("path", "user.name"));
+        assertThat(asMaps(result.get("globalFailures"))).containsExactly(Map.of("errorCode", "INVALID_USER", "description", "invalid user"));
+        assertThat(asMaps(result.get("parameterFailures"))).singleElement().satisfies(error -> assertThat(error)
+                .containsOnlyKeys("errorCode", "description", "parameter", "rejectedValue")
+                .containsEntry("parameter", "id"));
+    }
+
+    @Test
+    void pathIsLeftOutWhenDisabled() {
+        properties.setAddPathToError(false);
+
+        assertThat(asMaps(factory.build(errorResponse).getProperties().get("fieldErrors"))).singleElement()
+                                                                                           .satisfies(error -> assertThat(error).containsOnlyKeys("code", "message", "property", "rejectedValue"));
     }
 
     @Test
@@ -26,5 +71,10 @@ class ProblemDetailFactoryTest {
         factory.build(errorResponse);
 
         assertThat(output.getAll()).isEmpty();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<Map<String, Object>> asMaps(Object value) {
+        return (List<Map<String, Object>>) value;
     }
 }

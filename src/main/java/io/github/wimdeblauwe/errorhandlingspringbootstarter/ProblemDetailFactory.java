@@ -6,10 +6,8 @@ import org.springframework.stereotype.Component;
 
 import java.net.URI;
 import java.net.URISyntaxException;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
+import java.util.*;
+import java.util.function.Function;
 
 @Component
 public class ProblemDetailFactory {
@@ -28,19 +26,58 @@ public class ProblemDetailFactory {
             // Ignore invalid URI
         }
 
+        ErrorHandlingProperties.JsonFieldNames fieldNames = properties.getJsonFieldNames();
         Map<String, @Nullable Object> allProperties = new HashMap<>(errorResponse.getProperties());
-        List<ApiFieldError> fieldErrors = errorResponse.getFieldErrors();
-        if (!fieldErrors.isEmpty()) {
-            allProperties.put("fieldErrors", fieldErrors);
-        }
-        List<ApiGlobalError> globalErrors = errorResponse.getGlobalErrors();
-        if (!globalErrors.isEmpty()) {
-            allProperties.put("globalErrors", globalErrors);
-        }
+        putErrors(allProperties, fieldNames.getFieldErrors(), errorResponse.getFieldErrors(), this::toMap);
+        putErrors(allProperties, fieldNames.getGlobalErrors(), errorResponse.getGlobalErrors(), this::toMap);
+        putErrors(allProperties, fieldNames.getParameterErrors(), errorResponse.getParameterErrors(), this::toMap);
         // setProperty() is used because setProperties() does not accept null values
         allProperties.forEach(problemDetail::setProperty);
 
         return problemDetail;
+    }
+
+    private <T> void putErrors(Map<String, @Nullable Object> target, String name, List<T> errors,
+                               Function<T, Map<String, @Nullable Object>> toMap) {
+        if (!errors.isEmpty()) {
+            // Only use maps when needed: Jackson settings like a property naming strategy work on classes, not on maps
+            target.put(name, isDefaultErrorFormat() ? errors : errors.stream().map(toMap).toList());
+        }
+    }
+
+    private boolean isDefaultErrorFormat() {
+        ErrorHandlingProperties.JsonFieldNames fieldNames = properties.getJsonFieldNames();
+        return fieldNames.getCode().equals("code")
+                && fieldNames.getMessage().equals("message")
+                && properties.isAddPathToError();
+    }
+
+    private Map<String, @Nullable Object> toMap(ApiFieldError error) {
+        Map<String, @Nullable Object> result = toMap(error.getCode(), error.getMessage());
+        result.put("property", error.getProperty());
+        result.put("rejectedValue", error.getRejectedValue());
+        if (properties.isAddPathToError()) {
+            result.put("path", error.getPath());
+        }
+        return result;
+    }
+
+    private Map<String, @Nullable Object> toMap(ApiGlobalError error) {
+        return toMap(error.getCode(), error.getMessage());
+    }
+
+    private Map<String, @Nullable Object> toMap(ApiParameterError error) {
+        Map<String, @Nullable Object> result = toMap(error.getCode(), error.getMessage());
+        result.put("parameter", error.getParameter());
+        result.put("rejectedValue", error.getRejectedValue());
+        return result;
+    }
+
+    private Map<String, @Nullable Object> toMap(String code, @Nullable String message) {
+        Map<String, @Nullable Object> result = new LinkedHashMap<>();
+        result.put(properties.getJsonFieldNames().getCode(), code);
+        result.put(properties.getJsonFieldNames().getMessage(), message);
+        return result;
     }
 
     private String toKebabCase(String input) {
