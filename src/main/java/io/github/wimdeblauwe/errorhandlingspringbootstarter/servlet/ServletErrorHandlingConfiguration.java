@@ -13,6 +13,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.context.annotation.PropertySource;
 import org.springframework.core.Ordered;
 import tools.jackson.databind.ObjectMapper;
@@ -62,9 +63,18 @@ public class ServletErrorHandlingConfiguration extends AbstractErrorHandlingConf
     }
 
     @Bean
+    @ConditionalOnMissingBean
+    @Lazy // Applications that don't use it might not have an ObjectMapper bean
+    public ServletErrorHandler servletErrorHandler(ErrorHandlingFacade errorHandlingFacade,
+                                                   ServletResponseFactory responseEntityFactory,
+                                                   ObjectMapper objectMapper) {
+        return new ServletErrorHandler(errorHandlingFacade, responseEntityFactory, objectMapper);
+    }
+
+    @Bean
     @ConditionalOnProperty("error.handling.handle-filter-chain-exceptions")
-    public FilterChainExceptionHandlerFilter filterChainExceptionHandlerFilter(ErrorHandlingFacade errorHandlingFacade, ObjectMapper objectMapper) {
-        return new FilterChainExceptionHandlerFilter(errorHandlingFacade, objectMapper);
+    public FilterChainExceptionHandlerFilter filterChainExceptionHandlerFilter(ServletErrorHandler servletErrorHandler) {
+        return new FilterChainExceptionHandlerFilter(servletErrorHandler);
     }
 
     @Bean

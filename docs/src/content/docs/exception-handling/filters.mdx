@@ -11,3 +11,8 @@ By setting this property to `true`, the library will handle those exceptions and
 ```properties
 error.handling.handle-filter-chain-exceptions=true
 ```
+
+The response has the same format as for a controller, also when you use the [Problem Detail format](../../guides/problem-detail/).
+
+If the filter throws the exception after a part of the response was sent, then the library can't send an error response anymore.
+In that case it logs the exception and throws it again, so the server can close the connection.
