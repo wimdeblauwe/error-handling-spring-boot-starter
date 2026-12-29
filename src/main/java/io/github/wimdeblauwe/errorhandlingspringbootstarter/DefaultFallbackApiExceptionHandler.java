@@ -39,7 +39,8 @@ public class DefaultFallbackApiExceptionHandler implements FallbackApiExceptionH
     }
 
     @Override
-    public ApiErrorResponse handle(Throwable exception) {
+    public ApiErrorResponse handle(ErrorContext context) {
+        Throwable exception = context.exception();
         HttpStatusCode statusCode = httpStatusMapper.getHttpStatus(exception);
         String errorCode = errorCodeMapper.getErrorCode(exception);
         String errorMessage = errorMessageMapper.getErrorMessage(exception);

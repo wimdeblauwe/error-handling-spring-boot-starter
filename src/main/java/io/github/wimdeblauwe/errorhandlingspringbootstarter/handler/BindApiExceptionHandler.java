@@ -1,6 +1,7 @@
 package io.github.wimdeblauwe.errorhandlingspringbootstarter.handler;
 
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.ApiErrorResponse;
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.ErrorContext;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.ApiFieldError;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.ApiGlobalError;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.ErrorHandlingProperties;
@@ -36,15 +37,16 @@ public class BindApiExceptionHandler extends AbstractApiExceptionHandler {
     }
 
     @Override
-    public boolean canHandle(Throwable exception) {
+    public boolean canHandle(ErrorContext context) {
+        Throwable exception = context.exception();
         // BindingResult is a common interface between org.springframework.validation.BindException
         // and org.springframework.web.bind.support.WebExchangeBindException
         return exception instanceof BindingResult;
     }
 
     @Override
-    public ApiErrorResponse handle(Throwable exception) {
-
+    public ApiErrorResponse handle(ErrorContext context) {
+        Throwable exception = context.exception();
         BindingResult bindingResult = (BindingResult) exception;
         ApiErrorResponse response = new ApiErrorResponse(getHttpStatus(exception, HttpStatus.BAD_REQUEST),
                                                          getErrorCode(exception),

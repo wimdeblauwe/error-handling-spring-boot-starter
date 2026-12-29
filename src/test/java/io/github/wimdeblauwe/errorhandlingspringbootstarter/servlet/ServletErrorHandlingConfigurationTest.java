@@ -1,8 +1,6 @@
 package io.github.wimdeblauwe.errorhandlingspringbootstarter.servlet;
 
-import io.github.wimdeblauwe.errorhandlingspringbootstarter.ApiErrorResponse;
-import io.github.wimdeblauwe.errorhandlingspringbootstarter.ApiErrorResponseCustomizer;
-import io.github.wimdeblauwe.errorhandlingspringbootstarter.ErrorHandlingFacade;
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.*;
 import jakarta.validation.ConstraintViolationException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -16,18 +14,25 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
 import org.springframework.core.MethodParameter;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.validation.method.MethodValidationResult;
 import org.springframework.validation.method.ParameterValidationResult;
 import org.springframework.web.bind.MissingServletRequestParameterException;
+import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import tools.jackson.databind.ObjectMapper;
 
 import java.lang.reflect.Method;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.stream.Stream;
 
+import static io.github.wimdeblauwe.errorhandlingspringbootstarter.ErrorContexts.contextOf;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -61,11 +66,11 @@ class ServletErrorHandlingConfigurationTest {
     @ParameterizedTest
     @MethodSource("exceptionsWithDefaultHttpStatus")
     void httpStatusFromPropertiesIsUsed(Exception exception, HttpStatus defaultHttpStatus) {
-        contextRunner.run(context -> assertThat(context.getBean(ErrorHandlingFacade.class).handle(exception).getHttpStatus())
+        contextRunner.run(context -> assertThat(context.getBean(ErrorHandlingFacade.class).handle(contextOf(exception)).getHttpStatus())
                 .isEqualTo(defaultHttpStatus));
 
         contextRunner.withPropertyValues("error.handling.http-statuses." + exception.getClass().getName() + "=I_AM_A_TEAPOT")
-                     .run(context -> assertThat(context.getBean(ErrorHandlingFacade.class).handle(exception).getHttpStatus())
+                     .run(context -> assertThat(context.getBean(ErrorHandlingFacade.class).handle(contextOf(exception)).getHttpStatus())
                              .isEqualTo(HttpStatus.I_AM_A_TEAPOT));
     }
 
@@ -96,11 +101,67 @@ class ServletErrorHandlingConfigurationTest {
                      })
                      .withBean("workingCustomizer", ApiErrorResponseCustomizer.class, () -> response -> response.addErrorProperty("extra", "value"))
                      .run(context -> {
-                         ApiErrorResponse response = context.getBean(ErrorHandlingFacade.class).handle(new RuntimeException("Original error"));
+                         ApiErrorResponse response = context.getBean(ErrorHandlingFacade.class).handle(contextOf(new RuntimeException("Original error")));
 
                          assertThat(response.getMessage()).isEqualTo("Original error");
                          assertThat(response.getProperties()).containsEntry("extra", "value");
                          assertThat(output).contains("Error in customizer", "Original error");
                      });
+    }
+
+    @Test
+    void handlerReceivesTheRequestOfAControllerException() {
+        ContextRecorder recorder = new ContextRecorder();
+        RuntimeException exception = new RuntimeException("Error in controller");
+        MockHttpServletRequest request = new MockHttpServletRequest("PUT", "/app/users/a%20b");
+        contextRunner.withBean(ContextRecorder.class, () -> recorder)
+                     .run(context -> context.getBean(ErrorHandlingControllerAdvice.class)
+                                            .handleException(exception, new ServletWebRequest(request), Locale.FRENCH));
+
+        assertThat(recorder.contexts).singleElement().satisfies(context -> {
+            assertThat(context.exception()).isSameAs(exception);
+            assertThat(context.method()).isEqualTo(HttpMethod.PUT);
+            assertThat(context.path()).isEqualTo("/app/users/a%20b");
+            assertThat(context.locale()).isEqualTo(Locale.FRENCH);
+        });
+    }
+
+    @Test
+    void handlerReceivesTheRequestOfAFilterException() {
+        ContextRecorder recorder = new ContextRecorder();
+        RuntimeException exception = new RuntimeException("Error in filter");
+        MockHttpServletRequest request = new MockHttpServletRequest("DELETE", "/users/42");
+        request.addPreferredLocale(Locale.GERMAN);
+        contextRunner.withPropertyValues("error.handling.handle-filter-chain-exceptions=true")
+                     .withBean(ContextRecorder.class, () -> recorder)
+                     .run(context -> context.getBean(FilterChainExceptionHandlerFilter.class)
+                                            .doFilter(request, new MockHttpServletResponse(), (req, res) -> {
+                                                throw exception;
+                                            }));
+
+        assertThat(recorder.contexts).singleElement().satisfies(context -> {
+            assertThat(context.exception()).isSameAs(exception);
+            assertThat(context.method()).isEqualTo(HttpMethod.DELETE);
+            assertThat(context.path()).isEqualTo("/users/42");
+            assertThat(context.locale()).isEqualTo(Locale.GERMAN);
+        });
+    }
+
+    /**
+     * Remembers the contexts that it receives, and leaves the handling to the other handlers.
+     */
+    static class ContextRecorder implements ApiExceptionHandler {
+        private final List<ErrorContext> contexts = new ArrayList<>();
+
+        @Override
+        public boolean canHandle(ErrorContext context) {
+            contexts.add(context);
+            return false;
+        }
+
+        @Override
+        public ApiErrorResponse handle(ErrorContext context) {
+            throw new UnsupportedOperationException();
+        }
     }
 }

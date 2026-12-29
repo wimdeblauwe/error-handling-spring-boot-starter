@@ -28,7 +28,7 @@ public abstract class AbstractErrorHandlingConfiguration {
         LOGGER.info("Error Handling Spring Boot Starter active with {} handlers", handlers.size());
         LOGGER.debug("Handlers: {}", handlers);
 
-        return new ErrorHandlingFacade(handlers, fallbackHandler, loggingService, responseCustomizers);
+        return new DefaultErrorHandlingFacade(handlers, fallbackHandler, loggingService, responseCustomizers);
     }
 
     @Bean

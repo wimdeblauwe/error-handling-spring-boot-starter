@@ -39,13 +39,14 @@ public class ConstraintViolationApiExceptionHandler extends AbstractApiException
     }
 
     @Override
-    public boolean canHandle(Throwable exception) {
+    public boolean canHandle(ErrorContext context) {
+        Throwable exception = context.exception();
         return exception instanceof ConstraintViolationException;
     }
 
     @Override
-    public ApiErrorResponse handle(Throwable exception) {
-
+    public ApiErrorResponse handle(ErrorContext context) {
+        Throwable exception = context.exception();
         ConstraintViolationException ex = (ConstraintViolationException) exception;
         ApiErrorResponse response = new ApiErrorResponse(getHttpStatus(exception, HttpStatus.BAD_REQUEST),
                                                          getErrorCode(exception),

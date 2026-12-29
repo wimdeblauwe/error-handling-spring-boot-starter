@@ -1,0 +1,50 @@
+package io.github.wimdeblauwe.errorhandlingspringbootstarter;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.util.List;
+
+class DefaultErrorHandlingFacade implements ErrorHandlingFacade {
+    private static final Logger LOGGER = LoggerFactory.getLogger(DefaultErrorHandlingFacade.class);
+
+    private final List<ApiExceptionHandler> handlers;
+    private final FallbackApiExceptionHandler fallbackHandler;
+    private final LoggingService loggingService;
+    private final List<ApiErrorResponseCustomizer> responseCustomizers;
+
+    DefaultErrorHandlingFacade(List<ApiExceptionHandler> handlers, FallbackApiExceptionHandler fallbackHandler, LoggingService loggingService,
+                               List<ApiErrorResponseCustomizer> responseCustomizers) {
+        this.handlers = handlers;
+        this.fallbackHandler = fallbackHandler;
+        this.loggingService = loggingService;
+        this.responseCustomizers = responseCustomizers;
+    }
+
+    @Override
+    public ApiErrorResponse handle(ErrorContext context) {
+        ApiErrorResponse errorResponse = createResponse(context);
+
+        for (ApiErrorResponseCustomizer responseCustomizer : responseCustomizers) {
+            try {
+                responseCustomizer.customize(errorResponse);
+            } catch (RuntimeException e) {
+                // Continue, so the exception we are handling is still logged and the client still gets a response
+                LOGGER.error("Error response customizer {} failed", responseCustomizer.getClass().getName(), e);
+            }
+        }
+
+        loggingService.logException(errorResponse, context.exception());
+
+        return errorResponse;
+    }
+
+    private ApiErrorResponse createResponse(ErrorContext context) {
+        for (ApiExceptionHandler handler : handlers) {
+            if (handler.canHandle(context)) {
+                return handler.handle(context);
+            }
+        }
+        return fallbackHandler.handle(context);
+    }
+}

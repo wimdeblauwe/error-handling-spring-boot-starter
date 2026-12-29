@@ -7,6 +7,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.MediaType;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.servlet.support.RequestContextUtils;
 import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
@@ -29,7 +30,8 @@ public class FilterChainExceptionHandlerFilter extends OncePerRequestFilter {
         try {
             filterChain.doFilter(request, response);
         } catch (Exception ex) {
-            ApiErrorResponse errorResponse = errorHandlingFacade.handle(ex);
+            ApiErrorResponse errorResponse = errorHandlingFacade.handle(
+                    ServletErrorContexts.create(ex, request, RequestContextUtils.getLocale(request)));
             response.setStatus(errorResponse.getHttpStatus().value());
             response.setContentType(MediaType.APPLICATION_JSON_VALUE);
             response.setCharacterEncoding(StandardCharsets.UTF_8.name());

@@ -1,6 +1,7 @@
 package io.github.wimdeblauwe.errorhandlingspringbootstarter.reactive;
 
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.ApiErrorResponse;
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.ErrorContext;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.ErrorHandlingFacade;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -48,7 +49,11 @@ public class GlobalErrorWebExceptionHandler extends DefaultErrorWebExceptionHand
         LOGGER.debug("webRequest: {}", request);
         LOGGER.debug("locale: {}", locale);
 
-        ApiErrorResponse errorResponse = errorHandlingFacade.handle(Objects.requireNonNull(exception));
+        ApiErrorResponse errorResponse = errorHandlingFacade.handle(
+                ErrorContext.of(Objects.requireNonNull(exception),
+                                request.method(),
+                                request.exchange().getRequest().getPath().value(),
+                                locale != null ? locale : Locale.getDefault()));
 
         return responseFactory.create(errorResponse);
     }

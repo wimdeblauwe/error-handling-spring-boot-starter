@@ -1,6 +1,7 @@
 package io.github.wimdeblauwe.errorhandlingspringbootstarter.handler;
 
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.ApiErrorResponse;
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.ErrorContext;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.ErrorCodeMapper;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.ErrorMessageMapper;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.HttpStatusMapper;
@@ -18,12 +19,14 @@ public class ServerErrorExceptionHandler extends AbstractApiExceptionHandler {
     }
 
     @Override
-    public boolean canHandle(Throwable exception) {
+    public boolean canHandle(ErrorContext context) {
+        Throwable exception = context.exception();
         return exception instanceof ServerErrorException;
     }
 
     @Override
-    public ApiErrorResponse handle(Throwable exception) {
+    public ApiErrorResponse handle(ErrorContext context) {
+        Throwable exception = context.exception();
         ServerErrorException ex = (ServerErrorException) exception;
         ApiErrorResponse response = new ApiErrorResponse(getHttpStatus(ex, HttpStatus.INTERNAL_SERVER_ERROR),
                                                          getErrorCode(ex),

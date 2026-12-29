@@ -1,6 +1,7 @@
 package io.github.wimdeblauwe.errorhandlingspringbootstarter.handler;
 
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.ApiErrorResponse;
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.ErrorContext;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.ErrorCodeMapper;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.ErrorMessageMapper;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.HttpStatusMapper;
@@ -17,14 +18,16 @@ public class ServerWebInputExceptionHandler extends AbstractApiExceptionHandler 
     }
 
     @Override
-    public boolean canHandle(Throwable exception) {
+    public boolean canHandle(ErrorContext context) {
+        Throwable exception = context.exception();
         return exception instanceof ServerWebInputException
                 // WebExchangeBindException should be handled by BindApiExceptionHandler
                 && !(exception instanceof WebExchangeBindException);
     }
 
     @Override
-    public ApiErrorResponse handle(Throwable exception) {
+    public ApiErrorResponse handle(ErrorContext context) {
+        Throwable exception = context.exception();
         ServerWebInputException ex = (ServerWebInputException) exception;
         ApiErrorResponse response = new ApiErrorResponse(getHttpStatus(ex, HttpStatus.BAD_REQUEST),
                                                          getErrorCode(exception),

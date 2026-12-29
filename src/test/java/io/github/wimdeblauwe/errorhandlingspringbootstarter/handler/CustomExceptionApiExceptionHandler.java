@@ -1,6 +1,7 @@
 package io.github.wimdeblauwe.errorhandlingspringbootstarter.handler;
 
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.ApiErrorResponse;
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.ErrorContext;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.ApiExceptionHandler;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
@@ -13,17 +14,17 @@ import java.util.Objects;
 @Component //<.>
 public class CustomExceptionApiExceptionHandler implements ApiExceptionHandler { //<.>
     @Override
-    public boolean canHandle(Throwable exception) {
-        return exception instanceof CustomException; //<.>
+    public boolean canHandle(ErrorContext context) {
+        return context.exception() instanceof CustomException; //<.>
     }
 
     @Override
-    public ApiErrorResponse handle(Throwable exception) {
-        CustomException customException = (CustomException) exception;
+    public ApiErrorResponse handle(ErrorContext context) {
+        CustomException customException = (CustomException) context.exception();
 
         ApiErrorResponse response = new ApiErrorResponse(HttpStatus.INTERNAL_SERVER_ERROR, //<.>
                                                          "MY_CUSTOM_EXCEPTION",
-                                                         Objects.requireNonNull(exception.getMessage()));
+                                                         Objects.requireNonNull(customException.getMessage()));
         Throwable cause = customException.getCause();
         Objects.requireNonNull(cause);
         Map<String, Object> nestedCause = new HashMap<>();

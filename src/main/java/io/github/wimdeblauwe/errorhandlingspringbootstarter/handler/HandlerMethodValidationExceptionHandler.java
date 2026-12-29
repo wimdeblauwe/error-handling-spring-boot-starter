@@ -1,6 +1,7 @@
 package io.github.wimdeblauwe.errorhandlingspringbootstarter.handler;
 
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.ApiErrorResponse;
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.ErrorContext;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.ApiFieldError;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.ApiGlobalError;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.ErrorCodeMapper;
@@ -26,12 +27,14 @@ public class HandlerMethodValidationExceptionHandler extends AbstractApiExceptio
     }
 
     @Override
-    public boolean canHandle(Throwable exception) {
+    public boolean canHandle(ErrorContext context) {
+        Throwable exception = context.exception();
         return exception instanceof HandlerMethodValidationException;
     }
 
     @Override
-    public ApiErrorResponse handle(Throwable ex) {
+    public ApiErrorResponse handle(ErrorContext context) {
+        Throwable ex = context.exception();
         // The exception itself has status 500 for an invalid return value, but this handler has always returned 400
         HttpStatusCode httpStatus = httpStatusMapper.getConfiguredHttpStatus(ex).orElse(HttpStatus.BAD_REQUEST);
         var response = new ApiErrorResponse(httpStatus, getErrorCode(ex), getErrorMessage(ex));

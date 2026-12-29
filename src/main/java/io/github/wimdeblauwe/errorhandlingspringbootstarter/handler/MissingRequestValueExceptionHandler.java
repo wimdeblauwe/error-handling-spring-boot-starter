@@ -1,6 +1,7 @@
 package io.github.wimdeblauwe.errorhandlingspringbootstarter.handler;
 
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.ApiErrorResponse;
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.ErrorContext;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.ErrorCodeMapper;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.ErrorMessageMapper;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.HttpStatusMapper;
@@ -16,12 +17,14 @@ public class MissingRequestValueExceptionHandler extends AbstractApiExceptionHan
     }
 
     @Override
-    public boolean canHandle(Throwable exception) {
+    public boolean canHandle(ErrorContext context) {
+        Throwable exception = context.exception();
         return exception instanceof MissingRequestValueException;
     }
 
     @Override
-    public ApiErrorResponse handle(Throwable exception) {
+    public ApiErrorResponse handle(ErrorContext context) {
+        Throwable exception = context.exception();
         ApiErrorResponse response = new ApiErrorResponse(getHttpStatus(exception, getDefaultHttpStatus(exception)),
                                                          getErrorCode(exception),
                                                          getErrorMessage(exception));
