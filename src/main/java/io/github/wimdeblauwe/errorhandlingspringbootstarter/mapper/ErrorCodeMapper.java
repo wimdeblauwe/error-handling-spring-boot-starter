@@ -6,6 +6,7 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.core.annotation.AnnotationUtils;
 
 import java.util.Locale;
+import java.util.Optional;
 
 /**
  * This class contains the logic for getting the matching error code for the given {@link Throwable}.
@@ -19,7 +20,7 @@ public class ErrorCodeMapper {
     }
 
     public String getErrorCode(Throwable exception) {
-        String code = getErrorCodeFromPropertiesOrAnnotation(exception.getClass());
+        String code = findErrorCode(exception.getClass(), true);
         if (code != null) {
             return code;
         }
@@ -27,6 +28,14 @@ public class ErrorCodeMapper {
             case FULL_QUALIFIED_NAME -> exception.getClass().getName();
             case ALL_CAPS -> convertToAllCaps(exception.getClass().getSimpleName());
         };
+    }
+
+    /**
+     * Returns the code from the properties or from a {@link ResponseErrorCode} annotation. The codes that are built into
+     * the library are not used.
+     */
+    public Optional<String> getConfiguredErrorCode(Throwable exception) {
+        return Optional.ofNullable(findErrorCode(exception.getClass(), false));
     }
 
     public String getErrorCode(String fieldSpecificErrorCode, String errorCode) {
@@ -52,7 +61,7 @@ public class ErrorCodeMapper {
     }
 
     @Nullable
-    private String getErrorCodeFromPropertiesOrAnnotation(@Nullable Class<?> exceptionClass) {
+    private String findErrorCode(@Nullable Class<?> exceptionClass, boolean includeBuiltIn) {
         if (exceptionClass == null) {
             return null;
         }
@@ -61,7 +70,8 @@ public class ErrorCodeMapper {
             return properties.getCodes().get(exceptionClassName);
         }
         if (BuiltInErrors.CODES.containsKey(exceptionClassName)) {
-            return BuiltInErrors.CODES.get(exceptionClassName);
+            // Also stop here if it is not wanted, because it is more specific than what is configured for a superclass
+            return includeBuiltIn ? BuiltInErrors.CODES.get(exceptionClassName) : null;
         }
         ResponseErrorCode errorCodeAnnotation = AnnotationUtils.getAnnotation(exceptionClass, ResponseErrorCode.class);
         if (errorCodeAnnotation != null) {
@@ -69,7 +79,7 @@ public class ErrorCodeMapper {
         }
 
         if (properties.isSearchSuperClassHierarchy()) {
-            return getErrorCodeFromPropertiesOrAnnotation(exceptionClass.getSuperclass());
+            return findErrorCode(exceptionClass.getSuperclass(), includeBuiltIn);
         } else {
             return null;
         }

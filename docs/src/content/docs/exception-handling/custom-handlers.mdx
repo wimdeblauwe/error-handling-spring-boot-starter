@@ -1,9 +1,77 @@
 ---
 title: Custom exception handler
-description: Write your own ApiExceptionHandler when the configuration options are not enough.
+description: Write your own exception handler when the configuration options are not enough.
 ---
 
-If the extensive [customization options](../../configuration/http-status/) are not enough, you can write your own `ApiExceptionHandler` implementation.
+If the extensive [customization options](../../configuration/http-status/) are not enough, you can write your own exception handler.
+
+## Handle one type of exception
+
+Extend `io.github.wimdeblauwe.errorhandlingspringbootstarter.TypedApiExceptionHandler` and only write what is special about the exception:
+
+```java
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.ApiErrorResponse;
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.TypedApiExceptionHandler;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Component;
+
+@Component
+public class PaymentFailedHandler extends TypedApiExceptionHandler<PaymentFailedException> {
+
+    public PaymentFailedHandler() {
+        super(PaymentFailedException.class);
+    }
+
+    @Override
+    protected void customize(ApiErrorResponse.Builder response, PaymentFailedException exception) {
+        response.httpStatus(HttpStatus.BAD_GATEWAY)
+                .property("provider", exception.getProvider());
+    }
+}
+```
+
+This will result in this JSON response, with status 502:
+
+```json
+{
+  "code": "PAYMENT_FAILED",
+  "message": "Payment 42 failed",
+  "provider": "Example Bank"
+}
+```
+
+The rules:
+
+- The handler is also used for subclasses of the exception.
+- The library fills the response before it calls the handler.
+  It already contains the status, the code, the message and the [`@ResponseErrorProperty`](../../configuration/extra-properties/) values of the exception.
+- Your configuration always wins over the handler.
+  That is a status, code or message from the properties, and a `@ResponseStatus` or `@ResponseErrorCode` annotation on the exception.
+  Don't use those annotations if the handler has to choose the status or the code.
+- If the handler throws an exception, that exception is logged and the response is returned without any of the changes of the handler.
+
+The handler has no other dependencies, so you can test it without Spring:
+
+```java
+ApiErrorResponse.Builder response = ApiErrorResponse.builder(HttpStatus.INTERNAL_SERVER_ERROR, "PAYMENT_FAILED");
+
+new PaymentFailedHandler().customize(response, new PaymentFailedException("Example Bank"));
+
+assertThat(response.httpStatus()).isEqualTo(HttpStatus.BAD_GATEWAY);
+```
+
+The test has to be in the same package as the handler, because `customize` is `protected`.
+
+## Order of handlers
+
+If several handlers can handle an exception, the first one is used.
+Set the order with `@Order`, on the class or on the `@Bean` method.
+Without it, your own handlers come before the ones of the library.
+
+## Full control
+
+Implement `ApiExceptionHandler` if you need more control, for example to handle several types of exceptions in one handler or to use the details of the request.
+The library then fills in nothing: the handler creates the complete response, and the properties and annotations for the status, code and message are not used.
 
 The contract that you need to implement is defined in the `io.github.wimdeblauwe.errorhandlingspringbootstarter.ApiExceptionHandler` interface:
 
@@ -46,19 +114,11 @@ It is the same for servlet and WebFlux applications:
 There is also the `io.github.wimdeblauwe.errorhandlingspringbootstarter.handler.AbstractApiExceptionHandler` implementation that you can use as a base class.
 :::
 
-If several handlers can handle an exception, the first one is used.
-Set the order with `@Order`, on the class or on the `@Bean` method.
-Without it, your own handlers come before the ones of the library.
-
-## Example
-
 As an example, imagine you want to add the first-level cause of an Exception.
 
 The implementation could look something like this:
 
-```java {13-14,17,30,32}
-package io.github.wimdeblauwe.errorhandlingspringbootstarter.handler;
-
+```java {11-12,15,28,30}
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.ApiErrorResponse;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.ApiExceptionHandler;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.ErrorContext;

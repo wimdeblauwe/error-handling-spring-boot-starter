@@ -8,7 +8,7 @@
     "Add the io.github.wimdeblauwe:error-handling-spring-boot-starter dependency; no extra configuration is needed to get started.",
     "Configure behaviour with the error.handling.* properties in application.properties before writing custom code.",
     "Use @ResponseErrorCode, @ResponseStatus and @ResponseErrorProperty on custom exceptions to control the error response.",
-    "Implement ApiExceptionHandler (or extend AbstractApiExceptionHandler) as a Spring bean only when properties and annotations are not sufficient.",
+    "Extend TypedApiExceptionHandler as a Spring bean only when properties and annotations are not sufficient. Implement ApiExceptionHandler for full control over the response.",
     "Use ApiErrorResponseCustomizer to add properties to every error response.",
     "Implement ExceptionReporter as a Spring bean to send exceptions to an error tracker or another external system."
   ],

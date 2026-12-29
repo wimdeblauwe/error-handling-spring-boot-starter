@@ -16,7 +16,8 @@ export const GET: APIRoute = async () => {
 These docs describe version ${version}. The docs of other versions live next to this one, at /<version>/.
 
 Adding the dependency is enough to activate the library. Prefer the \`error.handling.*\` properties and the
-\`@ResponseErrorCode\` and \`@ResponseErrorProperty\` annotations over writing an \`ApiExceptionHandler\`.
+\`@ResponseErrorCode\` and \`@ResponseErrorProperty\` annotations over writing a
+\`TypedApiExceptionHandler\`.
 
 ${lists.join('\n\n')}
 
