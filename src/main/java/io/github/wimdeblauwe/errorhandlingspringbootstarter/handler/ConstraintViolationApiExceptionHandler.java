@@ -99,13 +99,18 @@ public class ConstraintViolationApiExceptionHandler extends AbstractApiException
     }
 
     /**
-     * This method will truncate the first 2 parts of the full property path so the
-     * method name and argument name are not visible in the returned path.
+     * This method will truncate the first 2 parts of the full property path if the violation is about a method, so the
+     * method name and argument name are not visible in the returned path. Without a method, for example when an entity is
+     * saved, all parts belong to the field.
      *
      * @param path the full property path of the constraint violation
      * @return The truncated property path
      */
     private String getPathWithoutPrefix(Path path) {
+        ElementKind firstKind = path.iterator().next().getKind();
+        if (firstKind != ElementKind.METHOD && firstKind != ElementKind.CONSTRUCTOR) {
+            return path.toString();
+        }
         String collect = StreamSupport.stream(path.spliterator(), false)
                                       .limit(2)
                                       .map(Path.Node::getName)

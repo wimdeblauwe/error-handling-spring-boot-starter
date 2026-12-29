@@ -1,9 +1,11 @@
 package io.github.wimdeblauwe.errorhandlingspringbootstarter.servlet;
 
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.ApiErrorResponse;
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.ApiFieldError;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.ApiGlobalError;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.ErrorHandlingFacade;
 import jakarta.validation.*;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraintvalidation.SupportedValidationTarget;
 import jakarta.validation.constraintvalidation.ValidationTarget;
 import org.junit.jupiter.api.Test;
@@ -21,6 +23,7 @@ import java.util.function.Consumer;
 
 import static io.github.wimdeblauwe.errorhandlingspringbootstarter.ErrorContexts.contextOf;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 /**
  * Uses only the auto-configuration, and exceptions with the real result of a validator.
@@ -41,6 +44,20 @@ class ValidationErrorsTest {
         handle(new HandlerMethodValidationException(result), assertion);
         withValidator(validator -> handle(
                 new ConstraintViolationException(validator.forExecutables().validateParameters(new Reports(), method, arguments)), assertion));
+    }
+
+    @Test
+    void pathOfAViolationOutsideAMethodIsComplete() {
+        withValidator(validator -> handle(
+                new ConstraintViolationException(validator.validate(new Customer("", new Address("")))),
+                response -> assertThat(response.getFieldErrors()).extracting(ApiFieldError::getProperty, ApiFieldError::getPath)
+                                                                 .containsExactly(tuple("city", "address.city"), tuple("name", "name"))));
+    }
+
+    record Customer(@NotBlank String name, @Valid Address address) {
+    }
+
+    record Address(@NotBlank String city) {
     }
 
     private void handle(Exception exception, Consumer<ApiErrorResponse> assertion) {
