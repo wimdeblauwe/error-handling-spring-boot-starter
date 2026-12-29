@@ -19,16 +19,19 @@ public class ErrorMessageMapper {
 
     @Nullable
     public String getErrorMessage(Throwable exception) {
-        String code = getErrorMessageFromProperties(exception.getClass());
-        if (hasText(code)) {
-            return code;
+        String message = findErrorMessage(exception.getClass(), true);
+        if (hasText(message)) {
+            return message;
         }
         return exception.getMessage();
     }
 
+    /**
+     * Returns the message from the properties. The messages that are built into the library are not used.
+     */
     public Optional<String> getErrorMessageIfConfiguredInProperties(Throwable exception) {
         // An empty value in the properties resets to the default message
-        return Optional.ofNullable(getErrorMessageFromProperties(exception.getClass()))
+        return Optional.ofNullable(findErrorMessage(exception.getClass(), false))
                        .filter(message -> hasText(message));
     }
 
@@ -51,7 +54,7 @@ public class ErrorMessageMapper {
     }
 
     @Nullable
-    private String getErrorMessageFromProperties(@Nullable Class<?> exceptionClass) {
+    private String findErrorMessage(@Nullable Class<?> exceptionClass, boolean includeBuiltIn) {
         if (exceptionClass == null) {
             return null;
         }
@@ -59,8 +62,12 @@ public class ErrorMessageMapper {
         if (properties.getMessages().containsKey(exceptionClassName)) {
             return properties.getMessages().get(exceptionClassName);
         }
+        if (BuiltInErrors.MESSAGES.containsKey(exceptionClassName)) {
+            // Also stop here if it is not wanted, because it is more specific than what is configured for a superclass
+            return includeBuiltIn ? BuiltInErrors.MESSAGES.get(exceptionClassName) : null;
+        }
         if (properties.isSearchSuperClassHierarchy()) {
-            return getErrorMessageFromProperties(exceptionClass.getSuperclass());
+            return findErrorMessage(exceptionClass.getSuperclass(), includeBuiltIn);
         } else {
             return null;
         }

@@ -42,7 +42,7 @@ public class ErrorCodeMapper {
             return properties.getCodes().get(errorCode);
         }
 
-        return errorCode;
+        return BuiltInErrors.CODES.getOrDefault(errorCode, errorCode);
     }
 
     private String convertToAllCaps(String exceptionClassName) {
@@ -59,6 +59,9 @@ public class ErrorCodeMapper {
         String exceptionClassName = exceptionClass.getName();
         if (properties.getCodes().containsKey(exceptionClassName)) {
             return properties.getCodes().get(exceptionClassName);
+        }
+        if (BuiltInErrors.CODES.containsKey(exceptionClassName)) {
+            return BuiltInErrors.CODES.get(exceptionClassName);
         }
         ResponseErrorCode errorCodeAnnotation = AnnotationUtils.getAnnotation(exceptionClass, ResponseErrorCode.class);
         if (errorCodeAnnotation != null) {

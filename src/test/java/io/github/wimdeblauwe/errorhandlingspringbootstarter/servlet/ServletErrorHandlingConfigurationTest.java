@@ -12,6 +12,7 @@ import org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration;
 import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
@@ -98,6 +99,31 @@ class ServletErrorHandlingConfigurationTest {
                 Arguments.of(new InternalAuthenticationServiceException("test"), HttpStatus.INTERNAL_SERVER_ERROR),
                 Arguments.of(new AccessDeniedException("test"), HttpStatus.FORBIDDEN),
                 Arguments.of(new MissingCsrfTokenException("test"), HttpStatus.FORBIDDEN));
+    }
+
+    @Test
+    void propertiesReplaceTheBuiltInCodeAndMessage() throws NoSuchMethodException {
+        Exception exception = handlerMethodValidationException(0);
+        contextRunner.run(context -> assertCodeAndMessage(context, exception, "VALIDATION_FAILED", "There was a validation failure."));
+
+        String name = exception.getClass().getName();
+        contextRunner.withPropertyValues("error.handling.codes[" + name + "]=INVALID", "error.handling.messages[" + name + "]=Not valid")
+                     .run(context -> assertCodeAndMessage(context, exception, "INVALID", "Not valid"));
+    }
+
+    @Test
+    void builtInCodeAndMessageAreMoreSpecificThanTheConfigurationOfASuperclass() throws NoSuchMethodException {
+        Exception exception = handlerMethodValidationException(0);
+        contextRunner.withPropertyValues("error.handling.search-super-class-hierarchy=true",
+                                         "error.handling.codes[java.lang.Exception]=GENERIC",
+                                         "error.handling.messages[java.lang.Exception]=Something went wrong")
+                     .run(context -> assertCodeAndMessage(context, exception, "VALIDATION_FAILED", "There was a validation failure."));
+    }
+
+    private static void assertCodeAndMessage(ApplicationContext context, Exception exception, String code, String message) {
+        ApiErrorResponse response = context.getBean(ErrorHandlingFacade.class).handle(contextOf(exception));
+        assertThat(response.getCode()).isEqualTo(code);
+        assertThat(response.getMessage()).isEqualTo(message);
     }
 
     @Test

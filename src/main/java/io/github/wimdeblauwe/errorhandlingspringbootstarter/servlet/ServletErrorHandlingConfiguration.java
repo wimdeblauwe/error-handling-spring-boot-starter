@@ -14,7 +14,6 @@ import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Lazy;
-import org.springframework.context.annotation.PropertySource;
 import org.springframework.core.Ordered;
 import tools.jackson.databind.ObjectMapper;
 
@@ -22,7 +21,6 @@ import tools.jackson.databind.ObjectMapper;
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 @EnableConfigurationProperties(ErrorHandlingProperties.class)
 @ConditionalOnProperty(value = "error.handling.enabled", matchIfMissing = true)
-@PropertySource("classpath:/error-handling-defaults.properties")
 @Import({ValidationErrorHandlingConfiguration.class,
         SpringSecurityErrorHandlingConfiguration.class,
         SpringOrmErrorHandlingConfiguration.class})

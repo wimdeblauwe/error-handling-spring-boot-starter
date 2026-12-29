@@ -20,7 +20,6 @@ import org.springframework.boot.webflux.error.ErrorAttributes;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
-import org.springframework.context.annotation.PropertySource;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.codec.ServerCodecConfigurer;
 import org.springframework.web.reactive.result.view.ViewResolver;
@@ -31,7 +30,6 @@ import java.util.stream.Collectors;
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.REACTIVE)
 @EnableConfigurationProperties({ErrorHandlingProperties.class, WebProperties.class, ServerProperties.class})
 @ConditionalOnProperty(value = "error.handling.enabled", matchIfMissing = true)
-@PropertySource("classpath:/error-handling-defaults.properties")
 @Import({ValidationErrorHandlingConfiguration.class,
         SpringSecurityErrorHandlingConfiguration.class,
         SpringOrmErrorHandlingConfiguration.class})
