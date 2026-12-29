@@ -5,13 +5,16 @@ import io.github.wimdeblauwe.errorhandlingspringbootstarter.ApiFieldError;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.ApiGlobalError;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.ErrorHandlingFacade;
 import jakarta.validation.*;
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraintvalidation.SupportedValidationTarget;
 import jakarta.validation.constraintvalidation.ValidationTarget;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration;
 import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
+import org.springframework.core.StandardReflectionParameterNameDiscoverer;
 import org.springframework.validation.beanvalidation.MethodValidationAdapter;
 import org.springframework.validation.method.MethodValidationResult;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
@@ -47,6 +50,22 @@ class ValidationErrorsTest {
     }
 
     @Test
+    void parameterWithoutAKnownNameIsAGlobalError() throws NoSuchMethodException {
+        Method method = Reports.class.getMethod("list", int.class);
+        MethodValidationAdapter validator = new MethodValidationAdapter();
+        validator.setParameterNameDiscoverer(new StandardReflectionParameterNameDiscoverer() {
+            @Override
+            public String @Nullable [] getParameterNames(Method method) {
+                return null;
+            }
+        });
+
+        handle(new HandlerMethodValidationException(validator.validateArguments(new Reports(), method, null, new Object[]{101}, new Class<?>[0])),
+               response -> assertThat(response.getGlobalErrors())
+                       .singleElement().usingRecursiveComparison().isEqualTo(new ApiGlobalError("VALUE_GREATER_THAN_MAX", "must be less than or equal to 100")));
+    }
+
+    @Test
     void pathOfAViolationOutsideAMethodIsComplete() {
         withValidator(validator -> handle(
                 new ConstraintViolationException(validator.validate(new Customer("", new Address("")))),
@@ -74,6 +93,10 @@ class ValidationErrorsTest {
     public static class Reports {
         @ValidRange
         public void find(int from, int to) {
+            // Only the annotations matter
+        }
+
+        public void list(@Max(100) int size) {
             // Only the annotations matter
         }
     }
