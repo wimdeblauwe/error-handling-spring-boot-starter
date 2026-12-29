@@ -1,10 +1,8 @@
 package io.github.wimdeblauwe.errorhandlingspringbootstarter.handler;
 
-import io.github.wimdeblauwe.errorhandlingspringbootstarter.ApiErrorResponseAccessDeniedHandler;
-import io.github.wimdeblauwe.errorhandlingspringbootstarter.UnauthorizedEntryPoint;
-import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.ErrorCodeMapper;
-import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.ErrorMessageMapper;
-import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.HttpStatusMapper;
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.security.ApiErrorResponseAccessDeniedHandler;
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.security.UnauthorizedEntryPoint;
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.servlet.ServletErrorHandler;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -24,7 +22,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import tools.jackson.databind.ObjectMapper;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -117,13 +114,13 @@ class SpringSecurityApiExceptionHandlerTest {
     @EnableMethodSecurity(securedEnabled = true)
     static class TestConfig {
         @Bean
-        public UnauthorizedEntryPoint unauthorizedEntryPoint(HttpStatusMapper httpStatusMapper, ErrorCodeMapper errorCodeMapper, ErrorMessageMapper errorMessageMapper, ObjectMapper objectMapper) {
-            return new UnauthorizedEntryPoint(httpStatusMapper, errorCodeMapper, errorMessageMapper, objectMapper);
+        public UnauthorizedEntryPoint unauthorizedEntryPoint(ServletErrorHandler servletErrorHandler) {
+            return new UnauthorizedEntryPoint(servletErrorHandler);
         }
 
         @Bean
-        public AccessDeniedHandler accessDeniedHandler(HttpStatusMapper httpStatusMapper, ErrorCodeMapper errorCodeMapper, ErrorMessageMapper errorMessageMapper, ObjectMapper objectMapper) {
-            return new ApiErrorResponseAccessDeniedHandler(objectMapper, httpStatusMapper, errorCodeMapper, errorMessageMapper);
+        public AccessDeniedHandler accessDeniedHandler(ServletErrorHandler servletErrorHandler) {
+            return new ApiErrorResponseAccessDeniedHandler(servletErrorHandler);
         }
 
         @Bean
