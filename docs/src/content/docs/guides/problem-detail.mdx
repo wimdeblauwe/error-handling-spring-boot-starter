@@ -11,7 +11,7 @@ When enabled, error responses will use the standardized Problem Detail structure
 To enable Problem Detail format, set the following property:
 
 ```properties
-error.handling.use-problem-detail-format=true
+error.handling.response.format=problem-detail
 ```
 
 ## Response format comparison
@@ -53,8 +53,8 @@ You can add a prefix to the `type` field to create fully qualified URIs.
 This is useful for providing documentation links for your error types:
 
 ```properties
-error.handling.use-problem-detail-format=true
-error.handling.problem-detail-type-prefix=https://api.example.com/errors/
+error.handling.response.format=problem-detail
+error.handling.response.problem-detail.type-prefix=https://api.example.com/errors/
 ```
 
 With this configuration, the response becomes:
@@ -75,8 +75,8 @@ By default, error codes are converted to kebab-case for the `type` field (e.g., 
 To preserve the original error code format, disable the conversion:
 
 ```properties
-error.handling.use-problem-detail-format=true
-error.handling.problem-detail-convert-to-kebab-case=false
+error.handling.response.format=problem-detail
+error.handling.response.problem-detail.kebab-case-type=false
 ```
 
 Result:

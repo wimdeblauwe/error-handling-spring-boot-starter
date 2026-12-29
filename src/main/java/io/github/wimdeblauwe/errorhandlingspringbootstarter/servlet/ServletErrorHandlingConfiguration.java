@@ -47,11 +47,10 @@ public class ServletErrorHandlingConfiguration extends AbstractErrorHandlingConf
     @ConditionalOnMissingBean
     public ServletResponseFactory responseEntityFactory(ErrorHandlingProperties properties,
                                                         ProblemDetailFactory problemDetailFactory) {
-        if (properties.isUseProblemDetailFormat()) {
-            return new ServletProblemDetailResponseFactory(problemDetailFactory);
-        } else {
-            return new ServletDefaultResponseFactory();
-        }
+        return switch (properties.getResponse().getFormat()) {
+            case STANDARD -> new ServletDefaultResponseFactory();
+            case PROBLEM_DETAIL -> new ServletProblemDetailResponseFactory(problemDetailFactory);
+        };
     }
 
     @Bean

@@ -47,7 +47,7 @@ class ServletErrorHandlerTest {
 
     @Test
     void writesTheProblemDetailFormat() {
-        contextRunner.withPropertyValues("error.handling.use-problem-detail-format=true")
+        contextRunner.withPropertyValues("error.handling.response.format=problem-detail")
                      .run(context -> {
                          context.getBean(ServletErrorHandler.class).handle(exception, request, response);
 

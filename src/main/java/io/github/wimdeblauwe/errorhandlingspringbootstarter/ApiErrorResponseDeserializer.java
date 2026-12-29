@@ -1,6 +1,6 @@
 package io.github.wimdeblauwe.errorhandlingspringbootstarter;
 
-import io.github.wimdeblauwe.errorhandlingspringbootstarter.ErrorHandlingProperties.JsonFieldNames;
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.ErrorHandlingProperties.FieldNames;
 import org.jspecify.annotations.Nullable;
 import org.springframework.boot.jackson.JacksonComponent;
 import org.springframework.http.HttpStatus;
@@ -37,10 +37,10 @@ import java.util.function.Function;
 @JacksonComponent
 public class ApiErrorResponseDeserializer extends ValueDeserializer<ApiErrorResponse> {
 
-    private final JsonFieldNames errorFieldNames;
+    private final FieldNames errorFieldNames;
 
     public ApiErrorResponseDeserializer(ErrorHandlingProperties errorHandlingProperties) {
-        this.errorFieldNames = errorHandlingProperties.getJsonFieldNames();
+        this.errorFieldNames = errorHandlingProperties.getResponse().getFieldNames();
     }
 
     @Override

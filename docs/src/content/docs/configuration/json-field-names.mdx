@@ -7,10 +7,10 @@ If the `code`, `message`, `fieldErrors`, `globalErrors` and/or `parameterErrors`
 For example:
 
 ```properties
-error.handling.json-field-names.code=errorCode
-error.handling.json-field-names.message=description
-error.handling.json-field-names.field-errors=fieldFailures
-error.handling.json-field-names.global-errors=classFailures
+error.handling.response.field-names.code=errorCode
+error.handling.response.field-names.message=description
+error.handling.response.field-names.field-errors=fieldFailures
+error.handling.response.field-names.global-errors=classFailures
 ```
 
 With these settings, a response will look similar to this:
@@ -37,4 +37,4 @@ With these settings, a response will look similar to this:
 }
 ```
 
-Use `error.handling.json-field-names.parameter-errors` to rename `parameterErrors`.
+Use `error.handling.response.field-names.parameter-errors` to rename `parameterErrors`.

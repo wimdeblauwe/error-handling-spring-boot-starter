@@ -59,6 +59,14 @@ class ConfigurationCheckTest {
             full-stacktrace-classes[0]=com.Ex      | logging.detail-by-exception.com.Ex=stacktrace
             full-stacktrace-http-statuses=5xx, 403 | logging.detail-by-http-status.5xx=stacktrace and error.handling.logging.detail-by-http-status.403=stacktrace
             log-levels.4xx=WARN                    | logging.level-by-http-status.4xx=WARN
+            http-status-in-json-response=true      | response.include-status=true
+            add-path-to-error=false                | response.include-path=false
+            json-field-names.code=kode             | response.field-names.code=kode
+            jsonFieldNames.parameterErrors=params  | response.field-names.parameter-errors=params
+            use-problem-detail-format=true         | response.format=problem-detail
+            use-problem-detail-format=false        | response.format=standard
+            problem-detail-type-prefix=x           | response.problem-detail.type-prefix=x
+            problem-detail-convert-to-kebab-case=x | response.problem-detail.kebab-case-type=x
             """)
     void stopsOnRemovedProperty(String removed, String replacement) {
         contextRunner.withPropertyValues("error.handling." + removed)
@@ -115,10 +123,14 @@ class ConfigurationCheckTest {
         try (ConfigurableApplicationContext context = runWithMigrator("--error.handling.search-super-class-hierarchy=true",
                                                                       "--error.handling.handle-filter-chain-exceptions=true",
                                                                       "--error.handling.log-levels.4xx=WARN",
+                                                                      "--error.handling.json-field-names.code=kode",
+                                                                      "--error.handling.http-status-in-json-response=true",
                                                                       "--error.handling.default-error-code-strategy=ALL_CAPS")) {
             ErrorHandlingProperties properties = context.getBean(ErrorHandlingProperties.class);
             assertThat(properties.isMatchSuperclasses()).isTrue();
             assertThat(properties.getServlet().isHandleFilterExceptions()).isTrue();
+            assertThat(properties.getResponse().getFieldNames().getCode()).isEqualTo("kode");
+            assertThat(properties.getResponse().isIncludeStatus()).isTrue();
             assertThat(properties.getLogging().getLevelByHttpStatus()).containsExactly(entry("4xx", LogLevel.WARN));
             assertThat(context.containsBean("filterChainExceptionHandlerFilter")).isTrue();
         }

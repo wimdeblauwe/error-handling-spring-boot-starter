@@ -17,18 +17,11 @@ public class ErrorHandlingProperties {
      */
     private boolean enabled = true;
 
-    private JsonFieldNames jsonFieldNames = new JsonFieldNames();
-
     /**
      * How the code in the response is derived from the name of the exception class, for exceptions without a
      * configured code.
      */
     private DefaultCodeStrategy defaultCodeStrategy = DefaultCodeStrategy.ALL_CAPS;
-
-    /**
-     * Whether the response contains the HTTP status.
-     */
-    private boolean httpStatusInJsonResponse = false;
 
     /**
      * HTTP status by exception class. The key is the fully qualified name of the class.
@@ -48,31 +41,13 @@ public class ErrorHandlingProperties {
     private Map<String, String> messages = new HashMap<>();
 
     /**
-     * Whether field errors contain the path of the field.
-     */
-    private boolean addPathToError = true;
-
-    /**
      * Whether the settings for an exception class also apply to its subclasses. The most specific class wins.
      */
     private boolean matchSuperclasses = false;
 
-    /**
-     * Whether responses use the Problem Detail format of RFC 9457.
-     */
-    private boolean useProblemDetailFormat = false;
-
-    /**
-     * Prefix of the type in Problem Detail responses, usually a URL.
-     */
-    private String problemDetailTypePrefix = "";
-
-    /**
-     * Whether the type in Problem Detail responses is in kebab-case.
-     */
-    private boolean problemDetailConvertToKebabCase = true;
-
     private Logging logging = new Logging();
+
+    private Response response = new Response();
 
     private Servlet servlet = new Servlet();
 
@@ -84,28 +59,12 @@ public class ErrorHandlingProperties {
         this.enabled = enabled;
     }
 
-    public JsonFieldNames getJsonFieldNames() {
-        return jsonFieldNames;
-    }
-
-    public void setJsonFieldNames(JsonFieldNames jsonFieldNames) {
-        this.jsonFieldNames = jsonFieldNames;
-    }
-
     public DefaultCodeStrategy getDefaultCodeStrategy() {
         return defaultCodeStrategy;
     }
 
     public void setDefaultCodeStrategy(DefaultCodeStrategy defaultCodeStrategy) {
         this.defaultCodeStrategy = defaultCodeStrategy;
-    }
-
-    public boolean isHttpStatusInJsonResponse() {
-        return httpStatusInJsonResponse;
-    }
-
-    public void setHttpStatusInJsonResponse(boolean httpStatusInJsonResponse) {
-        this.httpStatusInJsonResponse = httpStatusInJsonResponse;
     }
 
     public Map<String, HttpStatus> getHttpStatuses() {
@@ -140,14 +99,6 @@ public class ErrorHandlingProperties {
         this.matchSuperclasses = matchSuperclasses;
     }
 
-    public boolean isAddPathToError() {
-        return addPathToError;
-    }
-
-    public void setAddPathToError(boolean addPathToError) {
-        this.addPathToError = addPathToError;
-    }
-
     public Logging getLogging() {
         return logging;
     }
@@ -156,36 +107,20 @@ public class ErrorHandlingProperties {
         this.logging = logging;
     }
 
+    public Response getResponse() {
+        return response;
+    }
+
+    public void setResponse(Response response) {
+        this.response = response;
+    }
+
     public Servlet getServlet() {
         return servlet;
     }
 
     public void setServlet(Servlet servlet) {
         this.servlet = servlet;
-    }
-
-    public boolean isUseProblemDetailFormat() {
-        return useProblemDetailFormat;
-    }
-
-    public void setUseProblemDetailFormat(boolean useProblemDetailFormat) {
-        this.useProblemDetailFormat = useProblemDetailFormat;
-    }
-
-    public String getProblemDetailTypePrefix() {
-        return problemDetailTypePrefix;
-    }
-
-    public void setProblemDetailTypePrefix(String problemDetailTypePrefix) {
-        this.problemDetailTypePrefix = problemDetailTypePrefix;
-    }
-
-    public boolean isProblemDetailConvertToKebabCase() {
-        return problemDetailConvertToKebabCase;
-    }
-
-    public void setProblemDetailConvertToKebabCase(boolean problemDetailConvertToKebabCase) {
-        this.problemDetailConvertToKebabCase = problemDetailConvertToKebabCase;
     }
 
     public enum DefaultCodeStrategy {
@@ -317,7 +252,108 @@ public class ErrorHandlingProperties {
         }
     }
 
-    public static class JsonFieldNames {
+    public enum ResponseFormat {
+        /**
+         * The format of this library, with a code and a message.
+         */
+        STANDARD,
+        /**
+         * The Problem Detail format of RFC 9457.
+         */
+        PROBLEM_DETAIL
+    }
+
+    public static class Response {
+        /**
+         * The format of the response.
+         */
+        private ResponseFormat format = ResponseFormat.STANDARD;
+
+        /**
+         * Whether the response contains the HTTP status. Problem Detail responses always do.
+         */
+        private boolean includeStatus = false;
+
+        /**
+         * Whether field errors contain the path of the field.
+         */
+        private boolean includePath = true;
+
+        private FieldNames fieldNames = new FieldNames();
+
+        private ProblemDetail problemDetail = new ProblemDetail();
+
+        public ResponseFormat getFormat() {
+            return format;
+        }
+
+        public void setFormat(ResponseFormat format) {
+            this.format = format;
+        }
+
+        public boolean isIncludeStatus() {
+            return includeStatus;
+        }
+
+        public void setIncludeStatus(boolean includeStatus) {
+            this.includeStatus = includeStatus;
+        }
+
+        public boolean isIncludePath() {
+            return includePath;
+        }
+
+        public void setIncludePath(boolean includePath) {
+            this.includePath = includePath;
+        }
+
+        public FieldNames getFieldNames() {
+            return fieldNames;
+        }
+
+        public void setFieldNames(FieldNames fieldNames) {
+            this.fieldNames = fieldNames;
+        }
+
+        public ProblemDetail getProblemDetail() {
+            return problemDetail;
+        }
+
+        public void setProblemDetail(ProblemDetail problemDetail) {
+            this.problemDetail = problemDetail;
+        }
+    }
+
+    public static class ProblemDetail {
+        /**
+         * Prefix of the type in Problem Detail responses, usually a URL.
+         */
+        private String typePrefix = "";
+
+        /**
+         * Whether the type in Problem Detail responses is in kebab-case, such as user-not-found for the code
+         * USER_NOT_FOUND.
+         */
+        private boolean kebabCaseType = true;
+
+        public String getTypePrefix() {
+            return typePrefix;
+        }
+
+        public void setTypePrefix(String typePrefix) {
+            this.typePrefix = typePrefix;
+        }
+
+        public boolean isKebabCaseType() {
+            return kebabCaseType;
+        }
+
+        public void setKebabCaseType(boolean kebabCaseType) {
+            this.kebabCaseType = kebabCaseType;
+        }
+    }
+
+    public static class FieldNames {
         /**
          * Name of the field with the error code.
          */

@@ -90,7 +90,7 @@ public class BindApiExceptionHandler extends AbstractApiExceptionHandler {
 
     @Nullable
     private String getPath(FieldError fieldError) {
-        if (!properties.isAddPathToError()) {
+        if (!properties.getResponse().isIncludePath()) {
             return null;
         }
 

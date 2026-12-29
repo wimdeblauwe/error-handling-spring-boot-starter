@@ -43,7 +43,7 @@ class SecurityErrorsTest {
 
     @Test
     void accessDeniedHandlerFollowsTheSamePathAsControllers(CapturedOutput output) {
-        contextRunner.withPropertyValues("error.handling.use-problem-detail-format=true")
+        contextRunner.withPropertyValues("error.handling.response.format=problem-detail")
                      .run(context -> {
                          new ApiErrorResponseAccessDeniedHandler(context.getBean(ServletErrorHandler.class))
                                  .handle(request, response, new MissingCsrfTokenException("abc"));

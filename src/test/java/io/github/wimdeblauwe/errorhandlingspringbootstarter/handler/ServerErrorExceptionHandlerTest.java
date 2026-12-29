@@ -64,7 +64,7 @@ class ServerErrorExceptionHandlerTest {
     }
 
     @Nested
-    @TestPropertySource(properties = "error.handling.use-problem-detail-format=true")
+    @TestPropertySource(properties = "error.handling.response.format=problem-detail")
     class ProblemDetailsFormatTests {
 
         @Test
@@ -92,7 +92,7 @@ class ServerErrorExceptionHandlerTest {
         @Test
         @WithMockUser
         void testProblemDetailFormatWithoutKebabCase(@Autowired ErrorHandlingProperties properties) throws Exception {
-            properties.setProblemDetailConvertToKebabCase(false);
+            properties.getResponse().getProblemDetail().setKebabCaseType(false);
             WebTestClient.ResponseSpec spec = webTestClient.get()
                                                            .uri("/path-variable")
                                                            .accept(MediaType.APPLICATION_JSON)

@@ -25,10 +25,16 @@ class ErrorHandlingPropertiesTest {
     void loadProperties() {
         assertThat(properties).isNotNull();
         assertThat(properties.isEnabled()).isFalse();
-        assertThat(properties.getJsonFieldNames().getCode()).isEqualTo("kode");
-        assertThat(properties.getJsonFieldNames().getMessage()).isEqualTo("description");
-        assertThat(properties.getJsonFieldNames().getFieldErrors()).isEqualTo("veldFouten");
-        assertThat(properties.getJsonFieldNames().getGlobalErrors()).isEqualTo("globaleFouten");
+        ErrorHandlingProperties.Response response = properties.getResponse();
+        assertThat(response.getFormat()).isEqualTo(ErrorHandlingProperties.ResponseFormat.PROBLEM_DETAIL);
+        assertThat(response.isIncludeStatus()).isTrue();
+        assertThat(response.isIncludePath()).isFalse();
+        assertThat(response.getProblemDetail().getTypePrefix()).isEqualTo("https://example.org/");
+        assertThat(response.getProblemDetail().isKebabCaseType()).isFalse();
+        assertThat(response.getFieldNames().getCode()).isEqualTo("kode");
+        assertThat(response.getFieldNames().getMessage()).isEqualTo("description");
+        assertThat(response.getFieldNames().getFieldErrors()).isEqualTo("veldFouten");
+        assertThat(response.getFieldNames().getGlobalErrors()).isEqualTo("globaleFouten");
         assertThat(properties.getLogging().getDetail()).isEqualTo(LogDetail.STACKTRACE);
         assertThat(properties.getLogging().getDetailByHttpStatus()).containsExactly(entry("40x", LogDetail.NONE));
         assertThat(properties.getLogging().getDetailByException()).containsExactly(entry("java.lang.IllegalArgumentException", LogDetail.MESSAGE));

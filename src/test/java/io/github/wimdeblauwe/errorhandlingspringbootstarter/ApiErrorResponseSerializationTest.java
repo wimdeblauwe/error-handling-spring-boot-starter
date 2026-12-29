@@ -69,7 +69,7 @@ class ApiErrorResponseSerializationTest {
     @Test
     @DirtiesContext
     void testSerializationLeavesOutPathWhenDisabled() throws IOException {
-        properties.setAddPathToError(false);
+        properties.getResponse().setIncludePath(false);
         ApiErrorResponse response = ApiErrorResponse.builder(HttpStatus.BAD_GATEWAY, "TEST_CODE").message("Test message")
                                                     .fieldError(new ApiFieldError("FIELD_ERROR_CODE", "testField", "Test Field Message", null, null))
                                                     .build();
@@ -154,7 +154,7 @@ class ApiErrorResponseSerializationTest {
     @Test
     @DirtiesContext(methodMode = DirtiesContext.MethodMode.AFTER_METHOD)
     void testHttpStatusInJsonResponse() throws IOException {
-        properties.setHttpStatusInJsonResponse(true);
+        properties.getResponse().setIncludeStatus(true);
         ApiErrorResponse response = ApiErrorResponse.builder(HttpStatus.BAD_REQUEST, "TEST_CODE").message("Test message").build();
 
         JsonContent<ApiErrorResponse> content = tester.write(response);
@@ -173,18 +173,20 @@ class ApiErrorResponseSerializationTest {
     class CustomFieldNamesTests {
         @BeforeEach
         void setCustomName() {
-            properties.getJsonFieldNames().setMessage("description");
-            properties.getJsonFieldNames().setCode("errorCode");
-            properties.getJsonFieldNames().setFieldErrors("fieldFailures");
-            properties.getJsonFieldNames().setGlobalErrors("globalFailures");
+            ErrorHandlingProperties.FieldNames fieldNames = properties.getResponse().getFieldNames();
+            fieldNames.setMessage("description");
+            fieldNames.setCode("errorCode");
+            fieldNames.setFieldErrors("fieldFailures");
+            fieldNames.setGlobalErrors("globalFailures");
         }
 
         @AfterEach
         void resetCustomName() {
-            properties.getJsonFieldNames().setMessage("message");
-            properties.getJsonFieldNames().setCode("code");
-            properties.getJsonFieldNames().setFieldErrors("fieldErrors");
-            properties.getJsonFieldNames().setGlobalErrors("globalErrors");
+            ErrorHandlingProperties.FieldNames fieldNames = properties.getResponse().getFieldNames();
+            fieldNames.setMessage("message");
+            fieldNames.setCode("code");
+            fieldNames.setFieldErrors("fieldErrors");
+            fieldNames.setGlobalErrors("globalErrors");
         }
 
         @Test

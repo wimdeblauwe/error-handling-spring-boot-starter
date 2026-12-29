@@ -34,7 +34,17 @@ record RemovedProperty(ConfigurationPropertyName name, ConfigurationPropertyName
             }),
             replaced("full-stacktrace-classes", "logging.detail-by-exception", value -> "." + value + "=stacktrace"),
             replaced("full-stacktrace-http-statuses", "logging.detail-by-http-status", value -> "." + value + "=stacktrace"),
-            renamed("log-levels", "logging.level-by-http-status"));
+            renamed("log-levels", "logging.level-by-http-status"),
+            renamed("http-status-in-json-response", "response.include-status"),
+            renamed("add-path-to-error", "response.include-path"),
+            renamed("json-field-names.code", "response.field-names.code"),
+            renamed("json-field-names.message", "response.field-names.message"),
+            renamed("json-field-names.field-errors", "response.field-names.field-errors"),
+            renamed("json-field-names.global-errors", "response.field-names.global-errors"),
+            renamed("json-field-names.parameter-errors", "response.field-names.parameter-errors"),
+            replaced("use-problem-detail-format", "response.format", value -> value.equalsIgnoreCase("true") ? "=problem-detail" : "=standard"),
+            renamed("problem-detail-type-prefix", "response.problem-detail.type-prefix"),
+            renamed("problem-detail-convert-to-kebab-case", "response.problem-detail.kebab-case-type"));
 
     private static RemovedProperty renamed(String name, String replacement) {
         return replaced(name, replacement, null);

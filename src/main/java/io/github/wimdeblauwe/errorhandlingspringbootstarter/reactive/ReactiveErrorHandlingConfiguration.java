@@ -82,11 +82,10 @@ public class ReactiveErrorHandlingConfiguration extends AbstractErrorHandlingCon
     @Bean
     @ConditionalOnMissingBean
     public ReactiveResponseFactory responseEntityFactory(ErrorHandlingProperties errorHandlingProperties, ProblemDetailFactory problemDetailFactory) {
-        if (errorHandlingProperties.isUseProblemDetailFormat()) {
-            return new ReactiveProblemDetailResponseFactory(problemDetailFactory);
-        } else {
-            return new ReactiveDefaultResponseFactory();
-        }
+        return switch (errorHandlingProperties.getResponse().getFormat()) {
+            case STANDARD -> new ReactiveDefaultResponseFactory();
+            case PROBLEM_DETAIL -> new ReactiveProblemDetailResponseFactory(problemDetailFactory);
+        };
     }
 
     @Bean

@@ -26,10 +26,10 @@ public class ApiErrorResponseSerializer extends ObjectValueSerializer<ApiErrorRe
                                 SerializationContext serializationContext) {
         // An extra property with the name of a standard field replaces that field, so no name is written twice
         Set<String> extraPropertyNames = errorResponse.getProperties().keySet();
-        if (properties.isHttpStatusInJsonResponse() && !extraPropertyNames.contains("status")) {
+        if (properties.getResponse().isIncludeStatus() && !extraPropertyNames.contains("status")) {
             jsonGenerator.writeNumberProperty("status", errorResponse.getHttpStatus().value());
         }
-        ErrorHandlingProperties.JsonFieldNames fieldNames = properties.getJsonFieldNames();
+        ErrorHandlingProperties.FieldNames fieldNames = properties.getResponse().getFieldNames();
         if (!extraPropertyNames.contains(fieldNames.getCode())) {
             jsonGenerator.writeStringProperty(fieldNames.getCode(), errorResponse.getCode());
         }
@@ -44,7 +44,7 @@ public class ApiErrorResponseSerializer extends ObjectValueSerializer<ApiErrorRe
                 Map<String, @Nullable Object> json = standardFields(fieldError.getCode(), fieldError.getMessage());
                 json.put("property", fieldError.getProperty());
                 json.put("rejectedValue", fieldError.getRejectedValue());
-                if (properties.isAddPathToError()) {
+                if (properties.getResponse().isIncludePath()) {
                     json.put("path", fieldError.getPath());
                 }
                 writeError(jsonGenerator, json, fieldError.getProperties());
@@ -80,8 +80,9 @@ public class ApiErrorResponseSerializer extends ObjectValueSerializer<ApiErrorRe
 
     private Map<String, @Nullable Object> standardFields(String code, @Nullable String message) {
         Map<String, @Nullable Object> result = new LinkedHashMap<>();
-        result.put(properties.getJsonFieldNames().getCode(), code);
-        result.put(properties.getJsonFieldNames().getMessage(), message);
+        ErrorHandlingProperties.FieldNames fieldNames = properties.getResponse().getFieldNames();
+        result.put(fieldNames.getCode(), code);
+        result.put(fieldNames.getMessage(), message);
         return result;
     }
 

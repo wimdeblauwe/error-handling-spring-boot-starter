@@ -144,7 +144,7 @@ class BindApiExceptionHandlerTest {
     @WithMockUser
     void testDisableAddingPath(@Autowired ErrorHandlingProperties properties) throws Exception {
         properties.getCodes().put("org.springframework.web.bind.MethodArgumentNotValidException", "METHOD_ARG_NOT_VALID");
-        properties.setAddPathToError(false);
+        properties.getResponse().setIncludePath(false);
         mockMvc.perform(MockMvcRequestBuilders.get("/test/field-validation")
                                               .queryParam("param1", "foo"))
                .andExpect(status().isBadRequest())

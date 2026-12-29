@@ -39,7 +39,7 @@ class ProblemDetailFactoryTest {
 
     @Test
     void jsonFieldNamesAreUsed() {
-        ErrorHandlingProperties.JsonFieldNames fieldNames = properties.getJsonFieldNames();
+        ErrorHandlingProperties.FieldNames fieldNames = properties.getResponse().getFieldNames();
         fieldNames.setCode("errorCode");
         fieldNames.setMessage("description");
         fieldNames.setFieldErrors("fieldFailures");
@@ -62,7 +62,7 @@ class ProblemDetailFactoryTest {
 
     @Test
     void pathIsLeftOutWhenDisabled() {
-        properties.setAddPathToError(false);
+        properties.getResponse().setIncludePath(false);
 
         assertThat(asMaps(factory.build(errorResponse).getProperties().get("fieldErrors"))).singleElement()
                                                                                            .satisfies(error -> assertThat(error).containsOnlyKeys("code", "message", "property", "rejectedValue"));
@@ -75,7 +75,7 @@ class ProblemDetailFactoryTest {
 
     @Test
     void codeIsLeftOutWhenItHasTheNameOfAProblemDetailField() {
-        properties.getJsonFieldNames().setCode("type");
+        properties.getResponse().getFieldNames().setCode("type");
 
         assertThat(factory.build(errorResponse).getProperties()).doesNotContainKey("type");
     }

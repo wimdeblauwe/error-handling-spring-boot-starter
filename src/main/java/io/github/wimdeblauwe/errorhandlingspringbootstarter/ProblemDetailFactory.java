@@ -6,11 +6,7 @@ import org.springframework.stereotype.Component;
 
 import java.net.URI;
 import java.net.URISyntaxException;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.function.Function;
 
 @Component
@@ -27,12 +23,12 @@ public class ProblemDetailFactory {
         ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(errorResponse.getHttpStatus(), errorResponse.getMessage());
         problemDetail.setDetail(errorResponse.getMessage());
         try {
-            problemDetail.setType(new URI(properties.getProblemDetailTypePrefix() + toKebabCase(errorResponse.getCode())));
+            problemDetail.setType(new URI(properties.getResponse().getProblemDetail().getTypePrefix() + toType(errorResponse.getCode())));
         } catch (URISyntaxException ignored) {
             // Ignore invalid URI
         }
 
-        ErrorHandlingProperties.JsonFieldNames fieldNames = properties.getJsonFieldNames();
+        ErrorHandlingProperties.FieldNames fieldNames = properties.getResponse().getFieldNames();
         Map<String, @Nullable Object> allProperties = new LinkedHashMap<>();
         if (!PROBLEM_DETAIL_FIELD_NAMES.contains(fieldNames.getCode())) {
             allProperties.put(fieldNames.getCode(), errorResponse.getCode());
@@ -60,17 +56,17 @@ public class ProblemDetailFactory {
     }
 
     private boolean isDefaultErrorFormat() {
-        ErrorHandlingProperties.JsonFieldNames fieldNames = properties.getJsonFieldNames();
+        ErrorHandlingProperties.FieldNames fieldNames = properties.getResponse().getFieldNames();
         return fieldNames.getCode().equals("code")
                 && fieldNames.getMessage().equals("message")
-                && properties.isAddPathToError();
+                && properties.getResponse().isIncludePath();
     }
 
     private Map<String, @Nullable Object> toMap(ApiFieldError error) {
         Map<String, @Nullable Object> result = toMap(error.getCode(), error.getMessage());
         result.put("property", error.getProperty());
         result.put("rejectedValue", error.getRejectedValue());
-        if (properties.isAddPathToError()) {
+        if (properties.getResponse().isIncludePath()) {
             result.put("path", error.getPath());
         }
         result.putAll(error.getProperties());
@@ -93,13 +89,14 @@ public class ProblemDetailFactory {
 
     private Map<String, @Nullable Object> toMap(String code, @Nullable String message) {
         Map<String, @Nullable Object> result = new LinkedHashMap<>();
-        result.put(properties.getJsonFieldNames().getCode(), code);
-        result.put(properties.getJsonFieldNames().getMessage(), message);
+        ErrorHandlingProperties.FieldNames fieldNames = properties.getResponse().getFieldNames();
+        result.put(fieldNames.getCode(), code);
+        result.put(fieldNames.getMessage(), message);
         return result;
     }
 
-    private String toKebabCase(String input) {
-        if (!properties.isProblemDetailConvertToKebabCase()) {
+    private String toType(String input) {
+        if (!properties.getResponse().getProblemDetail().isKebabCaseType()) {
             return input;
         }
         if (input.isEmpty()) {

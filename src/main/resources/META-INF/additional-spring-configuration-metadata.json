@@ -73,6 +73,107 @@
         "replacement": "error.handling.logging.level-by-http-status",
         "since": "6.0.0"
       }
+    },
+    {
+      "name": "error.handling.http-status-in-json-response",
+      "type": "java.lang.Boolean",
+      "description": "Whether the response contains the HTTP status.",
+      "deprecation": {
+        "level": "error",
+        "replacement": "error.handling.response.include-status",
+        "since": "6.0.0"
+      }
+    },
+    {
+      "name": "error.handling.add-path-to-error",
+      "type": "java.lang.Boolean",
+      "description": "Whether field errors contain the path of the field.",
+      "deprecation": {
+        "level": "error",
+        "replacement": "error.handling.response.include-path",
+        "since": "6.0.0"
+      }
+    },
+    {
+      "name": "error.handling.json-field-names.code",
+      "type": "java.lang.String",
+      "description": "Name of the field with the error code.",
+      "deprecation": {
+        "level": "error",
+        "replacement": "error.handling.response.field-names.code",
+        "since": "6.0.0"
+      }
+    },
+    {
+      "name": "error.handling.json-field-names.message",
+      "type": "java.lang.String",
+      "description": "Name of the field with the message.",
+      "deprecation": {
+        "level": "error",
+        "replacement": "error.handling.response.field-names.message",
+        "since": "6.0.0"
+      }
+    },
+    {
+      "name": "error.handling.json-field-names.field-errors",
+      "type": "java.lang.String",
+      "description": "Name of the field with the list of field errors.",
+      "deprecation": {
+        "level": "error",
+        "replacement": "error.handling.response.field-names.field-errors",
+        "since": "6.0.0"
+      }
+    },
+    {
+      "name": "error.handling.json-field-names.global-errors",
+      "type": "java.lang.String",
+      "description": "Name of the field with the list of global errors.",
+      "deprecation": {
+        "level": "error",
+        "replacement": "error.handling.response.field-names.global-errors",
+        "since": "6.0.0"
+      }
+    },
+    {
+      "name": "error.handling.json-field-names.parameter-errors",
+      "type": "java.lang.String",
+      "description": "Name of the field with the list of parameter errors.",
+      "deprecation": {
+        "level": "error",
+        "replacement": "error.handling.response.field-names.parameter-errors",
+        "since": "6.0.0"
+      }
+    },
+    {
+      "name": "error.handling.use-problem-detail-format",
+      "type": "java.lang.Boolean",
+      "description": "Whether responses use the Problem Detail format of RFC 9457.",
+      "deprecation": {
+        "level": "error",
+        "replacement": "error.handling.response.format",
+        "reason": "Use the value problem-detail.",
+        "since": "6.0.0"
+      }
+    },
+    {
+      "name": "error.handling.problem-detail-type-prefix",
+      "type": "java.lang.String",
+      "description": "Prefix of the type in Problem Detail responses.",
+      "deprecation": {
+        "level": "error",
+        "replacement": "error.handling.response.problem-detail.type-prefix",
+        "since": "6.0.0"
+      }
+    },
+    {
+      "name": "error.handling.problem-detail-convert-to-kebab-case",
+      "type": "java.lang.Boolean",
+      "description": "Whether the type in Problem Detail responses is in kebab-case.",
+      "deprecation": {
+        "level": "error",
+        "replacement": "error.handling.response.problem-detail.kebab-case-type",
+        "since": "6.0.0"
+      }
     }
   ]
 }

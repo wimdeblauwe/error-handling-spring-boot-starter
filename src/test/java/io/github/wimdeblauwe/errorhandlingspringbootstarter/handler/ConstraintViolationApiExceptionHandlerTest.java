@@ -349,7 +349,7 @@ class ConstraintViolationApiExceptionHandlerTest {
     @Test
     @WithMockUser
     void testDisableAddingPath(@Autowired ErrorHandlingProperties properties) throws Exception {
-        properties.setAddPathToError(false);
+        properties.getResponse().setIncludePath(false);
         mockMvc.perform(post("/test/multi-nested-validation")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content("{\"level1\": {\"level2\": {\"fieldAtLevel2\": \"\"}}}")
@@ -364,7 +364,7 @@ class ConstraintViolationApiExceptionHandlerTest {
     }
 
     @Nested
-    @TestPropertySource(properties = "error.handling.use-problem-detail-format=true")
+    @TestPropertySource(properties = "error.handling.response.format=problem-detail")
     class ProblemDetailsFormatTests {
         @Test
         @WithMockUser

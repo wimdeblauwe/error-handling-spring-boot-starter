@@ -93,7 +93,7 @@ public class ConstraintViolationApiExceptionHandler extends AbstractApiException
 
     @Nullable
     private String getPath(ConstraintViolation<?> constraintViolation) {
-        if (!properties.isAddPathToError()) {
+        if (!properties.getResponse().isIncludePath()) {
             return null;
         }
 

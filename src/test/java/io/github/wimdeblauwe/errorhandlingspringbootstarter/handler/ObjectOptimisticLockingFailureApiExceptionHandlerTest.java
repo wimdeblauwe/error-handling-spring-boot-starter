@@ -42,7 +42,7 @@ class ObjectOptimisticLockingFailureApiExceptionHandlerTest {
     }
 
     @Nested
-    @TestPropertySource(properties = "error.handling.use-problem-detail-format=true")
+    @TestPropertySource(properties = "error.handling.response.format=problem-detail")
     class ProblemDetailsFormatTests {
         @Test
         @WithMockUser
@@ -61,7 +61,7 @@ class ObjectOptimisticLockingFailureApiExceptionHandlerTest {
         @Test
         @WithMockUser
         void testOOLFWithProblemDetailFormatAndTypePrefix(@Autowired ErrorHandlingProperties properties) throws Exception {
-            properties.setProblemDetailTypePrefix("https://example.org/");
+            properties.getResponse().getProblemDetail().setTypePrefix("https://example.org/");
             mockMvc.perform(get("/test/object-optimistic-locking-failure"))
                    .andExpect(status().isConflict())
                    .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
