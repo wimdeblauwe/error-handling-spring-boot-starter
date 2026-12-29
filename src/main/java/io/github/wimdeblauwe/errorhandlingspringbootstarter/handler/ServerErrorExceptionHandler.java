@@ -5,6 +5,7 @@ import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.ErrorCodeMapp
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.ErrorMessageMapper;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.HttpStatusMapper;
 import org.springframework.core.MethodParameter;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ServerErrorException;
 
 import java.lang.reflect.Method;
@@ -24,7 +25,7 @@ public class ServerErrorExceptionHandler extends AbstractApiExceptionHandler {
     @Override
     public ApiErrorResponse handle(Throwable exception) {
         ServerErrorException ex = (ServerErrorException) exception;
-        ApiErrorResponse response = new ApiErrorResponse(ex.getStatusCode(),
+        ApiErrorResponse response = new ApiErrorResponse(getHttpStatus(ex, HttpStatus.INTERNAL_SERVER_ERROR),
                                                          getErrorCode(ex),
                                                          getErrorMessage(ex));
         MethodParameter methodParameter = ex.getMethodParameter();

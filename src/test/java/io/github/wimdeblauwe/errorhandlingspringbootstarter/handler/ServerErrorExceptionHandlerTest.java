@@ -52,6 +52,17 @@ class ServerErrorExceptionHandlerTest {
         bodyJson.extractingPath("methodClassName").isEqualTo("ServerErrorExceptionHandlerTestController");
     }
 
+    @Test
+    @WithMockUser
+    void testHttpStatusOverride(@Autowired ErrorHandlingProperties properties) {
+        properties.getHttpStatuses().put("org.springframework.web.server.ServerErrorException", HttpStatus.SERVICE_UNAVAILABLE);
+        WebTestClient.ResponseSpec spec = webTestClient.get()
+                                                       .uri("/path-variable")
+                                                       .accept(MediaType.APPLICATION_JSON)
+                                                       .exchange();
+        assertThat(WebTestClientResponse.from(spec)).hasStatus(HttpStatus.SERVICE_UNAVAILABLE);
+    }
+
     @Nested
     @TestPropertySource(properties = "error.handling.use-problem-detail-format=true")
     class ProblemDetailsFormatTests {

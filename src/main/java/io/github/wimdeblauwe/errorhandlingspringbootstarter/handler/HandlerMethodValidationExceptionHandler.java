@@ -8,6 +8,7 @@ import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.ErrorMessageM
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.HttpStatusMapper;
 import org.springframework.context.MessageSourceResolvable;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.validation.FieldError;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 
@@ -31,7 +32,9 @@ public class HandlerMethodValidationExceptionHandler extends AbstractApiExceptio
 
     @Override
     public ApiErrorResponse handle(Throwable ex) {
-        var response = new ApiErrorResponse(HttpStatus.BAD_REQUEST, getErrorCode(ex), getErrorMessage(ex));
+        // The exception itself has status 500 for an invalid return value, but this handler has always returned 400
+        HttpStatusCode httpStatus = httpStatusMapper.getConfiguredHttpStatus(ex).orElse(HttpStatus.BAD_REQUEST);
+        var response = new ApiErrorResponse(httpStatus, getErrorCode(ex), getErrorMessage(ex));
         var validationException = (HandlerMethodValidationException) ex;
         List<? extends MessageSourceResolvable> errors = validationException.getAllErrors();
 

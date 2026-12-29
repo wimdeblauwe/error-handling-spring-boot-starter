@@ -1,6 +1,7 @@
 package io.github.wimdeblauwe.errorhandlingspringbootstarter.handler;
 
 
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.ErrorHandlingProperties;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.reactive.ReactiveErrorHandlingConfiguration;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -9,6 +10,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.web.reactive.server.WebTestClient;
 import org.springframework.test.web.reactive.server.assertj.WebTestClientResponse;
 
@@ -42,6 +44,18 @@ class ServerWebInputExceptionHandlerTest {
         bodyJson.extractingPath("code").isEqualTo("VALIDATION_FAILED");
         bodyJson.extractingPath("parameterName").isEqualTo("contactNumber");
         bodyJson.extractingPath("parameterType").isEqualTo("String");
+    }
+
+    @Test
+    @WithMockUser
+    @DirtiesContext
+    void testHttpStatusOverride(@Autowired ErrorHandlingProperties properties) {
+        properties.getHttpStatuses().put("org.springframework.web.server.MissingRequestValueException", HttpStatus.UNPROCESSABLE_CONTENT);
+        WebTestClient.ResponseSpec spec = webTestClient.get()
+                                                       .uri("/request-cookie")
+                                                       .accept(MediaType.APPLICATION_JSON)
+                                                       .exchange();
+        assertThat(WebTestClientResponse.from(spec)).hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
     }
 
     @Test

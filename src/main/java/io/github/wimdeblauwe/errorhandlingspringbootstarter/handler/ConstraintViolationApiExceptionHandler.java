@@ -47,7 +47,7 @@ public class ConstraintViolationApiExceptionHandler extends AbstractApiException
     public ApiErrorResponse handle(Throwable exception) {
 
         ConstraintViolationException ex = (ConstraintViolationException) exception;
-        ApiErrorResponse response = new ApiErrorResponse(HttpStatus.BAD_REQUEST,
+        ApiErrorResponse response = new ApiErrorResponse(getHttpStatus(exception, HttpStatus.BAD_REQUEST),
                                                          getErrorCode(exception),
                                                          getMessage(ex));
         Set<ConstraintViolation<?>> violations = ex.getConstraintViolations();

@@ -6,9 +6,7 @@ import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.ErrorMessageM
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.HttpStatusMapper;
 import org.springframework.core.MethodParameter;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.HttpStatusCode;
 import org.springframework.web.bind.support.WebExchangeBindException;
-import org.springframework.web.server.MissingRequestValueException;
 import org.springframework.web.server.ServerWebInputException;
 
 public class ServerWebInputExceptionHandler extends AbstractApiExceptionHandler {
@@ -28,8 +26,7 @@ public class ServerWebInputExceptionHandler extends AbstractApiExceptionHandler 
     @Override
     public ApiErrorResponse handle(Throwable exception) {
         ServerWebInputException ex = (ServerWebInputException) exception;
-        HttpStatusCode status = ex.getStatusCode();
-        ApiErrorResponse response = new ApiErrorResponse(status,
+        ApiErrorResponse response = new ApiErrorResponse(getHttpStatus(ex, HttpStatus.BAD_REQUEST),
                                                          getErrorCode(exception),
                                                          getErrorMessage(exception));
         MethodParameter methodParameter = ex.getMethodParameter();

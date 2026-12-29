@@ -22,7 +22,7 @@ public class MissingRequestValueExceptionHandler extends AbstractApiExceptionHan
 
     @Override
     public ApiErrorResponse handle(Throwable exception) {
-        ApiErrorResponse response = new ApiErrorResponse(getHttpStatus(exception),
+        ApiErrorResponse response = new ApiErrorResponse(getHttpStatus(exception, getDefaultHttpStatus(exception)),
                                                          getErrorCode(exception),
                                                          getErrorMessage(exception));
         if (exception instanceof MissingMatrixVariableException missingMatrixVariableException) {
@@ -51,7 +51,7 @@ public class MissingRequestValueExceptionHandler extends AbstractApiExceptionHan
         response.addErrorProperty("parameterType", parameter.getParameterType().getSimpleName());
     }
 
-    private HttpStatus getHttpStatus(Throwable exception) {
+    private HttpStatus getDefaultHttpStatus(Throwable exception) {
         if (exception instanceof MissingPathVariableException) {
             return HttpStatus.INTERNAL_SERVER_ERROR;
         }

@@ -8,6 +8,7 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.web.bind.annotation.ResponseStatus;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * This class contains the logic for getting the matching HTTP Status for the given {@link Throwable}.
@@ -33,12 +34,20 @@ public class HttpStatusMapper {
         }
 
         for (HttpResponseStatusFromExceptionMapper statusFromExceptionMapper : httpResponseStatusFromExceptionMapperList) {
-            if( statusFromExceptionMapper.canExtractResponseStatus(exception)) {
+            if (statusFromExceptionMapper.canExtractResponseStatus(exception)) {
                 return statusFromExceptionMapper.getResponseStatus(exception);
             }
         }
 
         return defaultHttpStatus;
+    }
+
+    /**
+     * Returns the HTTP status from the properties or from a {@link ResponseStatus} annotation. The status that the
+     * exception itself might contain is not used.
+     */
+    public Optional<HttpStatusCode> getConfiguredHttpStatus(Throwable exception) {
+        return Optional.ofNullable(getHttpStatusFromPropertiesOrAnnotation(exception.getClass()));
     }
 
     @Nullable

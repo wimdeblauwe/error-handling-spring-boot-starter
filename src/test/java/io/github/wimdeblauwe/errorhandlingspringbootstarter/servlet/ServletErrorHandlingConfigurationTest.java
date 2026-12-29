@@ -1,11 +1,28 @@
 package io.github.wimdeblauwe.errorhandlingspringbootstarter.servlet;
 
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.ApiErrorResponse;
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.ErrorHandlingFacade;
+import jakarta.validation.ConstraintViolationException;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration;
 import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
+import org.springframework.context.support.DefaultMessageSourceResolvable;
+import org.springframework.core.MethodParameter;
+import org.springframework.http.HttpStatus;
+import org.springframework.validation.method.MethodValidationResult;
+import org.springframework.validation.method.ParameterValidationResult;
+import org.springframework.web.bind.MissingServletRequestParameterException;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import tools.jackson.databind.ObjectMapper;
+
+import java.lang.reflect.Method;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -34,5 +51,36 @@ class ServletErrorHandlingConfigurationTest {
             assertThat(response.getFieldErrors()).singleElement()
                                                  .satisfies(error -> assertThat(error.getCode()).isEqualTo("INVALID_SIZE"));
         });
+    }
+
+    @ParameterizedTest
+    @MethodSource("exceptionsWithDefaultHttpStatus")
+    void httpStatusFromPropertiesIsUsed(Exception exception, HttpStatus defaultHttpStatus) {
+        contextRunner.run(context -> assertThat(context.getBean(ErrorHandlingFacade.class).handle(exception).getHttpStatus())
+                .isEqualTo(defaultHttpStatus));
+
+        contextRunner.withPropertyValues("error.handling.http-statuses." + exception.getClass().getName() + "=I_AM_A_TEAPOT")
+                     .run(context -> assertThat(context.getBean(ErrorHandlingFacade.class).handle(exception).getHttpStatus())
+                             .isEqualTo(HttpStatus.I_AM_A_TEAPOT));
+    }
+
+    static Stream<Arguments> exceptionsWithDefaultHttpStatus() throws NoSuchMethodException {
+        return Stream.of(
+                Arguments.of(new ConstraintViolationException(Set.of()), HttpStatus.BAD_REQUEST),
+                Arguments.of(handlerMethodValidationException(0), HttpStatus.BAD_REQUEST),
+                Arguments.of(handlerMethodValidationException(-1), HttpStatus.BAD_REQUEST),
+                Arguments.of(new MissingServletRequestParameterException("name", "String"), HttpStatus.BAD_REQUEST));
+    }
+
+    /**
+     * @param parameterIndex the index of the invalid parameter, or -1 for an invalid return value
+     */
+    private static HandlerMethodValidationException handlerMethodValidationException(int parameterIndex) throws NoSuchMethodException {
+        Method method = String.class.getMethod("concat", String.class);
+        ParameterValidationResult result = new ParameterValidationResult(
+                new MethodParameter(method, parameterIndex), "",
+                List.of(new DefaultMessageSourceResolvable(new String[]{"NotBlank"}, "must not be blank")),
+                null, null, null, (error, sourceType) -> new Object());
+        return new HandlerMethodValidationException(MethodValidationResult.create("", method, List.of(result)));
     }
 }
