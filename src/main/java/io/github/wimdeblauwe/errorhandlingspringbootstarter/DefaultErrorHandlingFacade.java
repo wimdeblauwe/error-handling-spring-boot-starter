@@ -2,6 +2,8 @@ package io.github.wimdeblauwe.errorhandlingspringbootstarter;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpHeaders;
+import org.springframework.web.ErrorResponse;
 
 import java.util.List;
 
@@ -25,7 +27,7 @@ class DefaultErrorHandlingFacade implements ErrorHandlingFacade {
 
     @Override
     public ApiErrorResponse handle(ErrorContext context) {
-        ApiErrorResponse errorResponse = createResponse(context);
+        ApiErrorResponse errorResponse = addHeaders(createResponse(context), context.exception());
 
         for (ApiErrorResponseCustomizer responseCustomizer : responseCustomizers) {
             try {
@@ -55,6 +57,21 @@ class DefaultErrorHandlingFacade implements ErrorHandlingFacade {
                 LOGGER.error("Exception reporter {} failed", reporter.getClass().getName(), e);
             }
         }
+    }
+
+    /**
+     * Adds the headers that the exceptions of Spring contain, such as <code>Allow</code> for a 405. A header that the
+     * handler set itself wins. The headers about the body are skipped, because the exception has a different body.
+     */
+    private static ApiErrorResponse addHeaders(ApiErrorResponse response, Throwable exception) {
+        if (!(exception instanceof ErrorResponse springResponse) || springResponse.getHeaders().isEmpty()) {
+            return response;
+        }
+        HttpHeaders headers = HttpHeaders.copyOf(springResponse.getHeaders());
+        headers.remove(HttpHeaders.CONTENT_TYPE);
+        headers.remove(HttpHeaders.CONTENT_LENGTH);
+        headers.putAll(response.getHeaders());
+        return response.toBuilder().headers(headers).build();
     }
 
     private ApiErrorResponse createResponse(ErrorContext context) {

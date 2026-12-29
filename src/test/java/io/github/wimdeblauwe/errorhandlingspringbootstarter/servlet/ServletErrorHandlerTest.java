@@ -11,10 +11,14 @@ import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
 import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -70,6 +74,33 @@ class ServletErrorHandlerTest {
                          assertThat(response.getHeaders("X-Test")).containsExactly("a", "b");
                          assertThat(response.getContentType()).isEqualTo("application/json;charset=UTF-8");
                          assertThat(response.getContentAsString()).isEqualTo("{\"custom\":\"RUNTIME\"}");
+                     });
+    }
+
+    @Test
+    void headersOfTheExceptionAreKept() {
+        contextRunner.run(context -> {
+            context.getBean(ServletErrorHandler.class).handle(new HttpRequestMethodNotSupportedException("POST", List.of("GET", "PUT")), request, response);
+
+            assertThat(response.getStatus()).isEqualTo(405);
+            assertThat(response.getHeader("Allow")).isEqualTo("GET, PUT");
+            assertThat(response.getContentType()).isEqualTo("application/json;charset=UTF-8");
+        });
+    }
+
+    @Test
+    void headersDoNotDependOnTheResponseFactory() {
+        contextRunner.withBean(ServletResponseFactory.class, () -> errorResponse -> ResponseEntity.status(503).header("Retry-After", "10").body(Map.of()))
+                     .withBean(ApiErrorResponseCustomizer.class, () -> (response, context) -> response.header("Retry-After", "20").header("X-Test", "a", "b"))
+                     .run(context -> {
+                         ResponseEntity<?> entity = context.getBean(ErrorHandlingControllerAdvice.class)
+                                                           .handleException(exception, new ServletWebRequest(request), Locale.ENGLISH);
+                         context.getBean(ServletErrorHandler.class).handle(exception, request, response);
+
+                         assertThat(entity.getHeaders().get("Retry-After")).containsExactly("10");
+                         assertThat(entity.getHeaders().get("X-Test")).containsExactly("a", "b");
+                         assertThat(response.getHeaders("Retry-After")).containsExactly("10");
+                         assertThat(response.getHeaders("X-Test")).containsExactly("a", "b");
                      });
     }
 

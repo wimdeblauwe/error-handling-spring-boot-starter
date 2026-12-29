@@ -10,6 +10,8 @@ import org.springframework.boot.autoconfigure.web.WebProperties;
 import org.springframework.boot.webflux.autoconfigure.error.DefaultErrorWebExceptionHandler;
 import org.springframework.boot.webflux.error.ErrorAttributes;
 import org.springframework.context.ApplicationContext;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.server.reactive.ServerHttpResponse;
 import org.springframework.web.reactive.function.server.*;
 import reactor.core.publisher.Mono;
 
@@ -55,6 +57,19 @@ public class GlobalErrorWebExceptionHandler extends DefaultErrorWebExceptionHand
                                 request.exchange().getRequest().getPath().value(),
                                 locale != null ? locale : Locale.getDefault()));
 
-        return responseFactory.create(errorResponse);
+        return responseFactory.create(errorResponse)
+                              .doOnNext(response -> addHeaders(errorResponse.getHeaders(), response, request.exchange().getResponse()));
+    }
+
+    /**
+     * This is not up to the {@link ReactiveResponseFactory}, so a factory of the application can't forget the headers.
+     */
+    private static void addHeaders(HttpHeaders headers, ServerResponse response, ServerHttpResponse httpResponse) {
+        headers.forEach((name, values) -> {
+            // The factory is more specific
+            if (!response.headers().containsHeader(name)) {
+                httpResponse.getHeaders().put(name, values);
+            }
+        });
     }
 }

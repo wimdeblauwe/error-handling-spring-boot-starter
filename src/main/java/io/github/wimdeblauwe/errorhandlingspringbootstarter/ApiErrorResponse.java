@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonAnyGetter;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import org.jspecify.annotations.Nullable;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
 
 import java.util.*;
@@ -15,6 +16,7 @@ import java.util.*;
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public final class ApiErrorResponse {
     private final HttpStatusCode httpStatus;
+    private final HttpHeaders headers;
     private final String code;
     @Nullable
     private final String message;
@@ -25,6 +27,7 @@ public final class ApiErrorResponse {
 
     private ApiErrorResponse(Builder builder) {
         this.httpStatus = builder.httpStatus;
+        this.headers = builder.headers();
         this.code = builder.code;
         this.message = builder.message;
         this.properties = builder.properties();
@@ -42,6 +45,7 @@ public final class ApiErrorResponse {
      */
     public Builder toBuilder() {
         return new Builder(httpStatus, code)
+                .headers(headers)
                 .message(message)
                 .properties(properties)
                 .fieldErrors(fieldErrors)
@@ -52,6 +56,14 @@ public final class ApiErrorResponse {
     @JsonIgnore
     public HttpStatusCode getHttpStatus() {
         return httpStatus;
+    }
+
+    /**
+     * The headers of the response, such as <code>Allow</code> or <code>Retry-After</code>. They can't be changed.
+     */
+    @JsonIgnore
+    public HttpHeaders getHeaders() {
+        return headers;
     }
 
     public String getCode() {
@@ -98,6 +110,7 @@ public final class ApiErrorResponse {
      */
     public static final class Builder {
         private HttpStatusCode httpStatus;
+        private final HttpHeaders headers = new HttpHeaders();
         private String code;
         @Nullable
         private String message;
@@ -117,6 +130,29 @@ public final class ApiErrorResponse {
 
         public Builder httpStatus(HttpStatusCode httpStatus) {
             this.httpStatus = Objects.requireNonNull(httpStatus, "httpStatus");
+            return this;
+        }
+
+        public HttpHeaders headers() {
+            return HttpHeaders.readOnlyHttpHeaders(HttpHeaders.copyOf(headers));
+        }
+
+        /**
+         * Replaces all headers. Use {@link #header(String, String...)} to set one.
+         */
+        public Builder headers(HttpHeaders headers) {
+            HttpHeaders copy = HttpHeaders.copyOf(headers);
+            this.headers.clear();
+            this.headers.putAll(copy);
+            return this;
+        }
+
+        /**
+         * Sets a header of the response, such as <code>Retry-After</code>. It replaces the header if there already is one
+         * with this name.
+         */
+        public Builder header(String name, String... values) {
+            this.headers.put(name, List.of(values));
             return this;
         }
 

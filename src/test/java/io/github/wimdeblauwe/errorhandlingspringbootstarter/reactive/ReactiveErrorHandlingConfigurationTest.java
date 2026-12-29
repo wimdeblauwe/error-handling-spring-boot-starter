@@ -1,6 +1,7 @@
 package io.github.wimdeblauwe.errorhandlingspringbootstarter.reactive;
 
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.ApiErrorResponse;
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.ApiErrorResponseCustomizer;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.ApiExceptionHandler;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.ErrorContext;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.ExceptionReporter;
@@ -12,6 +13,8 @@ import org.springframework.boot.test.context.runner.ReactiveWebApplicationContex
 import org.springframework.boot.webflux.autoconfigure.WebFluxAutoConfiguration;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.web.server.MethodNotAllowedException;
 import org.springframework.mock.http.server.reactive.MockServerHttpRequest;
 import org.springframework.mock.web.server.MockServerWebExchange;
 
@@ -61,6 +64,20 @@ class ReactiveErrorHandlingConfigurationTest {
             assertThat(context.path()).isEqualTo("/users/42");
             assertThat(context.locale()).isEqualTo(Locale.FRENCH);
         });
+    }
+
+    @Test
+    void headersOfTheExceptionAreKept() {
+        MockServerWebExchange exchange = MockServerWebExchange.from(MockServerHttpRequest.post("/users/42"));
+        contextRunner.withBean(ApiErrorResponseCustomizer.class, () -> (response, context) -> response.header("X-Test", "a", "b"))
+                     .run(context -> context.getBean(GlobalErrorWebExceptionHandler.class)
+                                            .handle(exchange, new MethodNotAllowedException(HttpMethod.POST, List.of(HttpMethod.GET)))
+                                            .block());
+
+        assertThat(exchange.getResponse().getStatusCode()).isEqualTo(HttpStatus.METHOD_NOT_ALLOWED);
+        assertThat(exchange.getResponse().getHeaders().get("Allow")).containsExactly("GET");
+        assertThat(exchange.getResponse().getHeaders().get("X-Test")).containsExactly("a", "b");
+        assertThat(exchange.getResponse().getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
     }
 
     @Test

@@ -84,6 +84,24 @@ class CustomHttpResponseStatusFromExceptionMapper implements HttpResponseStatusF
 ```
 :::
 
+## Response headers
+
+The headers that such an exception contains are added to the response.
+For example, the response for an unsupported method has the `Allow` header, and the one for an unsupported media type has the `Accept` header.
+
+Use an `ApiErrorResponseCustomizer` or a [custom handler](../../exception-handling/custom-handlers/) to set headers for other exceptions:
+
+```java
+    @Bean
+    public ApiErrorResponseCustomizer retryAfterCustomizer() {
+        return (response, context) -> {
+            if (response.httpStatus() == HttpStatus.SERVICE_UNAVAILABLE) {
+                response.header("Retry-After", "30");
+            }
+        };
+    }
+```
+
 ## Add the status to the JSON response
 
 It is possible to add the HTTP response status in the JSON response payload itself as well.

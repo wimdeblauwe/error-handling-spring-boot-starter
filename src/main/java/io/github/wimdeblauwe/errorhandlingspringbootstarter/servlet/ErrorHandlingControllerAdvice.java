@@ -38,6 +38,6 @@ public class ErrorHandlingControllerAdvice {
         ApiErrorResponse errorResponse = errorHandlingFacade.handle(
                 ServletErrorContexts.create(exception, Objects.requireNonNull(request), locale));
 
-        return responseFactory.create(errorResponse);
+        return ResponseEntities.create(responseFactory, errorResponse);
     }
 }

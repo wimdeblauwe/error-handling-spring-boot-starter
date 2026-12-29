@@ -22,6 +22,7 @@ class ApiErrorResponseTest {
         assertThat(response.getHttpStatus()).isEqualTo(HttpStatus.NOT_FOUND);
         assertThat(response.getCode()).isEqualTo("USER_NOT_FOUND");
         assertThat(response.getMessage()).isEqualTo("Not found");
+        assertThat(response.getHeaders().get("Allow")).containsExactly("GET", "POST");
         assertThat(response.getProperties()).containsExactly(entry("userId", 123));
         assertThat(response.getFieldErrors()).containsExactly(FIELD_ERROR);
         assertThat(response.getGlobalErrors()).containsExactly(GLOBAL_ERROR);
@@ -47,7 +48,7 @@ class ApiErrorResponseTest {
         ApiErrorResponse.Builder builder = fullResponse();
         ApiErrorResponse response = builder.build();
 
-        builder.message("Changed").removeProperty("userId").fieldErrors(List.of()).globalErrors(List.of()).parameterErrors(List.of());
+        builder.message("Changed").header("Retry-After", "10").removeProperty("userId").fieldErrors(List.of()).globalErrors(List.of()).parameterErrors(List.of());
 
         assertThat(response).usingRecursiveComparison().isEqualTo(fullResponse().build());
     }
@@ -74,6 +75,7 @@ class ApiErrorResponseTest {
     private static ApiErrorResponse.Builder fullResponse() {
         return ApiErrorResponse.builder(HttpStatus.NOT_FOUND, "USER_NOT_FOUND")
                                .message("Not found")
+                               .header("Allow", "GET", "POST")
                                .property("userId", 123)
                                .fieldError(FIELD_ERROR)
                                .globalError(GLOBAL_ERROR)

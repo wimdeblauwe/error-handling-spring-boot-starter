@@ -44,7 +44,7 @@ public class ServletErrorHandler {
             return false;
         }
 
-        ResponseEntity<?> entity = responseFactory.create(errorResponse);
+        ResponseEntity<?> entity = ResponseEntities.create(responseFactory, errorResponse);
         byte[] body = entity.hasBody() ? objectMapper.writeValueAsBytes(entity.getBody()) : new byte[0];
 
         response.resetBuffer();
