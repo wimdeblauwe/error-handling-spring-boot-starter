@@ -81,7 +81,7 @@ class SpringSecurityApiExceptionHandlerTest {
     @WithMockUser
     void testAccountExpired() throws Exception {
         mockMvc.perform(get("/test/spring-security/account-expired"))
-               .andExpect(status().isBadRequest())
+               .andExpect(status().isUnauthorized())
                .andExpect(jsonPath("code").value("ACCOUNT_EXPIRED"))
                .andExpect(jsonPath("message").value("Fake account expired"))
         ;

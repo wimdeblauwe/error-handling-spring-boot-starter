@@ -5,8 +5,7 @@ description: Handle Spring Security exceptions, and return the same responses fo
 
 ## Handled exceptions
 
-If Spring Security is on the classpath, then those exceptions will be handled.
-They will just have a `code` and a `message`.
+If Spring Security is on the classpath, then its exceptions will be handled, including your own subclasses of them.
 
 For example:
 
@@ -17,18 +16,15 @@ For example:
 }
 ```
 
-The full list of Exception types that are handled:
+The HTTP status depends on the type of the exception:
 
-- `AccessDeniedException`
-- `AuthorizationDeniedException`
-- `AccountExpiredException`
-- `AuthenticationCredentialsNotFoundException`
-- `AuthenticationServiceException`
-- `BadCredentialsException`
-- `UsernameNotFoundException`
-- `InsufficientAuthenticationException`
-- `LockedException`
-- `DisabledException`
+| Exception | HTTP status |
+|---|---|
+| `AuthenticationException`, such as `BadCredentialsException` and `LockedException` | 401 Unauthorized |
+| `AuthenticationServiceException`: the credentials could not be checked | 500 Internal Server Error |
+| `AccessDeniedException`, such as `AuthorizationDeniedException` and `CsrfException` | 403 Forbidden |
+
+You can [configure another status](../../configuration/http-status/) for each of them.
 
 ## AuthenticationEntryPoint
 

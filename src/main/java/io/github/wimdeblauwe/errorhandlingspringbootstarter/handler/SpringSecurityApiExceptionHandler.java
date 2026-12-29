@@ -3,37 +3,20 @@ package io.github.wimdeblauwe.errorhandlingspringbootstarter.handler;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.ApiErrorResponse;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.ErrorContext;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.ErrorHandlingProperties;
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.ResponseErrorProperties;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.ErrorCodeMapper;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.ErrorMessageMapper;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.HttpStatusMapper;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
-import org.springframework.security.authentication.*;
-import org.springframework.security.authorization.AuthorizationDeniedException;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.security.authentication.AuthenticationServiceException;
+import org.springframework.security.core.AuthenticationException;
 
-import java.util.HashMap;
-import java.util.Map;
-
-import static org.springframework.http.HttpStatus.*;
-
+/**
+ * Handles all exceptions of Spring Security, including your own subclasses of {@link AuthenticationException} and
+ * {@link AccessDeniedException}.
+ */
 public class SpringSecurityApiExceptionHandler extends AbstractApiExceptionHandler {
-
-    private static final Map<Class<? extends Exception>, HttpStatus> EXCEPTION_TO_STATUS_MAPPING;
-
-    static {
-        EXCEPTION_TO_STATUS_MAPPING = new HashMap<>();
-        EXCEPTION_TO_STATUS_MAPPING.put(AccessDeniedException.class, FORBIDDEN);
-        EXCEPTION_TO_STATUS_MAPPING.put(AuthorizationDeniedException.class, FORBIDDEN);
-        EXCEPTION_TO_STATUS_MAPPING.put(AccountExpiredException.class, BAD_REQUEST);
-        EXCEPTION_TO_STATUS_MAPPING.put(AuthenticationCredentialsNotFoundException.class, UNAUTHORIZED);
-        EXCEPTION_TO_STATUS_MAPPING.put(AuthenticationServiceException.class, INTERNAL_SERVER_ERROR);
-        EXCEPTION_TO_STATUS_MAPPING.put(BadCredentialsException.class, BAD_REQUEST);
-        EXCEPTION_TO_STATUS_MAPPING.put(UsernameNotFoundException.class, BAD_REQUEST);
-        EXCEPTION_TO_STATUS_MAPPING.put(InsufficientAuthenticationException.class, UNAUTHORIZED);
-        EXCEPTION_TO_STATUS_MAPPING.put(LockedException.class, BAD_REQUEST);
-        EXCEPTION_TO_STATUS_MAPPING.put(DisabledException.class, BAD_REQUEST);
-    }
 
     public SpringSecurityApiExceptionHandler(ErrorHandlingProperties properties,
                                              HttpStatusMapper httpStatusMapper,
@@ -45,15 +28,23 @@ public class SpringSecurityApiExceptionHandler extends AbstractApiExceptionHandl
     @Override
     public boolean canHandle(ErrorContext context) {
         Throwable exception = context.exception();
-        return EXCEPTION_TO_STATUS_MAPPING.containsKey(exception.getClass());
+        return exception instanceof AuthenticationException || exception instanceof AccessDeniedException;
     }
 
     @Override
     public ApiErrorResponse handle(ErrorContext context) {
         Throwable exception = context.exception();
-        HttpStatus httpStatus = EXCEPTION_TO_STATUS_MAPPING.getOrDefault(exception.getClass(), INTERNAL_SERVER_ERROR);
-        return ApiErrorResponse.builder(getHttpStatus(exception, httpStatus), getErrorCode(exception))
+        return ApiErrorResponse.builder(getHttpStatus(exception, getDefaultHttpStatus(exception)), getErrorCode(exception))
                                .message(getErrorMessage(exception))
+                               .properties(ResponseErrorProperties.of(exception))
                                .build();
+    }
+
+    private static HttpStatus getDefaultHttpStatus(Throwable exception) {
+        if (exception instanceof AuthenticationServiceException) {
+            // The credentials could not be checked, for example because the database is down. The client did nothing wrong
+            return HttpStatus.INTERNAL_SERVER_ERROR;
+        }
+        return exception instanceof AuthenticationException ? HttpStatus.UNAUTHORIZED : HttpStatus.FORBIDDEN;
     }
 }

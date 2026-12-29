@@ -18,6 +18,12 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.InternalAuthenticationServiceException;
+import org.springframework.security.authentication.LockedException;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.web.csrf.MissingCsrfTokenException;
 import org.springframework.validation.method.MethodValidationResult;
 import org.springframework.validation.method.ParameterValidationResult;
 import org.springframework.web.bind.MissingServletRequestParameterException;
@@ -70,7 +76,7 @@ class ServletErrorHandlingConfigurationTest {
         contextRunner.run(context -> assertThat(context.getBean(ErrorHandlingFacade.class).handle(contextOf(exception)).getHttpStatus())
                 .isEqualTo(defaultHttpStatus));
 
-        contextRunner.withPropertyValues("error.handling.http-statuses." + exception.getClass().getName() + "=I_AM_A_TEAPOT")
+        contextRunner.withPropertyValues("error.handling.http-statuses[" + exception.getClass().getName() + "]=I_AM_A_TEAPOT")
                      .run(context -> assertThat(context.getBean(ErrorHandlingFacade.class).handle(contextOf(exception)).getHttpStatus())
                              .isEqualTo(HttpStatus.I_AM_A_TEAPOT));
     }
@@ -80,7 +86,30 @@ class ServletErrorHandlingConfigurationTest {
                 Arguments.of(new ConstraintViolationException(Set.of()), HttpStatus.BAD_REQUEST),
                 Arguments.of(handlerMethodValidationException(0), HttpStatus.BAD_REQUEST),
                 Arguments.of(handlerMethodValidationException(-1), HttpStatus.BAD_REQUEST),
-                Arguments.of(new MissingServletRequestParameterException("name", "String"), HttpStatus.BAD_REQUEST));
+                Arguments.of(new MissingServletRequestParameterException("name", "String"), HttpStatus.BAD_REQUEST),
+                Arguments.of(new BadCredentialsException("test"), HttpStatus.UNAUTHORIZED),
+                Arguments.of(new LockedException("test"), HttpStatus.UNAUTHORIZED),
+                Arguments.of(new UserBlockedException("test"), HttpStatus.UNAUTHORIZED),
+                Arguments.of(new InternalAuthenticationServiceException("test"), HttpStatus.INTERNAL_SERVER_ERROR),
+                Arguments.of(new AccessDeniedException("test"), HttpStatus.FORBIDDEN),
+                Arguments.of(new MissingCsrfTokenException("test"), HttpStatus.FORBIDDEN));
+    }
+
+    @Test
+    void responseErrorPropertyWorksForOwnSecurityExceptions() {
+        contextRunner.run(context -> assertThat(context.getBean(ErrorHandlingFacade.class)
+                                                       .handle(contextOf(new UserBlockedException("spam")))
+                                                       .getProperties()).containsExactly(entry("reason", "spam")));
+    }
+
+    static class UserBlockedException extends AuthenticationException {
+        @ResponseErrorProperty
+        private final String reason;
+
+        UserBlockedException(String reason) {
+            super("User is blocked");
+            this.reason = reason;
+        }
     }
 
     /**
