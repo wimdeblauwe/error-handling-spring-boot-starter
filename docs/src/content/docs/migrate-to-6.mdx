@@ -4,7 +4,7 @@ description: What to change in your configuration, your code and your clients wh
 ---
 
 Version 6 has new names for most properties, safer defaults, and a simpler way to customize the response.
-Java 17 and Spring Boot 4 are still enough.
+You need Java 17 and Spring Boot 4.1 or higher.
 
 Most applications only need these steps:
 
@@ -331,6 +331,15 @@ If you search in your logs or have alerts:
 
 - Look for searches that use the [text of the log line](#5xx-errors-have-a-stack-trace-4xx-errors-are-a-warning), and alerts that expect a 4xx on `ERROR`.
 - In WebFlux, a 500 was logged a second time by Spring Boot itself. It is logged once now, so an alert on that other line no longer works.
+
+### If you also upgrade to Spring Boot 4.2
+
+Version 6 works with Spring Boot 4.1 and 4.2.
+Spring Boot 4.2 changes some responses by itself:
+
+- **Problem Detail responses have no `instance` field.** Spring used to fill in the path of the request. If your clients need it, add it with [a customizer](#customizers): `response.property("instance", context.path())`.
+- **An invalid `Accept` header gives a 406**, for example `text/plain;foo`. The invalid part was ignored.
+- **Request parameters that are nested more than 5 levels deep give a 400** with the code `SERVLET_REQUEST_BINDING`, for example `a.b.c.d.e.f.g`. You can raise the limit with `setMaxNestedPathDepth()` in an `@InitBinder` method.
 
 ## Go back to the old defaults
 

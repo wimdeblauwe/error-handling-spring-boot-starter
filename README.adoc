@@ -35,6 +35,11 @@ NOTE: Documentation is very important to us, so if you find something missing fr
 |===
 |error-handling-spring-boot-starter |Spring Boot|Minimum Java version|Docs
 
+|https://github.com/wimdeblauwe/error-handling-spring-boot-starter/releases/tag/6.0.0[6.0.0]
+|4.1.x, 4.2.x
+|17
+|https://wimdeblauwe.github.io/error-handling-spring-boot-starter/6.0.0/[Documentation 6.0.0]
+
 |https://github.com/wimdeblauwe/error-handling-spring-boot-starter/releases/tag/5.3.0[5.3.0]
 |4.1.x
 |17
