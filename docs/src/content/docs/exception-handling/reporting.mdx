@@ -1,5 +1,5 @@
 ---
-title: Report exceptions
+title: Report exceptions externally
 description: Send exceptions to an error tracker, a metrics registry or another external system.
 ---
 
@@ -41,8 +41,23 @@ The `ApiErrorResponse` is the response for the client, with the changes of all [
 - The [logging](../../configuration/logging/) settings have no effect on reporters.
   An exception that is not logged is still reported.
 - Reporters run on the thread that handles the exception, before the response is sent, so the logging context (MDC) is still available.
-  Use your own executor for slow calls.
-  In a WebFlux application, a reporter must not block.
+  See [Slow reporters](#slow-reporters) if a reporter takes long.
+
+## Slow reporters
+
+A slow reporter delays the response, and in a WebFlux application a reporter must not block.
+Add `@Async` to the `report` method to run it on another thread:
+
+```java {2}
+@Override
+@Async
+public void report(ErrorContext context, ApiErrorResponse response) {
+    errorTracker.send(context.exception());
+}
+```
+
+This needs `@EnableAsync` on one of your configuration classes.
+The logging context (MDC) is not available on the other thread, unless you copy it with a [`TaskDecorator`](https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/core/task/TaskDecorator.html) bean.
 
 ## Which exceptions are reported
 
