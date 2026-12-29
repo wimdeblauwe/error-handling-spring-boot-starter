@@ -3,13 +3,21 @@ title: Logging
 description: Choose which exceptions are logged, with or without stack trace, and on what level.
 ---
 
-The library will log a single line to the configured logging output for each Exception that is handled.
-Use the `error.handling.logging.detail` property to log more or less:
+The library logs each exception that it handles. The defaults depend on the HTTP status of the response:
+
+| Status | What is logged | Level |
+|---|---|---|
+| 5xx | One line and the full stack trace, because there is a problem in the application | `ERROR` |
+| All others | One line, because the client made a mistake | `WARN` |
+
+A client that closes the connection before it has the whole response (an `AsyncRequestNotUsableException`) also gives one line on `WARN`.
+
+Use the `error.handling.logging.detail` property to log more or less, whatever the status is:
 
 | Value | What is logged |
 |---|---|
-| `stacktrace` | The message and the full stack trace |
-| `message` | One line with the message. This is the default |
+| `stacktrace` | One line and the full stack trace |
+| `message` | One line |
 | `none` | Nothing |
 
 The line shows the request, the status and the error code of the response, the message of the exception and its class:
@@ -42,7 +50,7 @@ error.handling.logging.include-rejected-value=true
 
 :::caution
 A stack trace starts with the original exception message, and the message of a validation exception does contain the rejected values.
-Keep this in mind if you enable stack traces for validation exceptions.
+A validation exception with a 4xx status has no stack trace by default. Keep this in mind if you enable it.
 The message of some other exceptions, such as a type mismatch, contains the value too.
 :::
 
@@ -53,11 +61,12 @@ To send exceptions to an external service, see [Report exceptions](../../excepti
 Use the `error.handling.logging.detail-by-exception` property to log more or less for some exceptions:
 
 ```properties
-error.handling.logging.detail-by-exception.java.lang.NullPointerException=stacktrace
+error.handling.logging.detail-by-exception.com.company.application.payment.PaymentRefusedException=stacktrace
 error.handling.logging.detail-by-exception.com.company.application.user.UserNotFoundException=none
 ```
 
-With this configuration, all exceptions will have a single log line in the logging output, but `NullPointerException` will have its full stack trace printed and `UserNotFoundException` is not logged at all.
+With this configuration, a `PaymentRefusedException` has a full stack trace, also if its status is 4xx, and a `UserNotFoundException` is not logged at all.
+All other exceptions use the default for their status.
 
 :::note
 The settings also apply to the subclasses of the listed classes, unless you [turn that off](../super-class-hierarchy/#only-match-the-exact-class).
@@ -68,21 +77,21 @@ The settings also apply to the subclasses of the listed classes, unless you [tur
 The same is possible for HTTP statuses:
 
 ```properties
-error.handling.logging.detail-by-http-status.5xx=stacktrace
+error.handling.logging.detail-by-http-status.503=message
 error.handling.logging.detail-by-http-status.403=stacktrace
 error.handling.logging.detail-by-http-status.404=none
 ```
 
-This configuration will print a full stack trace for all errors in the 5xx range and for the exact 403 error code, and nothing for a 404.
+This configuration logs one line for a 503, a full stack trace for a 403, and nothing for a 404.
 
 ## Log levels
 
 It is also possible to define on what log level the exception message (and the stacktrace if enabled) should be printed.
-By default, everything is printed on ERROR.
+By default, this is ERROR for a 5xx status and WARN for all others.
 The properties work in the same way as those for the detail: `error.handling.logging.level` for everything, `level-by-http-status` for statuses and `level-by-exception` for exceptions.
 
 ```properties
-error.handling.logging.level=WARN
+error.handling.logging.level=INFO
 error.handling.logging.level-by-http-status.400=DEBUG
 error.handling.logging.level-by-http-status.5xx=ERROR
 error.handling.logging.level-by-exception.com.company.application.payment.PaymentFailedException=ERROR
@@ -90,7 +99,7 @@ error.handling.logging.level-by-exception.com.company.application.payment.Paymen
 
 With this configuration, 400 Bad Request will be printed on DEBUG level, and all status codes in the 5xx range on ERROR.
 A `PaymentFailedException` is always printed on ERROR, whatever its status is.
-Everything else is printed on WARN.
+Everything else is printed on INFO.
 
 ## Which setting wins
 
@@ -102,6 +111,7 @@ The most specific setting wins, both for the detail and for the level:
 4. A range of ten, such as `40x`
 5. A range of hundred, such as `4xx`
 6. `error.handling.logging.detail` or `error.handling.logging.level`
+7. The default for the status: a stack trace on ERROR for 5xx, one line on WARN for all others
 
 ## Filter logging
 

@@ -190,7 +190,7 @@ public class ErrorHandlingProperties {
 
     public static class Logging {
         /**
-         * How much to log for an exception. When not set, only the message is logged.
+         * How much to log for an exception. When not set, it is the stack trace for a 5xx status and one line for all others.
          */
         @Nullable
         private LogDetail detail;
@@ -208,7 +208,7 @@ public class ErrorHandlingProperties {
         private Map<String, LogDetail> detailByException = new HashMap<>();
 
         /**
-         * The log level. When not set, everything is logged on ERROR.
+         * The log level. When not set, it is ERROR for a 5xx status and WARN for all others.
          */
         @Nullable
         private LogLevel level;

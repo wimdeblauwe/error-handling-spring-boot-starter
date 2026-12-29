@@ -12,6 +12,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.validation.BindException;
 import org.springframework.validation.FieldError;
 import org.springframework.validation.ObjectError;
+import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
 
 import java.util.List;
 import java.util.Map;
@@ -242,15 +243,37 @@ class LoggingServiceTest {
         }
 
         @Test
-        void shouldDefaultToErrorLevelWhenNoLogLevelConfigured(CapturedOutput output) {
-            ApiErrorResponse errorResponse = ApiErrorResponse.builder(HttpStatus.BAD_REQUEST, "TEST").message("Test message").build();
-            RuntimeException exception = new RuntimeException("Default error level");
+        void clientErrorsAreOneLineOnWarnByDefault(CapturedOutput output) {
+            logException(ApiErrorResponse.builder(HttpStatus.BAD_REQUEST, "TEST").build(), new RuntimeException("Default for 4xx"));
 
-            logException(errorResponse, exception);
+            assertThat(output.getAll()).contains("WARN", "Default for 4xx")
+                                       .doesNotContain("ERROR", "at io.github.wimdeblauwe");
+        }
 
-            assertThat(output.getAll()).contains("ERROR");
-            assertThat(output.getAll()).contains("Default error level");
-            assertThat(output.getAll()).doesNotContain("at io.github.wimdeblauwe");
+        @Test
+        void serverErrorsHaveAStackTraceOnErrorByDefault(CapturedOutput output) {
+            logException(ApiErrorResponse.builder(HttpStatus.BAD_GATEWAY, "TEST").build(), new RuntimeException("Default for 5xx"));
+
+            assertThat(output.getAll()).contains("ERROR", "java.lang.RuntimeException: Default for 5xx", "at io.github.wimdeblauwe");
+        }
+
+        @Test
+        void settingsWinOverTheDefaultForTheStatus(CapturedOutput output) {
+            properties.getLogging().setDetail(LogDetail.MESSAGE);
+            properties.getLogging().setLevel(LogLevel.INFO);
+
+            logException(ApiErrorResponse.builder(HttpStatus.INTERNAL_SERVER_ERROR, "TEST").build(), new RuntimeException("Own settings"));
+
+            assertThat(output.getAll()).contains("INFO", "Own settings")
+                                       .doesNotContain("at io.github.wimdeblauwe");
+        }
+
+        @Test
+        void disconnectedClientIsOneLineOnWarn(CapturedOutput output) {
+            logException(ApiErrorResponse.builder(HttpStatus.INTERNAL_SERVER_ERROR, "TEST").build(), new AsyncRequestNotUsableException("Broken pipe"));
+
+            assertThat(output.getAll()).contains("WARN", "Broken pipe")
+                                       .doesNotContain("at io.github.wimdeblauwe");
         }
 
         @Test

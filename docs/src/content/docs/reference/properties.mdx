@@ -15,11 +15,11 @@ Put the name of a nested class in square brackets, because Spring Boot removes t
 | Property | Description | Default |
 |---|---|---|
 | `error.handling.enabled` | Allows to enable or disable the error handling. | `true` |
-| `error.handling.logging.detail` | How much to log for an exception. One of `stacktrace`, `message`, `none`. See [Logging](../../configuration/logging/) for more info. | `message` is used when not set |
+| `error.handling.logging.detail` | How much to log for an exception. One of `stacktrace`, `message`, `none`. See [Logging](../../configuration/logging/) for more info. | `stacktrace` for a 5xx status, `message` for all others |
 | `error.handling.logging.detail-by-http-status` | How much to log by HTTP status (or range). Wins over `error.handling.logging.detail`. | |
 | `error.handling.logging.detail-by-exception` | How much to log by the full qualified name of an `Exception`. Wins over `error.handling.logging.detail-by-http-status`. | |
 | `error.handling.logging.include-rejected-value` | Whether the logging contains the rejected values of validation errors. They can be passwords or personal data. | `false` |
-| `error.handling.logging.level` | The log level. One of `trace`, `debug`, `info`, `warn`, `error`, `off`. | `error` is used when not set |
+| `error.handling.logging.level` | The log level. One of `trace`, `debug`, `info`, `warn`, `error`, `off`. | `error` for a 5xx status, `warn` for all others |
 | `error.handling.logging.level-by-http-status` | The log level by HTTP status (or range). Wins over `error.handling.logging.level`. | |
 | `error.handling.logging.level-by-exception` | The log level by the full qualified name of an `Exception`. Wins over `error.handling.logging.level-by-http-status`. | |
 | `error.handling.default-code-strategy` | Determines how an Exception is converted into a `code` in case there is no `@ResponseErrorCode` present on the class. One of `FULLY_QUALIFIED_NAME`, `ALL_CAPS`. | `ALL_CAPS` |

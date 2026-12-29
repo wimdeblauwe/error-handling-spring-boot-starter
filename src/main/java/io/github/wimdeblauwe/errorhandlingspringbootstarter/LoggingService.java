@@ -9,6 +9,7 @@ import org.slf4j.event.Level;
 import org.slf4j.spi.LoggingEventBuilder;
 import org.springframework.boot.logging.LogLevel;
 import org.springframework.http.HttpStatusCode;
+import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
 
 import java.util.List;
 import java.util.Map;
@@ -40,10 +41,11 @@ class LoggingService {
 
         HttpStatusCode httpStatus = errorResponse.getHttpStatus();
         Logging logging = properties.getLogging();
+        boolean isServerError = httpStatus.is5xxServerError() && !isClientDisconnected(exception);
         LogDetail detail = findMostSpecific(logging.getDetailByException(), logging.getDetailByHttpStatus(), logging.getDetail(),
-                                            LogDetail.MESSAGE, exception, httpStatus);
+                                            isServerError ? LogDetail.STACKTRACE : LogDetail.MESSAGE, exception, httpStatus);
         LogLevel level = findMostSpecific(logging.getLevelByException(), logging.getLevelByHttpStatus(), logging.getLevel(),
-                                          LogLevel.ERROR, exception, httpStatus);
+                                          isServerError ? LogLevel.ERROR : LogLevel.WARN, exception, httpStatus);
         switch (detail) {
             case STACKTRACE -> log(level, context, errorResponse, handlerResponse, true);
             case MESSAGE -> log(level, context, errorResponse, handlerResponse, false);
@@ -51,6 +53,13 @@ class LoggingService {
                 // no-op
             }
         }
+    }
+
+    /**
+     * A client that closed the connection before it had the whole response is not a problem of the server.
+     */
+    private static boolean isClientDisconnected(Throwable exception) {
+        return exception instanceof AsyncRequestNotUsableException;
     }
 
     private static boolean shouldLogException(LoggingServiceFilter filter, ApiErrorResponse errorResponse, Throwable exception) {
