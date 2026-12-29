@@ -73,13 +73,20 @@ public class ApiErrorResponseDeserializer extends ValueDeserializer<ApiErrorResp
             var rejectedValue = toNodeValue.apply(error.get("rejectedValue"));
             var path = optionalString(error, "path");
             var fieldError = new ApiFieldError(errorCode, property, errorMessage, rejectedValue, path);
+            for (String name : extraPropertyNames(error, codeFieldName, messageFieldName, "property", "rejectedValue", "path")) {
+                fieldError = fieldError.withProperty(name, toNodeValue.apply(error.get(name)));
+            }
             responseBuilder.fieldError(fieldError);
         });
 
         deserializeArray.accept(errorFieldNames.getGlobalErrors(), error -> {
             var errorCode = requiredString(error, codeFieldName, ctx);
             var errorMessage = optionalString(error, messageFieldName);
-            responseBuilder.globalError(new ApiGlobalError(errorCode, errorMessage));
+            var globalError = new ApiGlobalError(errorCode, errorMessage);
+            for (String name : extraPropertyNames(error, codeFieldName, messageFieldName)) {
+                globalError = globalError.withProperty(name, toNodeValue.apply(error.get(name)));
+            }
+            responseBuilder.globalError(globalError);
         });
 
         deserializeArray.accept(errorFieldNames.getParameterErrors(), error -> {
@@ -88,27 +95,28 @@ public class ApiErrorResponseDeserializer extends ValueDeserializer<ApiErrorResp
             var parameter = requiredString(error, "parameter", ctx);
             var rejectedValue = toNodeValue.apply(error.get("rejectedValue"));
             var parameterError = new ApiParameterError(errorCode, parameter, errorMessage, rejectedValue);
+            for (String name : extraPropertyNames(error, codeFieldName, messageFieldName, "parameter", "rejectedValue")) {
+                parameterError = parameterError.withProperty(name, toNodeValue.apply(error.get(name)));
+            }
             responseBuilder.parameterError(parameterError);
         });
 
-        var knownRootProperties = List.of(
-                statusFieldName,
-                codeFieldName,
-                messageFieldName,
-                errorFieldNames.getFieldErrors(),
-                errorFieldNames.getGlobalErrors(),
-                errorFieldNames.getParameterErrors()
-        );
-
         // Any unknown root properties must be extra properties added to the response
         // https://wimdeblauwe.github.io/error-handling-spring-boot-starter/4.6.0/#adding-extra-properties-in-the-response
-        jsonRoot.propertyNames().forEach(propertyName -> {
-            if (!knownRootProperties.contains(propertyName)) {
-                var propertyValue = toNodeValue.apply(jsonRoot.get(propertyName));
-                responseBuilder.property(propertyName, propertyValue);
-            }
-        });
+        extraPropertyNames(jsonRoot,
+                           statusFieldName,
+                           codeFieldName,
+                           messageFieldName,
+                           errorFieldNames.getFieldErrors(),
+                           errorFieldNames.getGlobalErrors(),
+                           errorFieldNames.getParameterErrors())
+                .forEach(name -> responseBuilder.property(name, toNodeValue.apply(jsonRoot.get(name))));
         return responseBuilder.build();
+    }
+
+    private static List<String> extraPropertyNames(JsonNode node, String... standardNames) {
+        List<String> standardNamesList = List.of(standardNames);
+        return node.propertyNames().stream().filter(name -> !standardNamesList.contains(name)).toList();
     }
 
     /**

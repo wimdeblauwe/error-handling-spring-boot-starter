@@ -74,6 +74,24 @@ class ProblemDetailFactoryTest {
         assertThat(output.getAll()).isEmpty();
     }
 
+    @Test
+    void extraPropertiesOfErrorsAreIncluded() {
+        ApiErrorResponse response = ApiErrorResponse.builder(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
+                                                    .fieldError(new ApiFieldError("INVALID_SIZE", "name", "too short", null, "user.name").withProperty("min", 10))
+                                                    .globalError(new ApiGlobalError("INVALID_USER", "invalid user").withProperty("message", "replaced"))
+                                                    .parameterError(new ApiParameterError("REQUIRED_NOT_NULL", "id", "must not be null", null).withProperty("hint", null))
+                                                    .build();
+
+        Map<String, Object> result = factory.build(response).getProperties();
+
+        assertThat(asMaps(result.get("fieldErrors"))).singleElement().satisfies(error -> assertThat(error)
+                .containsOnlyKeys("code", "message", "property", "rejectedValue", "path", "min")
+                .containsEntry("min", 10));
+        assertThat(asMaps(result.get("globalErrors"))).containsExactly(Map.of("code", "INVALID_USER", "message", "replaced"));
+        assertThat(asMaps(result.get("parameterErrors"))).singleElement().satisfies(error -> assertThat(error)
+                .containsOnlyKeys("code", "message", "parameter", "rejectedValue", "hint"));
+    }
+
     @SuppressWarnings("unchecked")
     private static List<Map<String, Object>> asMaps(Object value) {
         return (List<Map<String, Object>>) value;

@@ -175,3 +175,37 @@ A customizer can also change or remove the other parts of the response, and use 
 You can declare multiple such beans in your application.
 They run in the order of their `@Order` annotation.
 If one of them throws an exception, that exception is logged and the response is returned without any of the changes of that bean.
+
+## Extra properties on a field, global or parameter error
+
+The errors in `fieldErrors`, `globalErrors` and `parameterErrors` can have extra properties as well.
+Use `withProperty` on an `ApiFieldError`, `ApiGlobalError` or `ApiParameterError`, in a customizer or in a [custom handler](../../exception-handling/custom-handlers/):
+
+```java
+    @Bean
+    public ApiErrorResponseCustomizer documentationLinkCustomizer() {
+        return (response, context) -> response.fieldErrors(
+                response.fieldErrors().stream()
+                        .map(error -> error.withProperty("help", "https://example.com/errors/" + error.getCode()))
+                        .toList());
+    }
+```
+
+An example resulting response:
+
+```json {11}
+{
+  "code": "VALIDATION_FAILED",
+  "message": "Validation failed for object='createUserRequestBody'. Error count: 1",
+  "fieldErrors": [
+    {
+      "code": "INVALID_SIZE",
+      "property": "name",
+      "message": "size must be between 10 and 2147483647",
+      "rejectedValue": "",
+      "path": "name",
+      "help": "https://example.com/errors/INVALID_SIZE"
+    }
+  ]
+}
+```

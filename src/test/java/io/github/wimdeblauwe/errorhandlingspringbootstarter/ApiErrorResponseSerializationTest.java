@@ -15,6 +15,7 @@ import org.springframework.test.annotation.DirtiesContext;
 import java.io.IOException;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.entry;
 
 @JsonTest
 @Import(ErrorHandlingProperties.class)
@@ -102,6 +103,26 @@ class ApiErrorResponseSerializationTest {
         assertThat(content).doesNotHaveJsonPath("$.httpStatus");
         assertThat(content).extractingJsonPathStringValue("$.globalErrors[0].code").isEqualTo("GLOBAL_ERROR_CODE");
         assertThat(content).extractingJsonPathStringValue("$.globalErrors[0].message").isEqualTo("Test Global Message");
+    }
+
+    @Test
+    void testExtraPropertiesOfErrors() throws IOException {
+        ApiErrorResponse response = ApiErrorResponse.builder(HttpStatus.BAD_GATEWAY, "TEST_CODE").message("Test message")
+                                                    .fieldError(new ApiFieldError("INVALID_SIZE", "name", "size", "a", "user.name").withProperty("min", 10).withProperty("max", null))
+                                                    .globalError(new ApiGlobalError("GLOBAL", "global").withProperty("message", "replaced"))
+                                                    .parameterError(new ApiParameterError("TOO_LARGE", "size", "max", 200).withProperty("max", 100))
+                                                    .build();
+
+        String json = tester.write(response).getJson();
+
+        assertThat(json).isEqualTo("{\"code\":\"TEST_CODE\",\"message\":\"Test message\","
+                                           + "\"fieldErrors\":[{\"code\":\"INVALID_SIZE\",\"message\":\"size\",\"property\":\"name\",\"rejectedValue\":\"a\",\"path\":\"user.name\",\"min\":10,\"max\":null}],"
+                                           + "\"globalErrors\":[{\"code\":\"GLOBAL\",\"message\":\"replaced\"}],"
+                                           + "\"parameterErrors\":[{\"code\":\"TOO_LARGE\",\"message\":\"max\",\"parameter\":\"size\",\"rejectedValue\":200,\"max\":100}]}");
+        ApiErrorResponse parsed = tester.parseObject(json);
+        assertThat(parsed.getFieldErrors().get(0).getProperties()).containsExactly(entry("min", 10), entry("max", null));
+        assertThat(parsed.getGlobalErrors().get(0).getProperties()).isEmpty();
+        assertThat(parsed.getParameterErrors().get(0).getProperties()).containsExactly(entry("max", 100));
     }
 
     @Test

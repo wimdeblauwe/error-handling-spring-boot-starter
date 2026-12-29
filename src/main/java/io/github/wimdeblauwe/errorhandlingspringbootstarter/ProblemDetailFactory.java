@@ -31,9 +31,9 @@ public class ProblemDetailFactory {
 
         ErrorHandlingProperties.JsonFieldNames fieldNames = properties.getJsonFieldNames();
         Map<String, @Nullable Object> allProperties = new LinkedHashMap<>(errorResponse.getProperties());
-        putErrors(allProperties, fieldNames.getFieldErrors(), errorResponse.getFieldErrors(), this::toMap);
-        putErrors(allProperties, fieldNames.getGlobalErrors(), errorResponse.getGlobalErrors(), this::toMap);
-        putErrors(allProperties, fieldNames.getParameterErrors(), errorResponse.getParameterErrors(), this::toMap);
+        putErrors(allProperties, fieldNames.getFieldErrors(), errorResponse.getFieldErrors(), ApiFieldError::getProperties, this::toMap);
+        putErrors(allProperties, fieldNames.getGlobalErrors(), errorResponse.getGlobalErrors(), ApiGlobalError::getProperties, this::toMap);
+        putErrors(allProperties, fieldNames.getParameterErrors(), errorResponse.getParameterErrors(), ApiParameterError::getProperties, this::toMap);
         // setProperty() is used because setProperties() does not accept null values
         allProperties.forEach(problemDetail::setProperty);
 
@@ -41,10 +41,14 @@ public class ProblemDetailFactory {
     }
 
     private <T> void putErrors(Map<String, @Nullable Object> target, String name, List<T> errors,
+                               Function<T, Map<String, @Nullable Object>> getExtraProperties,
                                Function<T, Map<String, @Nullable Object>> toMap) {
         if (!errors.isEmpty()) {
-            // Only use maps when needed: Jackson settings like a property naming strategy work on classes, not on maps
-            target.put(name, isDefaultErrorFormat() ? errors : errors.stream().map(toMap).toList());
+            // Only use maps when needed: Jackson settings like a property naming strategy work on classes, not on maps.
+            // Extra properties need a map, because one with the name of a standard field has to replace that field.
+            boolean useMaps = !isDefaultErrorFormat()
+                    || errors.stream().anyMatch(error -> !getExtraProperties.apply(error).isEmpty());
+            target.put(name, useMaps ? errors.stream().map(toMap).toList() : errors);
         }
     }
 
@@ -62,17 +66,21 @@ public class ProblemDetailFactory {
         if (properties.isAddPathToError()) {
             result.put("path", error.getPath());
         }
+        result.putAll(error.getProperties());
         return result;
     }
 
     private Map<String, @Nullable Object> toMap(ApiGlobalError error) {
-        return toMap(error.getCode(), error.getMessage());
+        Map<String, @Nullable Object> result = toMap(error.getCode(), error.getMessage());
+        result.putAll(error.getProperties());
+        return result;
     }
 
     private Map<String, @Nullable Object> toMap(ApiParameterError error) {
         Map<String, @Nullable Object> result = toMap(error.getCode(), error.getMessage());
         result.put("parameter", error.getParameter());
         result.put("rejectedValue", error.getRejectedValue());
+        result.putAll(error.getProperties());
         return result;
     }
 

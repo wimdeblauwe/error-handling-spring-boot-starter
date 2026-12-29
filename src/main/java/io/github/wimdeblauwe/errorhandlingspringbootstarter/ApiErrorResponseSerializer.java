@@ -1,11 +1,14 @@
 package io.github.wimdeblauwe.errorhandlingspringbootstarter;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.boot.jackson.JacksonComponent;
 import org.springframework.boot.jackson.ObjectValueSerializer;
 import tools.jackson.core.JsonGenerator;
 import tools.jackson.databind.SerializationContext;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 @JacksonComponent
@@ -38,15 +41,13 @@ public class ApiErrorResponseSerializer extends ObjectValueSerializer<ApiErrorRe
         if (!fieldErrors.isEmpty() && !extraPropertyNames.contains(fieldNames.getFieldErrors())) {
             jsonGenerator.writeArrayPropertyStart(fieldNames.getFieldErrors());
             for (ApiFieldError fieldError : fieldErrors) {
-                jsonGenerator.writeStartObject()
-                             .writeStringProperty(fieldNames.getCode(), fieldError.getCode())
-                             .writeStringProperty(fieldNames.getMessage(), fieldError.getMessage())
-                             .writeStringProperty("property", fieldError.getProperty())
-                             .writePOJOProperty("rejectedValue", fieldError.getRejectedValue());
+                Map<String, @Nullable Object> json = standardFields(fieldError.getCode(), fieldError.getMessage());
+                json.put("property", fieldError.getProperty());
+                json.put("rejectedValue", fieldError.getRejectedValue());
                 if (properties.isAddPathToError()) {
-                    jsonGenerator.writeStringProperty("path", fieldError.getPath());
+                    json.put("path", fieldError.getPath());
                 }
-                jsonGenerator.writeEndObject();
+                writeError(jsonGenerator, json, fieldError.getProperties());
             }
             jsonGenerator.writeEndArray();
         }
@@ -55,10 +56,7 @@ public class ApiErrorResponseSerializer extends ObjectValueSerializer<ApiErrorRe
         if (!globalErrors.isEmpty() && !extraPropertyNames.contains(fieldNames.getGlobalErrors())) {
             jsonGenerator.writeArrayPropertyStart(fieldNames.getGlobalErrors());
             for (ApiGlobalError globalError : globalErrors) {
-                jsonGenerator.writeStartObject()
-                             .writeStringProperty(fieldNames.getCode(), globalError.getCode())
-                             .writeStringProperty(fieldNames.getMessage(), globalError.getMessage())
-                             .writeEndObject();
+                writeError(jsonGenerator, standardFields(globalError.getCode(), globalError.getMessage()), globalError.getProperties());
             }
             jsonGenerator.writeEndArray();
         }
@@ -67,12 +65,10 @@ public class ApiErrorResponseSerializer extends ObjectValueSerializer<ApiErrorRe
         if (!parameterErrors.isEmpty() && !extraPropertyNames.contains(fieldNames.getParameterErrors())) {
             jsonGenerator.writeArrayPropertyStart(fieldNames.getParameterErrors());
             for (ApiParameterError parameterError : parameterErrors) {
-                jsonGenerator.writeStartObject()
-                             .writeStringProperty(fieldNames.getCode(), parameterError.getCode())
-                             .writeStringProperty(fieldNames.getMessage(), parameterError.getMessage())
-                             .writeStringProperty("parameter", parameterError.getParameter())
-                             .writePOJOProperty("rejectedValue", parameterError.getRejectedValue())
-                             .writeEndObject();
+                Map<String, @Nullable Object> json = standardFields(parameterError.getCode(), parameterError.getMessage());
+                json.put("parameter", parameterError.getParameter());
+                json.put("rejectedValue", parameterError.getRejectedValue());
+                writeError(jsonGenerator, json, parameterError.getProperties());
             }
             jsonGenerator.writeEndArray();
         }
@@ -80,5 +76,20 @@ public class ApiErrorResponseSerializer extends ObjectValueSerializer<ApiErrorRe
         for (var errorProperty : errorResponse.getProperties().entrySet()) {
             jsonGenerator.writePOJOProperty(errorProperty.getKey(), errorProperty.getValue());
         }
+    }
+
+    private Map<String, @Nullable Object> standardFields(String code, @Nullable String message) {
+        Map<String, @Nullable Object> result = new LinkedHashMap<>();
+        result.put(properties.getJsonFieldNames().getCode(), code);
+        result.put(properties.getJsonFieldNames().getMessage(), message);
+        return result;
+    }
+
+    private static void writeError(JsonGenerator jsonGenerator, Map<String, @Nullable Object> json, Map<String, @Nullable Object> extraProperties) {
+        // An extra property with the name of a standard field replaces that field, so no name is written twice
+        json.putAll(extraProperties);
+        jsonGenerator.writeStartObject();
+        json.forEach(jsonGenerator::writePOJOProperty);
+        jsonGenerator.writeEndObject();
     }
 }
