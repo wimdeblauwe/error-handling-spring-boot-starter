@@ -95,7 +95,7 @@ class ServletErrorHandlerTest {
             res.flushBuffer();
             throw exception;
         };
-        contextRunner.withPropertyValues("error.handling.handle-filter-chain-exceptions=true")
+        contextRunner.withPropertyValues("error.handling.servlet.handle-filter-exceptions=true")
                      .run(context -> {
                          FilterChainExceptionHandlerFilter filter = context.getBean(FilterChainExceptionHandlerFilter.class);
 

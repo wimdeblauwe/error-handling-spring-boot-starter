@@ -98,7 +98,7 @@ class TypedApiExceptionHandlerTest {
     @Test
     void configurationOfASuperclassDoesNotReplaceTheBuiltInCode() {
         contextRunner.withBean(NoChangesHandler.class)
-                     .withPropertyValues("error.handling.search-super-class-hierarchy=true", "error.handling.codes[java.lang.Exception]=GENERIC")
+                     .withPropertyValues("error.handling.match-superclasses=true", "error.handling.codes[java.lang.Exception]=GENERIC")
                      .run(context -> {
                          assertThat(handle(context, new MissingServletRequestParameterException("name", "String")).getCode()).isEqualTo("VALIDATION_FAILED");
                          assertThat(handle(context, new PaymentFailedException()).getCode()).isEqualTo("GENERIC");

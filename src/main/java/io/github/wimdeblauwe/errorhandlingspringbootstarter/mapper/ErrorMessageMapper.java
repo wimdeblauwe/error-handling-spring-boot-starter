@@ -66,7 +66,7 @@ public class ErrorMessageMapper {
             // Also stop here if it is not wanted, because it is more specific than what is configured for a superclass
             return includeBuiltIn ? BuiltInErrors.MESSAGES.get(exceptionClassName) : null;
         }
-        if (properties.isSearchSuperClassHierarchy()) {
+        if (properties.isMatchSuperclasses()) {
             return findErrorMessage(exceptionClass.getSuperclass(), includeBuiltIn);
         } else {
             return null;

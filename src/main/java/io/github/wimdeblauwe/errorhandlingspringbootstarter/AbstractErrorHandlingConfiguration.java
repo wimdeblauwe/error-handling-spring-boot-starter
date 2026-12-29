@@ -10,12 +10,18 @@ import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
+import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.web.client.RestClientResponseException;
 
 import java.util.List;
 
 public abstract class AbstractErrorHandlingConfiguration {
     private static final Logger LOGGER = LoggerFactory.getLogger(AbstractErrorHandlingConfiguration.class);
+
+    @Bean
+    static ConfigurationCheck errorHandlingConfigurationCheck(ConfigurableEnvironment environment) {
+        return new ConfigurationCheck(environment);
+    }
 
     @Bean
     @ConditionalOnMissingBean

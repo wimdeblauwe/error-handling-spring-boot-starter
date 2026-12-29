@@ -51,7 +51,7 @@ class ExceptionReporterTest {
 
     @Test
     void reportsFilterExceptions() {
-        contextRunner.withPropertyValues("error.handling.handle-filter-chain-exceptions=true")
+        contextRunner.withPropertyValues("error.handling.servlet.handle-filter-exceptions=true")
                      .run(context -> context.getBean(FilterChainExceptionHandlerFilter.class)
                                             .doFilter(request, response, (req, res) -> {
                                                 throw new IllegalStateException("Error in filter");

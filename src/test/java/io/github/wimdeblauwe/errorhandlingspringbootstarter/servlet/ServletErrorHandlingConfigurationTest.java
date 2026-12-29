@@ -114,7 +114,7 @@ class ServletErrorHandlingConfigurationTest {
     @Test
     void builtInCodeAndMessageAreMoreSpecificThanTheConfigurationOfASuperclass() throws NoSuchMethodException {
         Exception exception = handlerMethodValidationException(0);
-        contextRunner.withPropertyValues("error.handling.search-super-class-hierarchy=true",
+        contextRunner.withPropertyValues("error.handling.match-superclasses=true",
                                          "error.handling.codes[java.lang.Exception]=GENERIC",
                                          "error.handling.messages[java.lang.Exception]=Something went wrong")
                      .run(context -> assertCodeAndMessage(context, exception, "VALIDATION_FAILED", "There was a validation failure."));
@@ -365,7 +365,7 @@ class ServletErrorHandlingConfigurationTest {
         RuntimeException exception = new RuntimeException("Error in filter");
         MockHttpServletRequest request = new MockHttpServletRequest("DELETE", "/users/42");
         request.addPreferredLocale(Locale.GERMAN);
-        contextRunner.withPropertyValues("error.handling.handle-filter-chain-exceptions=true")
+        contextRunner.withPropertyValues("error.handling.servlet.handle-filter-exceptions=true")
                      .withBean(ContextRecorder.class, () -> recorder)
                      .run(context -> context.getBean(FilterChainExceptionHandlerFilter.class)
                                             .doFilter(request, new MockHttpServletResponse(), (req, res) -> {

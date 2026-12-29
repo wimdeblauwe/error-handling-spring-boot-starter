@@ -70,13 +70,13 @@ public class ServletErrorHandlingConfiguration extends AbstractErrorHandlingConf
     }
 
     @Bean
-    @ConditionalOnProperty("error.handling.handle-filter-chain-exceptions")
+    @ConditionalOnProperty("error.handling.servlet.handle-filter-exceptions")
     public FilterChainExceptionHandlerFilter filterChainExceptionHandlerFilter(ServletErrorHandler servletErrorHandler) {
         return new FilterChainExceptionHandlerFilter(servletErrorHandler);
     }
 
     @Bean
-    @ConditionalOnProperty("error.handling.handle-filter-chain-exceptions")
+    @ConditionalOnProperty("error.handling.servlet.handle-filter-exceptions")
     public FilterRegistrationBean<FilterChainExceptionHandlerFilter> filterChainExceptionHandlerFilterFilterRegistrationBean(FilterChainExceptionHandlerFilter filterChainExceptionHandlerFilter) {
         FilterRegistrationBean<FilterChainExceptionHandlerFilter> registrationBean = new FilterRegistrationBean<>();
         registrationBean.setFilter(filterChainExceptionHandlerFilter);

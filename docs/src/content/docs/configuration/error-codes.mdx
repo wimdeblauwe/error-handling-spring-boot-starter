@@ -10,7 +10,7 @@ By default, the name of the `Exception` class, without its package and the `Exce
 If you like to use the plain full qualified name style for the codes, then specify this property:
 
 ```properties
-error.handling.default-error-code-strategy=FULL_QUALIFIED_NAME
+error.handling.default-code-strategy=FULLY_QUALIFIED_NAME
 ```
 
 For a class called `UserNotFoundException`, the default style (`ALL_CAPS`) will result in the following JSON:
@@ -22,7 +22,7 @@ For a class called `UserNotFoundException`, the default style (`ALL_CAPS`) will 
 }
 ```
 
-Using `FULL_QUALIFIED_NAME`, the result will be:
+Using `FULLY_QUALIFIED_NAME`, the result will be:
 
 ```json
 {

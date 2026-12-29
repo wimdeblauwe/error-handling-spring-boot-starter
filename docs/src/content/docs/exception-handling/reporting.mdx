@@ -49,7 +49,7 @@ The `ApiErrorResponse` is the response for the client, with the changes of all [
 Reporters are called for every exception that the library handles:
 
 - Exceptions from classes with `@RestController`, and from [other controllers](../non-rest-controllers/) if you configured that.
-- Exceptions from [servlet filters](../filters/), if `error.handling.handle-filter-chain-exceptions` is `true`.
+- Exceptions from [servlet filters](../filters/), if `error.handling.servlet.handle-filter-exceptions` is `true`.
 - Exceptions from [Spring Security](../spring-security/), if you configured the classes for it.
 - All exceptions in a WebFlux application, unless a part of the response was already sent or the client closed the connection.
   Spring Boot doesn't pass those to the library.

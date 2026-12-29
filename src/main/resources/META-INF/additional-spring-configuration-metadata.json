@@ -1,0 +1,35 @@
+{
+  "properties": [
+    {
+      "name": "error.handling.default-error-code-strategy",
+      "type": "io.github.wimdeblauwe.errorhandlingspringbootstarter.ErrorHandlingProperties$DefaultCodeStrategy",
+      "description": "How the code in the response is derived from the name of the exception class.",
+      "deprecation": {
+        "level": "error",
+        "replacement": "error.handling.default-code-strategy",
+        "reason": "Renamed. The value FULL_QUALIFIED_NAME is now FULLY_QUALIFIED_NAME.",
+        "since": "6.0.0"
+      }
+    },
+    {
+      "name": "error.handling.search-super-class-hierarchy",
+      "type": "java.lang.Boolean",
+      "description": "Whether the settings for an exception class also apply to its subclasses.",
+      "deprecation": {
+        "level": "error",
+        "replacement": "error.handling.match-superclasses",
+        "since": "6.0.0"
+      }
+    },
+    {
+      "name": "error.handling.handle-filter-chain-exceptions",
+      "type": "java.lang.Boolean",
+      "description": "Whether exceptions from servlet filters are handled too.",
+      "deprecation": {
+        "level": "error",
+        "replacement": "error.handling.servlet.handle-filter-exceptions",
+        "since": "6.0.0"
+      }
+    }
+  ]
+}

@@ -27,7 +27,9 @@ class ErrorHandlingPropertiesTest {
         assertThat(properties.getJsonFieldNames().getFieldErrors()).isEqualTo("veldFouten");
         assertThat(properties.getJsonFieldNames().getGlobalErrors()).isEqualTo("globaleFouten");
         assertThat(properties.getExceptionLogging()).isEqualTo(ErrorHandlingProperties.ExceptionLogging.WITH_STACKTRACE);
-        assertThat(properties.getDefaultErrorCodeStrategy()).isEqualTo(ErrorHandlingProperties.DefaultErrorCodeStrategy.ALL_CAPS);
+        assertThat(properties.getDefaultCodeStrategy()).isEqualTo(ErrorHandlingProperties.DefaultCodeStrategy.FULLY_QUALIFIED_NAME);
+        assertThat(properties.isMatchSuperclasses()).isTrue();
+        assertThat(properties.getServlet().isHandleFilterExceptions()).isTrue();
         assertThat(properties.getHttpStatuses())
                 .hasSize(1)
                 .hasEntrySatisfying("java.lang.IllegalArgumentException", httpStatus -> assertThat(httpStatus).isEqualTo(HttpStatus.BAD_REQUEST));

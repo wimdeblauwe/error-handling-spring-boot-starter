@@ -1,0 +1,183 @@
+package io.github.wimdeblauwe.errorhandlingspringbootstarter;
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.reactive.ReactiveErrorHandlingConfiguration;
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.servlet.ServletErrorHandlingConfiguration;
+import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.WebApplicationType;
+import org.springframework.boot.autoconfigure.AutoConfigurations;
+import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
+import org.springframework.boot.http.codec.autoconfigure.CodecsAutoConfiguration;
+import org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration;
+import org.springframework.boot.test.context.runner.ReactiveWebApplicationContextRunner;
+import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.boot.tomcat.autoconfigure.servlet.TomcatServletWebServerAutoConfiguration;
+import org.springframework.boot.webflux.autoconfigure.WebFluxAutoConfiguration;
+import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.SystemEnvironmentPropertySource;
+import tools.jackson.databind.json.JsonMapper;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.URL;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+/**
+ * Uses only the auto-configuration, like an application does.
+ */
+@ExtendWith(OutputCaptureExtension.class)
+class ConfigurationCheckTest {
+
+    private final WebApplicationContextRunner contextRunner = new WebApplicationContextRunner()
+            .withConfiguration(AutoConfigurations.of(JacksonAutoConfiguration.class, ServletErrorHandlingConfiguration.class));
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', textBlock = """
+            search-super-class-hierarchy=true      | match-superclasses=true
+            searchSuperClassHierarchy=true         | match-superclasses=true
+            handle-filter-chain-exceptions=true    | servlet.handle-filter-exceptions=true
+            default-error-code-strategy=ALL_CAPS   | default-code-strategy=ALL_CAPS
+            """)
+    void stopsOnRemovedProperty(String removed, String replacement) {
+        contextRunner.withPropertyValues("error.handling." + removed)
+                     .run(context -> assertThat(context).getFailure()
+                                                        .isInstanceOf(RemovedPropertiesException.class)
+                                                        .hasMessageContaining("Use error.handling." + replacement));
+    }
+
+    @Test
+    void reportsAllRemovedPropertiesAtOnce() {
+        contextRunner.withPropertyValues("error.handling.search-super-class-hierarchy=true", "error.handling.handle-filter-chain-exceptions=true")
+                     .run(context -> assertThat(context).getFailure()
+                                                        .hasMessageContaining("match-superclasses")
+                                                        .hasMessageContaining("handle-filter-exceptions"));
+    }
+
+    @Test
+    void stopsOnRemovedPropertyInWebFlux() {
+        new ReactiveWebApplicationContextRunner()
+                .withConfiguration(AutoConfigurations.of(JacksonAutoConfiguration.class, CodecsAutoConfiguration.class,
+                                                         WebFluxAutoConfiguration.class, ReactiveErrorHandlingConfiguration.class))
+                .withPropertyValues("error.handling.search-super-class-hierarchy=true")
+                .run(context -> assertThat(context).getFailure().isInstanceOf(RemovedPropertiesException.class));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"ERROR_HANDLING_SEARCHSUPERCLASSHIERARCHY", "ERROR_HANDLING_SEARCH_SUPER_CLASS_HIERARCHY"})
+    void stopsOnRemovedPropertyInEnvironmentVariable(String name) {
+        contextRunner.withInitializer(context -> context.getEnvironment().getPropertySources().addFirst(
+                             new SystemEnvironmentPropertySource("test-systemEnvironment", Map.of(name, "true"))))
+                     .run(context -> assertThat(context).getFailure().hasMessageContaining("error.handling.match-superclasses"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"default-error-code-strategy=FULL_QUALIFIED_NAME",
+            "default-error-code-strategy=full-qualified-name",
+            "default-code-strategy=FULL_QUALIFIED_NAME"})
+    void explainsThatFullBecameFully(String property) {
+        contextRunner.withPropertyValues("error.handling." + property)
+                     .run(context -> assertThat(context).getFailure()
+                                                        .isInstanceOf(RemovedPropertiesException.class)
+                                                        .hasMessageContaining("error.handling.default-code-strategy=FULLY_QUALIFIED_NAME")
+                                                        .hasMessageContaining("it starts with FULLY now, not with FULL"));
+    }
+
+    @Test
+    void doesNothingWhenTheLibraryIsDisabled() {
+        contextRunner.withPropertyValues("error.handling.enabled=false", "error.handling.search-super-class-hierarchy=true")
+                     .run(context -> assertThat(context).hasNotFailed());
+    }
+
+    @Test
+    void migratorKeepsRenamedPropertiesWorking() {
+        try (ConfigurableApplicationContext context = runWithMigrator("--error.handling.search-super-class-hierarchy=true",
+                                                                      "--error.handling.handle-filter-chain-exceptions=true",
+                                                                      "--error.handling.default-error-code-strategy=ALL_CAPS")) {
+            ErrorHandlingProperties properties = context.getBean(ErrorHandlingProperties.class);
+            assertThat(properties.isMatchSuperclasses()).isTrue();
+            assertThat(properties.getServlet().isHandleFilterExceptions()).isTrue();
+            assertThat(context.containsBean("filterChainExceptionHandlerFilter")).isTrue();
+        }
+    }
+
+    @Test
+    void migratorCanNotChangeTheValue(CapturedOutput output) {
+        assertThatThrownBy(() -> runWithMigrator("--error.handling.default-error-code-strategy=FULL_QUALIFIED_NAME"))
+                .isInstanceOf(RemovedPropertiesException.class);
+
+        // Printed by the failure analyzer
+        assertThat(output).contains("APPLICATION FAILED TO START",
+                                    "Use error.handling.default-code-strategy=FULLY_QUALIFIED_NAME",
+                                    "Update your configuration as described above.");
+    }
+
+    /**
+     * The migrator is only active in a real application, not in a context runner.
+     */
+    private static ConfigurableApplicationContext runWithMigrator(String... args) {
+        SpringApplication application = new SpringApplication(TestApplication.class);
+        application.setWebApplicationType(WebApplicationType.SERVLET);
+        return application.run(Stream.concat(Stream.of("--server.port=0"), Stream.of(args)).toArray(String[]::new));
+    }
+
+    @Configuration
+    @ImportAutoConfiguration({TomcatServletWebServerAutoConfiguration.class, JacksonAutoConfiguration.class, ServletErrorHandlingConfiguration.class})
+    static class TestApplication {
+    }
+
+    @Test
+    void metadataMatchesTheCheck() throws IOException {
+        Map<String, String> replacements = readMetadata().stream()
+                                                         .filter(property -> property.deprecation() != null)
+                                                         .collect(Collectors.toMap(MetadataProperty::name, property -> String.valueOf(property.deprecation().replacement())));
+
+        assertThat(replacements).isEqualTo(RemovedProperty.ALL.stream().collect(Collectors.toMap(property -> property.name().toString(),
+                                                                                                 property -> property.replacement().toString())));
+    }
+
+    @Test
+    void allPropertiesHaveADescription() throws IOException {
+        assertThat(readMetadata()).isNotEmpty()
+                                  .allSatisfy(property -> assertThat(property.description()).as(property.name()).isNotBlank());
+    }
+
+    private static List<MetadataProperty> readMetadata() throws IOException {
+        for (URL url : Collections.list(ConfigurationCheckTest.class.getClassLoader().getResources("META-INF/spring-configuration-metadata.json"))) {
+            try (InputStream inputStream = url.openStream()) {
+                List<MetadataProperty> properties = new JsonMapper().readValue(inputStream, Metadata.class).properties();
+                if (properties.stream().anyMatch(property -> property.name().startsWith("error.handling."))) {
+                    return properties;
+                }
+            }
+        }
+        throw new IllegalStateException("No metadata found");
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record Metadata(List<MetadataProperty> properties) {
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record MetadataProperty(String name, @Nullable String description, @Nullable Deprecation deprecation) {
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record Deprecation(@Nullable String replacement) {
+    }
+}

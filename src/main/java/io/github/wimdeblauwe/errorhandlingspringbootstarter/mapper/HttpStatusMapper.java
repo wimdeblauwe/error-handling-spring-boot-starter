@@ -65,7 +65,7 @@ public class HttpStatusMapper {
             return responseStatus.value();
         }
 
-        if (properties.isSearchSuperClassHierarchy()) {
+        if (properties.isMatchSuperclasses()) {
             return getHttpStatusFromPropertiesOrAnnotation(exceptionClass.getSuperclass());
         } else {
             return null;

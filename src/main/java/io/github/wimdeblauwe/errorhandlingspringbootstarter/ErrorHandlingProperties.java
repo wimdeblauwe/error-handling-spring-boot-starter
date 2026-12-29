@@ -13,39 +13,87 @@ import java.util.Map;
 @ConfigurationProperties("error.handling")
 @Component
 public class ErrorHandlingProperties {
+    /**
+     * Whether the library handles exceptions.
+     */
     private boolean enabled = true;
 
     private JsonFieldNames jsonFieldNames = new JsonFieldNames();
 
+    /**
+     * How exceptions are logged.
+     */
     private ExceptionLogging exceptionLogging = ExceptionLogging.MESSAGE_ONLY;
 
+    /**
+     * Exception classes that are always logged with a stack trace.
+     */
     private List<Class<? extends Throwable>> fullStacktraceClasses = new ArrayList<>();
 
+    /**
+     * HTTP statuses that are always logged with a stack trace, such as 500, 50x or 5xx.
+     */
     private List<String> fullStacktraceHttpStatuses = new ArrayList<>();
 
+    /**
+     * Log level by HTTP status, such as 500, 50x or 5xx.
+     */
     private Map<String, LogLevel> logLevels = new HashMap<>();
 
-    private DefaultErrorCodeStrategy defaultErrorCodeStrategy = DefaultErrorCodeStrategy.ALL_CAPS;
+    /**
+     * How the code in the response is derived from the name of the exception class, for exceptions without a
+     * configured code.
+     */
+    private DefaultCodeStrategy defaultCodeStrategy = DefaultCodeStrategy.ALL_CAPS;
 
+    /**
+     * Whether the response contains the HTTP status.
+     */
     private boolean httpStatusInJsonResponse = false;
 
+    /**
+     * HTTP status by exception class. The key is the fully qualified name of the class.
+     */
     private Map<String, HttpStatus> httpStatuses = new HashMap<>();
 
+    /**
+     * Code by exception class. The key is the fully qualified name of the class, or the name of a validation
+     * annotation.
+     */
     private Map<String, String> codes = new HashMap<>();
 
+    /**
+     * Message by exception class. The key is the fully qualified name of the class, or the name of a validation
+     * annotation.
+     */
     private Map<String, String> messages = new HashMap<>();
 
+    /**
+     * Whether field errors contain the path of the field.
+     */
     private boolean addPathToError = true;
 
-    private boolean searchSuperClassHierarchy = false;
+    /**
+     * Whether the settings for an exception class also apply to its subclasses. The most specific class wins.
+     */
+    private boolean matchSuperclasses = false;
 
-    private boolean handleFilterChainExceptions = false;
-
+    /**
+     * Whether responses use the Problem Detail format of RFC 9457.
+     */
     private boolean useProblemDetailFormat = false;
 
+    /**
+     * Prefix of the type in Problem Detail responses, usually a URL.
+     */
     private String problemDetailTypePrefix = "";
 
+    /**
+     * Whether the type in Problem Detail responses is in kebab-case.
+     */
     private boolean problemDetailConvertToKebabCase = true;
+
+    private Servlet servlet = new Servlet();
 
     public boolean isEnabled() {
         return enabled;
@@ -95,12 +143,12 @@ public class ErrorHandlingProperties {
         this.logLevels = logLevels;
     }
 
-    public DefaultErrorCodeStrategy getDefaultErrorCodeStrategy() {
-        return defaultErrorCodeStrategy;
+    public DefaultCodeStrategy getDefaultCodeStrategy() {
+        return defaultCodeStrategy;
     }
 
-    public void setDefaultErrorCodeStrategy(DefaultErrorCodeStrategy defaultErrorCodeStrategy) {
-        this.defaultErrorCodeStrategy = defaultErrorCodeStrategy;
+    public void setDefaultCodeStrategy(DefaultCodeStrategy defaultCodeStrategy) {
+        this.defaultCodeStrategy = defaultCodeStrategy;
     }
 
     public boolean isHttpStatusInJsonResponse() {
@@ -135,12 +183,12 @@ public class ErrorHandlingProperties {
         this.messages = messages;
     }
 
-    public boolean isSearchSuperClassHierarchy() {
-        return searchSuperClassHierarchy;
+    public boolean isMatchSuperclasses() {
+        return matchSuperclasses;
     }
 
-    public void setSearchSuperClassHierarchy(boolean searchSuperClassHierarchy) {
-        this.searchSuperClassHierarchy = searchSuperClassHierarchy;
+    public void setMatchSuperclasses(boolean matchSuperclasses) {
+        this.matchSuperclasses = matchSuperclasses;
     }
 
     public boolean isAddPathToError() {
@@ -151,12 +199,12 @@ public class ErrorHandlingProperties {
         this.addPathToError = addPathToError;
     }
 
-    public boolean isHandleFilterChainExceptions() {
-        return handleFilterChainExceptions;
+    public Servlet getServlet() {
+        return servlet;
     }
 
-    public void setHandleFilterChainExceptions(boolean handleFilterChainExceptions) {
-        this.handleFilterChainExceptions = handleFilterChainExceptions;
+    public void setServlet(Servlet servlet) {
+        this.servlet = servlet;
     }
 
     public boolean isUseProblemDetailFormat() {
@@ -189,16 +237,52 @@ public class ErrorHandlingProperties {
         WITH_STACKTRACE
     }
 
-    public enum DefaultErrorCodeStrategy {
-        FULL_QUALIFIED_NAME,
+    public enum DefaultCodeStrategy {
+        /**
+         * The name of the class with its package, such as com.example.UserNotFoundException.
+         */
+        FULLY_QUALIFIED_NAME,
+        /**
+         * The name of the class in capitals without the Exception suffix, such as USER_NOT_FOUND.
+         */
         ALL_CAPS
     }
 
+    public static class Servlet {
+        /**
+         * Whether exceptions from servlet filters are handled too.
+         */
+        private boolean handleFilterExceptions = false;
+
+        public boolean isHandleFilterExceptions() {
+            return handleFilterExceptions;
+        }
+
+        public void setHandleFilterExceptions(boolean handleFilterExceptions) {
+            this.handleFilterExceptions = handleFilterExceptions;
+        }
+    }
+
     public static class JsonFieldNames {
+        /**
+         * Name of the field with the error code.
+         */
         private String code = "code";
+        /**
+         * Name of the field with the message.
+         */
         private String message = "message";
+        /**
+         * Name of the field with the list of field errors.
+         */
         private String fieldErrors = "fieldErrors";
+        /**
+         * Name of the field with the list of global errors.
+         */
         private String globalErrors = "globalErrors";
+        /**
+         * Name of the field with the list of parameter errors.
+         */
         private String parameterErrors = "parameterErrors";
 
         public String getCode() {

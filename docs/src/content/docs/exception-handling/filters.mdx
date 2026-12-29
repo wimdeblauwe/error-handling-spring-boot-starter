@@ -9,7 +9,7 @@ Those are implementations of `jakarta.servlet.Filter`, usually subclasses of `or
 By setting this property to `true`, the library will handle those exceptions and return error responses just like is done for exceptions coming from controller methods:
 
 ```properties
-error.handling.handle-filter-chain-exceptions=true
+error.handling.servlet.handle-filter-exceptions=true
 ```
 
 The response has the same format as for a controller, also when you use the [Problem Detail format](../../guides/problem-detail/).

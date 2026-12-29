@@ -66,7 +66,7 @@ class DefaultFallbackApiExceptionHandlerTest {
         @Test
         void propertiesConfigurationInSuperClass() {
             ErrorHandlingProperties properties = new ErrorHandlingProperties();
-            properties.setSearchSuperClassHierarchy(true);
+            properties.setMatchSuperclasses(true);
             properties.getHttpStatuses().put(RuntimeException.class.getName(), HttpStatus.GONE);
             DefaultFallbackApiExceptionHandler handler = createDefaultFallbackApiExceptionHandler(properties);
             MyEntityNotFoundException exception = new MyEntityNotFoundException();
@@ -77,7 +77,7 @@ class DefaultFallbackApiExceptionHandlerTest {
         @Test
         void propertiesConfigurationInSuperClassIfSearchDisabled() {
             ErrorHandlingProperties properties = new ErrorHandlingProperties();
-            properties.setSearchSuperClassHierarchy(false);
+            properties.setMatchSuperclasses(false);
             properties.getHttpStatuses().put(RuntimeException.class.getName(), HttpStatus.ALREADY_REPORTED);
             DefaultFallbackApiExceptionHandler handler = createDefaultFallbackApiExceptionHandler(properties);
             MyEntityNotFoundException exception = new MyEntityNotFoundException();
@@ -108,7 +108,7 @@ class DefaultFallbackApiExceptionHandlerTest {
         @Test
         void codeUsesAllCapsWhenConfigured() {
             ErrorHandlingProperties properties = new ErrorHandlingProperties();
-            properties.setDefaultErrorCodeStrategy(ErrorHandlingProperties.DefaultErrorCodeStrategy.ALL_CAPS);
+            properties.setDefaultCodeStrategy(ErrorHandlingProperties.DefaultCodeStrategy.ALL_CAPS);
             DefaultFallbackApiExceptionHandler handler = createDefaultFallbackApiExceptionHandler(properties);
             ApiErrorResponse response = handler.handle(contextOf(new MyEntityNotFoundException()));
             assertThat(response.getCode()).isEqualTo("MY_ENTITY_NOT_FOUND");
@@ -117,7 +117,7 @@ class DefaultFallbackApiExceptionHandlerTest {
         @Test
         void codeUsesOverrideAlways() {
             ErrorHandlingProperties properties = new ErrorHandlingProperties();
-            properties.setDefaultErrorCodeStrategy(ErrorHandlingProperties.DefaultErrorCodeStrategy.ALL_CAPS);
+            properties.setDefaultCodeStrategy(ErrorHandlingProperties.DefaultCodeStrategy.ALL_CAPS);
             Map<String, String> codes = new HashMap<>();
             codes.put("io.github.wimdeblauwe.errorhandlingspringbootstarter.exception.MyEntityNotFoundException", "MY_CUSTOM_ERROR_CODE");
             properties.setCodes(codes);
@@ -139,7 +139,7 @@ class DefaultFallbackApiExceptionHandlerTest {
         @Test
         void propertiesConfigurationInSuperClass() {
             ErrorHandlingProperties properties = new ErrorHandlingProperties();
-            properties.setSearchSuperClassHierarchy(true);
+            properties.setMatchSuperclasses(true);
             properties.getCodes().put(RuntimeException.class.getName(), "RUNTIME");
             DefaultFallbackApiExceptionHandler handler = createDefaultFallbackApiExceptionHandler(properties);
             MyEntityNotFoundException exception = new MyEntityNotFoundException();
@@ -150,7 +150,7 @@ class DefaultFallbackApiExceptionHandlerTest {
         @Test
         void propertiesConfigurationInSuperClassIfSearchDisabled() {
             ErrorHandlingProperties properties = new ErrorHandlingProperties();
-            properties.setSearchSuperClassHierarchy(false);
+            properties.setMatchSuperclasses(false);
             properties.getCodes().put(RuntimeException.class.getName(), "RUNTIME");
             DefaultFallbackApiExceptionHandler handler = createDefaultFallbackApiExceptionHandler(properties);
             MyEntityNotFoundException exception = new MyEntityNotFoundException();
@@ -182,7 +182,7 @@ class DefaultFallbackApiExceptionHandlerTest {
         @Test
         void propertiesConfigurationInSuperClass() {
             ErrorHandlingProperties properties = new ErrorHandlingProperties();
-            properties.setSearchSuperClassHierarchy(true);
+            properties.setMatchSuperclasses(true);
             properties.getMessages().put(RuntimeException.class.getName(), "A runtime exception happened");
             DefaultFallbackApiExceptionHandler handler = createDefaultFallbackApiExceptionHandler(properties);
             MyEntityNotFoundException exception = new MyEntityNotFoundException();
@@ -193,7 +193,7 @@ class DefaultFallbackApiExceptionHandlerTest {
         @Test
         void propertiesConfigurationInSuperClassWithHierarchyReset() {
             ErrorHandlingProperties properties = new ErrorHandlingProperties();
-            properties.setSearchSuperClassHierarchy(true);
+            properties.setMatchSuperclasses(true);
             properties.getMessages().put(RuntimeException.class.getName(), "A runtime exception happened");
             properties.getMessages().put(ApplicationException.class.getName(), null);
             DefaultFallbackApiExceptionHandler handler = createDefaultFallbackApiExceptionHandler(properties);
@@ -214,7 +214,7 @@ class DefaultFallbackApiExceptionHandlerTest {
         @Test
         void propertiesConfigurationInSuperClassIfSearchDisabled() {
             ErrorHandlingProperties properties = new ErrorHandlingProperties();
-            properties.setSearchSuperClassHierarchy(false);
+            properties.setMatchSuperclasses(false);
             properties.getMessages().put(RuntimeException.class.getName(), "A runtime exception happened");
             DefaultFallbackApiExceptionHandler handler = createDefaultFallbackApiExceptionHandler(properties);
             MyEntityNotFoundException exception = new MyEntityNotFoundException();

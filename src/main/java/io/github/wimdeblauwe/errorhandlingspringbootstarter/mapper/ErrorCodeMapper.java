@@ -24,8 +24,8 @@ public class ErrorCodeMapper {
         if (code != null) {
             return code;
         }
-        return switch (properties.getDefaultErrorCodeStrategy()) {
-            case FULL_QUALIFIED_NAME -> exception.getClass().getName();
+        return switch (properties.getDefaultCodeStrategy()) {
+            case FULLY_QUALIFIED_NAME -> exception.getClass().getName();
             case ALL_CAPS -> convertToAllCaps(exception.getClass().getSimpleName());
         };
     }
@@ -78,7 +78,7 @@ public class ErrorCodeMapper {
             return errorCodeAnnotation.value();
         }
 
-        if (properties.isSearchSuperClassHierarchy()) {
+        if (properties.isMatchSuperclasses()) {
             return findErrorCode(exceptionClass.getSuperclass(), includeBuiltIn);
         } else {
             return null;
