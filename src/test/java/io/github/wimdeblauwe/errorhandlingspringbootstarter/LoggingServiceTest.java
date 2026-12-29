@@ -44,7 +44,7 @@ class LoggingServiceTest {
             ApiErrorResponse errorResponse = ApiErrorResponse.builder(HttpStatus.BAD_REQUEST, "TEST").message("Test message").build();
             RuntimeException exception = new RuntimeException("Test exception");
 
-            loggingService.logException(errorResponse, exception);
+            logException(errorResponse, exception);
 
             assertThat(output.getAll()).isEmpty();
         }
@@ -64,8 +64,8 @@ class LoggingServiceTest {
             RuntimeException exception = new RuntimeException("Exception for ignored error code");
             RuntimeException otherException = new RuntimeException("Other exception");
 
-            loggingService.logException(ignoredResponse, exception);
-            loggingService.logException(otherResponse, otherException);
+            logException(ignoredResponse, exception);
+            logException(otherResponse, otherException);
 
             assertThat(output.getAll())
                     .doesNotContain("Exception for ignored error code")
@@ -82,8 +82,8 @@ class LoggingServiceTest {
             IllegalStateException exception = new IllegalStateException("IllegalStateException should be filtered");
             RuntimeException otherException = new RuntimeException("This should be logged");
 
-            loggingService.logException(errorResponse, exception);
-            loggingService.logException(errorResponse, otherException);
+            logException(errorResponse, exception);
+            logException(errorResponse, otherException);
 
             assertThat(output.getAll())
                     .doesNotContain("IllegalStateException should be filtered")
@@ -106,7 +106,7 @@ class LoggingServiceTest {
             ApiErrorResponse errorResponse = ApiErrorResponse.builder(HttpStatus.INTERNAL_SERVER_ERROR, "TEST").message("Test message").build();
             IllegalArgumentException exception = new IllegalArgumentException("Test exception for configured class");
 
-            loggingService.logException(errorResponse, exception);
+            logException(errorResponse, exception);
 
             assertThat(output.getAll()).contains("Test exception for configured class");
             assertThat(output.getAll()).contains("java.lang.IllegalArgumentException");
@@ -118,7 +118,7 @@ class LoggingServiceTest {
             ApiErrorResponse errorResponse = ApiErrorResponse.builder(HttpStatus.INTERNAL_SERVER_ERROR, "TEST").message("Test message").build();
             RuntimeException exception = new RuntimeException("Test exception for 500 status");
 
-            loggingService.logException(errorResponse, exception);
+            logException(errorResponse, exception);
 
             assertThat(output.getAll()).contains("Test exception for 500 status");
             assertThat(output.getAll()).contains("java.lang.RuntimeException");
@@ -130,7 +130,7 @@ class LoggingServiceTest {
             ApiErrorResponse errorResponse = ApiErrorResponse.builder(HttpStatus.NOT_FOUND, "TEST").message("Test message").build();
             RuntimeException exception = new RuntimeException("Test exception for 40x wildcard");
 
-            loggingService.logException(errorResponse, exception);
+            logException(errorResponse, exception);
 
             assertThat(output.getAll()).contains("Test exception for 40x wildcard");
             assertThat(output.getAll()).contains("java.lang.RuntimeException");
@@ -142,7 +142,7 @@ class LoggingServiceTest {
             ApiErrorResponse errorResponse = ApiErrorResponse.builder(HttpStatus.BAD_REQUEST, "TEST").message("Test message").build();
             RuntimeException exception = new RuntimeException("Test exception for 4xx wildcard");
 
-            loggingService.logException(errorResponse, exception);
+            logException(errorResponse, exception);
 
             assertThat(output.getAll()).contains("Test exception for 4xx wildcard");
             assertThat(output.getAll()).contains("java.lang.RuntimeException");
@@ -155,7 +155,7 @@ class LoggingServiceTest {
             ApiErrorResponse errorResponse = ApiErrorResponse.builder(HttpStatus.BAD_REQUEST, "TEST").message("Test message").build();
             RuntimeException exception = new RuntimeException("Warn level message");
 
-            loggingService.logException(errorResponse, exception);
+            logException(errorResponse, exception);
 
             assertThat(output.getAll()).contains("WARN");
             assertThat(output.getAll()).contains("Warn level message");
@@ -168,7 +168,7 @@ class LoggingServiceTest {
             ApiErrorResponse errorResponse = ApiErrorResponse.builder(HttpStatus.NOT_FOUND, "TEST").message("Test message").build();
             RuntimeException exception = new RuntimeException("Info level message");
 
-            loggingService.logException(errorResponse, exception);
+            logException(errorResponse, exception);
 
             assertThat(output.getAll()).contains("INFO");
             assertThat(output.getAll()).contains("Info level message");
@@ -181,7 +181,7 @@ class LoggingServiceTest {
             ApiErrorResponse errorResponse = ApiErrorResponse.builder(HttpStatus.CONFLICT, "TEST").message("Test message").build();
             RuntimeException exception = new RuntimeException("Debug level message");
 
-            loggingService.logException(errorResponse, exception);
+            logException(errorResponse, exception);
 
             assertThat(output.getAll()).contains("DEBUG");
             assertThat(output.getAll()).contains("Debug level message");
@@ -193,7 +193,7 @@ class LoggingServiceTest {
             ApiErrorResponse errorResponse = ApiErrorResponse.builder(HttpStatus.BAD_REQUEST, "TEST").message("Test message").build();
             RuntimeException exception = new RuntimeException("Should not be logged");
 
-            loggingService.logException(errorResponse, exception);
+            logException(errorResponse, exception);
 
             assertThat(output.getAll()).doesNotContain("Should not be logged");
         }
@@ -204,7 +204,7 @@ class LoggingServiceTest {
             ApiErrorResponse errorResponse = ApiErrorResponse.builder(HttpStatus.BAD_REQUEST, "TEST").message("Test message").build();
             RuntimeException exception = new RuntimeException("Message only test");
 
-            loggingService.logException(errorResponse, exception);
+            logException(errorResponse, exception);
 
             assertThat(output.getAll()).contains("Message only test");
             assertThat(output.getAll()).doesNotContain("at io.github.wimdeblauwe");
@@ -216,7 +216,7 @@ class LoggingServiceTest {
             ApiErrorResponse errorResponse = ApiErrorResponse.builder(HttpStatus.BAD_REQUEST, "TEST").message("Test message").build();
             RuntimeException exception = new RuntimeException("Stacktrace test");
 
-            loggingService.logException(errorResponse, exception);
+            logException(errorResponse, exception);
 
             assertThat(output.getAll()).contains("Stacktrace test");
             assertThat(output.getAll()).contains("java.lang.RuntimeException");
@@ -230,14 +230,14 @@ class LoggingServiceTest {
             exception.addError(new FieldError("user", "tags[a\nb]", "x", false, new String[]{"Size"}, null, "too short"));
             exception.addError(new ObjectError("user", new String[]{"ValidUser"}, null, "Invalid user"));
 
-            loggingService.logException(ApiErrorResponse.builder(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED").message("Test message").build(), exception);
+            logException(ApiErrorResponse.builder(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED").message("Test message").build(), exception);
 
             assertThat(output.getAll())
-                    .contains("Validation failed for object='user'. Error count: 4 ["
-                                      + "password: must match \".{8,}\" (Pattern), "
-                                      + "age: could not be converted to the required type (typeMismatch), "
-                                      + "tags[a b]: too short (Size), "
-                                      + "Invalid user (ValidUser)]")
+                    .contains("GET /test failed with 400 VALIDATION_FAILED: 4 errors: "
+                                      + "password must match \".{8,}\" [Pattern]; "
+                                      + "age could not be converted to the required type [typeMismatch]; "
+                                      + "tags[a b] too short [Size]; "
+                                      + "Invalid user [ValidUser] (BindException)")
                     .doesNotContain("s3cret", "abc");
         }
 
@@ -246,7 +246,7 @@ class LoggingServiceTest {
             ApiErrorResponse errorResponse = ApiErrorResponse.builder(HttpStatus.BAD_REQUEST, "TEST").message("Test message").build();
             RuntimeException exception = new RuntimeException("Default error level");
 
-            loggingService.logException(errorResponse, exception);
+            logException(errorResponse, exception);
 
             assertThat(output.getAll()).contains("ERROR");
             assertThat(output.getAll()).contains("Default error level");
@@ -260,7 +260,7 @@ class LoggingServiceTest {
             ApiErrorResponse errorResponse = ApiErrorResponse.builder(HttpStatus.BAD_REQUEST, "TEST").message("Test message").build();
             RuntimeException exception = new RuntimeException("Exact match test");
 
-            loggingService.logException(errorResponse, exception);
+            logException(errorResponse, exception);
 
             assertThat(output.getAll()).contains("WARN");
             assertThat(output.getAll()).doesNotContain("DEBUG");
@@ -275,7 +275,7 @@ class LoggingServiceTest {
             properties.getLogging().setLevelByHttpStatus(Map.of("400", LogLevel.DEBUG));
             properties.getLogging().setLevelByException(Map.of("java.lang.IllegalStateException", LogLevel.WARN));
 
-            loggingService.logException(ApiErrorResponse.builder(HttpStatus.BAD_REQUEST, "TEST").build(), new IllegalStateException("By exception"));
+            logException(ApiErrorResponse.builder(HttpStatus.BAD_REQUEST, "TEST").build(), new IllegalStateException("By exception"));
 
             assertThat(output.getAll()).contains("WARN", "By exception")
                                        .doesNotContain("at io.github.wimdeblauwe");
@@ -285,7 +285,7 @@ class LoggingServiceTest {
         void generalLevelIsUsedForAllExceptions(CapturedOutput output) {
             properties.getLogging().setLevel(LogLevel.INFO);
 
-            loggingService.logException(ApiErrorResponse.builder(HttpStatus.BAD_REQUEST, "TEST").build(), new RuntimeException("General level"));
+            logException(ApiErrorResponse.builder(HttpStatus.BAD_REQUEST, "TEST").build(), new RuntimeException("General level"));
 
             assertThat(output.getAll()).contains("INFO", "General level");
         }
@@ -296,12 +296,16 @@ class LoggingServiceTest {
             ApiErrorResponse errorResponse = ApiErrorResponse.builder(HttpStatus.BAD_REQUEST, "TEST").build();
 
             properties.setMatchSuperclasses(false);
-            loggingService.logException(errorResponse, new IllegalStateException("Exact match"));
+            logException(errorResponse, new IllegalStateException("Exact match"));
             properties.setMatchSuperclasses(true);
-            loggingService.logException(errorResponse, new IllegalStateException("Superclass match"));
+            logException(errorResponse, new IllegalStateException("Superclass match"));
 
             assertThat(output.getAll()).contains("Exact match")
                                        .doesNotContain("Superclass match");
         }
+    }
+
+    private void logException(ApiErrorResponse errorResponse, Throwable exception) {
+        loggingService.logException(ErrorContexts.contextOf(exception), errorResponse, errorResponse);
     }
 }

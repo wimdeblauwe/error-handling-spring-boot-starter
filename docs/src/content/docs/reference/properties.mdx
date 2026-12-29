@@ -18,6 +18,7 @@ Put the name of a nested class in square brackets, because Spring Boot removes t
 | `error.handling.logging.detail` | How much to log for an exception. One of `stacktrace`, `message`, `none`. See [Logging](../../configuration/logging/) for more info. | `message` is used when not set |
 | `error.handling.logging.detail-by-http-status` | How much to log by HTTP status (or range). Wins over `error.handling.logging.detail`. | |
 | `error.handling.logging.detail-by-exception` | How much to log by the full qualified name of an `Exception`. Wins over `error.handling.logging.detail-by-http-status`. | |
+| `error.handling.logging.include-rejected-value` | Whether the logging contains the rejected values of validation errors. They can be passwords or personal data. | `false` |
 | `error.handling.logging.level` | The log level. One of `trace`, `debug`, `info`, `warn`, `error`, `off`. | `error` is used when not set |
 | `error.handling.logging.level-by-http-status` | The log level by HTTP status (or range). Wins over `error.handling.logging.level`. | |
 | `error.handling.logging.level-by-exception` | The log level by the full qualified name of an `Exception`. Wins over `error.handling.logging.level-by-http-status`. | |

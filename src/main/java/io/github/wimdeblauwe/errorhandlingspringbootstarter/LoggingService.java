@@ -5,15 +5,13 @@ import io.github.wimdeblauwe.errorhandlingspringbootstarter.ErrorHandlingPropert
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.event.Level;
+import org.slf4j.spi.LoggingEventBuilder;
 import org.springframework.boot.logging.LogLevel;
 import org.springframework.http.HttpStatusCode;
-import org.springframework.validation.BindingResult;
-import org.springframework.validation.FieldError;
-import org.springframework.validation.ObjectError;
 
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 /**
  * Logs the exceptions according to the logging properties and the {@link LoggingServiceFilter} beans.
@@ -22,13 +20,20 @@ class LoggingService {
     private static final Logger LOGGER = LoggerFactory.getLogger(LoggingService.class);
     private final ErrorHandlingProperties properties;
     private final List<LoggingServiceFilter> filters;
+    private final LogMessageFactory logMessageFactory;
 
     LoggingService(ErrorHandlingProperties properties, List<LoggingServiceFilter> filters) {
         this.properties = properties;
         this.filters = filters;
+        this.logMessageFactory = new LogMessageFactory(properties);
     }
 
-    void logException(ApiErrorResponse errorResponse, Throwable exception) {
+    /**
+     * @param errorResponse   the response that the client gets
+     * @param handlerResponse the response before it was customized
+     */
+    void logException(ErrorContext context, ApiErrorResponse errorResponse, ApiErrorResponse handlerResponse) {
+        Throwable exception = context.exception();
         if (!filters.stream().allMatch(filter -> shouldLogException(filter, errorResponse, exception))) {
             return;
         }
@@ -40,8 +45,8 @@ class LoggingService {
         LogLevel level = findMostSpecific(logging.getLevelByException(), logging.getLevelByHttpStatus(), logging.getLevel(),
                                           LogLevel.ERROR, exception, httpStatus);
         switch (detail) {
-            case STACKTRACE -> doLogOnLogLevel(level, exception, true);
-            case MESSAGE -> doLogOnLogLevel(level, exception, false);
+            case STACKTRACE -> log(level, context, errorResponse, handlerResponse, true);
+            case MESSAGE -> log(level, context, errorResponse, handlerResponse, false);
             case NONE -> {
                 // no-op
             }
@@ -79,56 +84,26 @@ class LoggingService {
         return general != null ? general : defaultValue;
     }
 
-    private void doLogOnLogLevel(LogLevel logLevel, Throwable exception, boolean includeStacktrace) {
+    private void log(LogLevel logLevel, ErrorContext context, ApiErrorResponse errorResponse, ApiErrorResponse handlerResponse,
+                     boolean includeStacktrace) {
+        Level level = switch (logLevel) {
+            case TRACE -> Level.TRACE;
+            case DEBUG -> Level.DEBUG;
+            case INFO -> Level.INFO;
+            case WARN -> Level.WARN;
+            case ERROR, FATAL -> Level.ERROR;
+            case OFF -> null;
+        };
+        if (level == null || !LOGGER.isEnabledForLevel(level)) {
+            return;
+        }
+        LoggingEventBuilder event = LOGGER.atLevel(level)
+                                          .addKeyValue("status", errorResponse.getHttpStatus().value())
+                                          .addKeyValue("code", errorResponse.getCode())
+                                          .addKeyValue("path", context.path());
         if (includeStacktrace) {
-            switch (logLevel) {
-                case TRACE -> LOGGER.trace(exception.getMessage(), exception);
-                case DEBUG -> LOGGER.debug(exception.getMessage(), exception);
-                case INFO -> LOGGER.info(exception.getMessage(), exception);
-                case WARN -> LOGGER.warn(exception.getMessage(), exception);
-                case ERROR, FATAL -> LOGGER.error(exception.getMessage(), exception);
-                case OFF -> {
-                    // no-op
-                }
-            }
-        } else {
-            String message = getLogMessage(exception);
-            switch (logLevel) {
-                case TRACE -> LOGGER.trace(message);
-                case DEBUG -> LOGGER.debug(message);
-                case INFO -> LOGGER.info(message);
-                case WARN -> LOGGER.warn(message);
-                case ERROR, FATAL -> LOGGER.error(message);
-                case OFF -> {
-                    // no-op
-                }
-            }
+            event = event.setCause(context.exception());
         }
-    }
-
-    /**
-     * The message of a binding exception contains the rejected values. Those can be passwords or personal data, so
-     * they should not end up in the logging.
-     */
-    @Nullable
-    private static String getLogMessage(Throwable exception) {
-        if (exception instanceof BindingResult bindingResult) {
-            String errors = bindingResult.getAllErrors().stream()
-                                         .map(LoggingService::describeError)
-                                         .collect(Collectors.joining(", "));
-            return "Validation failed for object='%s'. Error count: %d [%s]"
-                    .formatted(bindingResult.getObjectName(), bindingResult.getErrorCount(), errors)
-                    .replaceAll("\\R", " ");
-        }
-        return exception.getMessage();
-    }
-
-    private static String describeError(ObjectError error) {
-        if (error instanceof FieldError fieldError) {
-            // The default message of a binding failure contains the value that could not be converted
-            String message = fieldError.isBindingFailure() ? "could not be converted to the required type" : fieldError.getDefaultMessage();
-            return "%s: %s (%s)".formatted(fieldError.getField(), message, fieldError.getCode());
-        }
-        return "%s (%s)".formatted(error.getDefaultMessage(), error.getCode());
+        event.log(logMessageFactory.create(context, errorResponse, handlerResponse, !includeStacktrace));
     }
 }

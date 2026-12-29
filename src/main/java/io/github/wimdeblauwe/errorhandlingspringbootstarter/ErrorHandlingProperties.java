@@ -225,6 +225,20 @@ public class ErrorHandlingProperties {
          */
         private Map<String, LogLevel> levelByException = new HashMap<>();
 
+        /**
+         * Whether the logging contains the rejected values of validation errors. They can be passwords or personal data. A
+         * stack trace can contain them too, whatever this property is.
+         */
+        private boolean includeRejectedValue = false;
+
+        public boolean isIncludeRejectedValue() {
+            return includeRejectedValue;
+        }
+
+        public void setIncludeRejectedValue(boolean includeRejectedValue) {
+            this.includeRejectedValue = includeRejectedValue;
+        }
+
         @Nullable
         public LogDetail getDetail() {
             return detail;

@@ -27,7 +27,8 @@ class DefaultErrorHandlingFacade implements ErrorHandlingFacade {
 
     @Override
     public ApiErrorResponse handle(ErrorContext context) {
-        ApiErrorResponse errorResponse = addHeaders(createResponse(context), context.exception());
+        ApiErrorResponse handlerResponse = addHeaders(createResponse(context), context.exception());
+        ApiErrorResponse errorResponse = handlerResponse;
 
         for (ApiErrorResponseCustomizer responseCustomizer : responseCustomizers) {
             try {
@@ -42,7 +43,7 @@ class DefaultErrorHandlingFacade implements ErrorHandlingFacade {
             }
         }
 
-        loggingService.logException(errorResponse, context.exception());
+        loggingService.logException(context, errorResponse, handlerResponse);
         report(context, errorResponse);
 
         return errorResponse;

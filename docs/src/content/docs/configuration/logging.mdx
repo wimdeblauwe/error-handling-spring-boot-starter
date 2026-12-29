@@ -12,17 +12,38 @@ Use the `error.handling.logging.detail` property to log more or less:
 | `message` | One line with the message. This is the default |
 | `none` | Nothing |
 
-For validation errors on a request body or model attribute, the line shows which fields are invalid and why:
+The line shows the request, the status and the error code of the response, the message of the exception and its class:
 
 ```text
-Validation failed for object='createUserRequest'. Error count: 2 [name: size must be between 10 and 2147483647 (Size), email: must not be blank (NotBlank)]
+GET /users/123 failed with 404 USER_NOT_FOUND: Could not find user with id 123 (UserNotFoundException)
 ```
 
-The rejected values are left out, because they can contain passwords or personal data.
+It has the original message, also if the response [hides it](../error-messages/#hide-or-show-the-message-of-the-exception).
+
+For validation errors, the line shows what is invalid and why, instead of the message:
+
+```text
+POST /users failed with 400 VALIDATION_FAILED: 2 errors: name size must be between 10 and 2147483647 [INVALID_SIZE]; address.city must not be blank [REQUIRED_NOT_BLANK] (MethodArgumentNotValidException)
+```
+
+If there are more than ten errors, the line ends with the number of other errors.
+
+The status, the code and the path are also available as [key-value pairs](https://www.slf4j.org/manual.html#fluent) with the names `status`, `code` and `path`.
+You can search on them if you use [structured logging](https://docs.spring.io/spring-boot/reference/features/logging.html#features.logging.structured).
+
+## Rejected values
+
+The rejected values of validation errors are left out, because they can be passwords or personal data.
+Use this property to add them, for example in a local profile:
+
+```properties
+error.handling.logging.include-rejected-value=true
+```
 
 :::caution
-A full stack trace starts with the original exception message, and that message does contain the rejected values.
+A stack trace starts with the original exception message, and the message of a validation exception does contain the rejected values.
 Keep this in mind if you enable stack traces for validation exceptions.
+The message of some other exceptions, such as a type mismatch, contains the value too.
 :::
 
 To send exceptions to an external service, see [Report exceptions](../../exception-handling/reporting/).
