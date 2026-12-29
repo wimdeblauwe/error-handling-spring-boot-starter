@@ -1,6 +1,5 @@
 package io.github.wimdeblauwe.errorhandlingspringbootstarter;
 
-import java.util.Optional;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.HttpStatusMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -8,6 +7,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.web.ErrorResponse;
 
 import java.util.List;
+import java.util.Optional;
 
 class DefaultErrorHandlingFacade implements ErrorHandlingFacade {
     private static final Logger LOGGER = LoggerFactory.getLogger(DefaultErrorHandlingFacade.class);

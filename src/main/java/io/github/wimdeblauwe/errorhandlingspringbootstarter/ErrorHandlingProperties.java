@@ -361,7 +361,8 @@ public class ErrorHandlingProperties {
         ALWAYS,
         /**
          * Use the message of the exception for all responses, except for those with a 5xx status. An unreadable request
-         * body and a value of the wrong type have a neutral message.
+         * body and a value of the wrong type have a neutral message, and a message that was generated from the cause is
+         * replaced by the one of the cause.
          */
         CLIENT_ERRORS,
         /**

@@ -17,6 +17,7 @@ import org.springframework.mock.http.MockHttpInputMessage;
 import org.springframework.security.authentication.InternalAuthenticationServiceException;
 import org.springframework.validation.BindException;
 import org.springframework.validation.DataBinder;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Map;
@@ -83,6 +84,31 @@ class IncludeMessageTest {
 
         WebApplicationContextRunner never = contextRunner.withPropertyValues("error.handling.response.include-message=never");
         assertMessage(never, notReadable, "Bad Request");
+    }
+
+    @Test
+    void messageThatWasGeneratedFromTheCauseIsReplaced() {
+        ResponseStatusException conflict = new ResponseStatusException(HttpStatus.CONFLICT, "Taken");
+        String message = "409 CONFLICT \"Taken\"";
+        assertMessage(contextRunner, new RuntimeException(conflict), message);
+        assertMessage(contextRunner, new RuntimeException(new IllegalStateException(conflict)), message);
+        assertMessage(contextRunner, new RuntimeException("Own message", conflict), "Own message");
+        assertMessage(contextRunner, new RuntimeException(null, conflict), null);
+        assertMessage(contextRunner, new RuntimeException(new NotFoundException()), null);
+        assertMessage(withHandler(response -> response.property("extra", 1)), new RuntimeException(conflict), message);
+
+        WebApplicationContextRunner badRequest = contextRunner.withPropertyValues("error.handling.http-statuses[java.lang.IllegalStateException]=BAD_REQUEST");
+        assertMessage(badRequest, new IllegalStateException(new TypeMismatchException("abc", Integer.class)),
+                      "The value could not be converted to the required type");
+        assertMessage(badRequest.withPropertyValues("error.handling.messages[java.lang.IllegalArgumentException]=Configured"),
+                      new IllegalStateException(new IllegalArgumentException("Original")), "Configured");
+
+        assertMessage(contextRunner.withPropertyValues("error.handling.response.include-message=always"),
+                      new RuntimeException(conflict), conflict.toString());
+    }
+
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    static class NotFoundException extends RuntimeException {
     }
 
     @Test

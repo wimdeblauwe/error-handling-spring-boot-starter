@@ -1,8 +1,5 @@
 package io.github.wimdeblauwe.errorhandlingspringbootstarter.servlet;
 
-import java.util.List;
-import org.springframework.web.server.MethodNotAllowedException;
-import org.springframework.http.HttpMethod;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.ApiErrorResponse;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.ErrorHandlingFacade;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.TypedApiExceptionHandler;
@@ -11,10 +8,14 @@ import org.springframework.beans.TypeMismatchException;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration;
 import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.server.MethodNotAllowedException;
 import org.springframework.web.server.ResponseStatusException;
+
+import java.util.List;
 
 import static io.github.wimdeblauwe.errorhandlingspringbootstarter.ErrorContexts.contextOf;
 import static org.assertj.core.api.Assertions.assertThat;

@@ -27,13 +27,33 @@ public class ErrorMessageMapper {
      * Returns the message for a response with the given status. Depending on {@code error.handling.response.include-message},
      * this is the message of the exception or the standard text of the status. A message from the properties is always used.
      * <p>
-     * An unreadable request body and a value of the wrong type have a neutral message, unless the property is
-     * <code>always</code>.
+     * An unreadable request body and a value of the wrong type have a neutral message, and a message that was generated from
+     * the cause is replaced by the one of the cause, unless the property is <code>always</code>.
      */
     @Nullable
     public String getErrorMessage(Throwable exception, HttpStatusCode httpStatus) {
-        String neutralMessage = properties.getResponse().getIncludeMessage() == IncludeMessage.ALWAYS ? null : getNeutralMessage(exception);
-        return getErrorMessage(exception, httpStatus, neutralMessage != null ? neutralMessage : getErrorMessage(exception));
+        boolean isOriginalMessage = properties.getResponse().getIncludeMessage() == IncludeMessage.ALWAYS;
+        return getErrorMessage(exception, httpStatus, isOriginalMessage ? getErrorMessage(exception) : getMessageForClient(exception));
+    }
+
+    /**
+     * An exception that is created with only a cause has a generated message, which starts with the class name of the
+     * cause. The message of the cause itself is used instead.
+     */
+    @Nullable
+    private String getMessageForClient(Throwable exception) {
+        Throwable current = exception;
+        while (true) {
+            String neutralMessage = getNeutralMessage(current);
+            if (neutralMessage != null) {
+                return getErrorMessageIfConfiguredInProperties(current).orElse(neutralMessage);
+            }
+            Throwable cause = current.getCause();
+            if (cause == null || hasText(findErrorMessage(current.getClass(), true)) || !cause.toString().equals(current.getMessage())) {
+                return getErrorMessage(current);
+            }
+            current = cause;
+        }
     }
 
     /**
