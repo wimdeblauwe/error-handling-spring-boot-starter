@@ -1,36 +1,15 @@
 name: Publish versioned docs
+
+# Only for the 4.x branch, which still has AsciiDoc docs: run this workflow with 4.x as the branch, and GitHub uses the
+# version of this file on that branch. The file has to exist on the default branch too, or GitHub does not offer the
+# workflow at all. The docs of main are published by publish-docs.yml.
 on:
   workflow_dispatch:
 
-
 jobs:
-  build:
-    name: "Build with ${{ matrix.java }}"
-    strategy:
-      matrix:
-        java: [ 17 ]
+  wrong-branch:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v2
-
-      - name: Setup java ${{ matrix.java }}
-        uses: actions/setup-java@v4
-        with:
-          java-version: ${{ matrix.java }}
-          distribution: 'temurin'
-          cache: maven
-
-      - name: Build with Maven
-        run: ./mvnw -B -ntp clean verify
-
-      - name: Set Release version env variable
-        run: |
-          echo "RELEASE_VERSION=$(mvn help:evaluate -Dexpression=project.version -q -DforceStdout)" >> $GITHUB_ENV
-
-      - name: GitHub Pages action (versioned dir)
-        uses: peaceiris/actions-gh-pages@v3
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: ./target/generated-docs
-          destination_dir: ${{ env.RELEASE_VERSION }}
-          exclude_assets: 'img/banner-logo.svg,img/doc-background.svg,img/doc-background-dark.svg'
+      - run: |
+          echo "::error::This workflow is only for the 4.x branch. Use 'Publish docs' for the docs of main."
+          exit 1

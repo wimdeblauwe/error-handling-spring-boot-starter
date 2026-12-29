@@ -31,6 +31,15 @@
         <maven-source-plugin.version>3.4.0</maven-source-plugin.version>
         <maven-gpg-plugin.version>3.2.8</maven-gpg-plugin.version>
         <central-publishing-maven-plugin.version>0.12.0</central-publishing-maven-plugin.version>
+        <versions-maven-plugin.version>2.22.0</versions-maven-plugin.version>
+        <jreleaser-maven-plugin.version>1.26.0</jreleaser-maven-plugin.version>
+
+        <!-- The release workflow tags the release commit itself, before the build. JReleaser only creates the tag of the
+             snapshot pre-release (e.g. 5.3.0-SNAPSHOT), which it moves to every new commit on main. -->
+        <release.skip-tag>false</release.skip-tag>
+        <!-- The tag the release notes start from, set by the release workflow to the last real release. JReleaser's own
+             choice would be the snapshot pre-release's tag on the commit before the release. -->
+        <release.previous-tag/>
     </properties>
     <licenses>
         <license>
@@ -116,6 +125,80 @@
 
     <build>
         <plugins>
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>versions-maven-plugin</artifactId>
+                <version>${versions-maven-plugin.version}</version>
+            </plugin>
+            <!-- GitHub releases with release notes from the conventional commits: mvn jreleaser:release.
+                 A SNAPSHOT version gives a pre-release tagged with that version, recreated on every push to main with
+                 everything since the last release. Maven Central is not JReleaser's job: see the release profile. -->
+            <plugin>
+                <groupId>org.jreleaser</groupId>
+                <artifactId>jreleaser-maven-plugin</artifactId>
+                <version>${jreleaser-maven-plugin.version}</version>
+                <configuration>
+                    <jreleaser>
+                        <project>
+                            <name>error-handling-spring-boot-starter</name>
+                            <description>Spring Boot starter that configures error handling</description>
+                            <license>Apache-2.0</license>
+                            <inceptionYear>2020</inceptionYear>
+                            <authors>
+                                <author>Wim Deblauwe</author>
+                            </authors>
+                            <links>
+                                <homepage>https://github.com/wimdeblauwe/error-handling-spring-boot-starter</homepage>
+                                <documentation>https://wimdeblauwe.github.io/error-handling-spring-boot-starter/</documentation>
+                            </links>
+                            <snapshot>
+                                <pattern>.*-SNAPSHOT</pattern>
+                                <!-- The snapshot's tag. The version, not JReleaser's default early-access: GitHub lists
+                                     tags that parse as versions first, so the pre-release sits above the last release. -->
+                                <label>{{projectVersion}}</label>
+                                <!-- Everything since the last release, not since the previous snapshot -->
+                                <fullChangelog>true</fullChangelog>
+                            </snapshot>
+                        </project>
+                        <release>
+                            <github>
+                                <owner>wimdeblauwe</owner>
+                                <name>error-handling-spring-boot-starter</name>
+                                <tagName>{{projectVersion}}</tagName>
+                                <previousTagName>${release.previous-tag}</previousTagName>
+                                <releaseName>{{projectVersion}}</releaseName>
+                                <skipTag>${release.skip-tag}</skipTag>
+                                <overwrite>false</overwrite>
+                                <prerelease>
+                                    <!-- Release candidates are tagged as 5.0.0-rc.1 -->
+                                    <pattern>.*-(SNAPSHOT|[Rr][Cc]\.?\d*|M\d+)</pattern>
+                                </prerelease>
+                                <changelog>
+                                    <formatted>ALWAYS</formatted>
+                                    <preset>conventional-commits</preset>
+                                    <skipMergeCommits>true</skipMergeCommits>
+                                    <!-- The version commits of the release workflow -->
+                                    <labelers>
+                                        <labeler>
+                                            <label>release</label>
+                                            <title>regex:^chore\(release\):\s.*</title>
+                                        </labeler>
+                                    </labelers>
+                                    <excludeLabels>
+                                        <excludeLabel>release</excludeLabel>
+                                    </excludeLabels>
+                                    <hide>
+                                        <contributors>
+                                            <contributor>[bot]</contributor>
+                                            <contributor>GitHub</contributor>
+                                        </contributors>
+                                    </hide>
+                                </changelog>
+                            </github>
+                        </release>
+                    </jreleaser>
+                </configuration>
+            </plugin>
             <plugin>
                 <artifactId>maven-enforcer-plugin</artifactId>
                 <executions>
@@ -250,6 +333,9 @@
         </plugins>
     </build>
     <profiles>
+        <!-- Maven Central: mvn -Prelease deploy. Signing uses the Bouncy Castle signer: key and passphrase come from
+             MAVEN_GPG_KEY and MAVEN_GPG_PASSPHRASE, no gpg executable or keyring needed. The credentials are the
+             `central` server in settings.xml. -->
         <profile>
             <id>release</id>
             <build>
@@ -278,10 +364,7 @@
                         <artifactId>maven-gpg-plugin</artifactId>
                         <version>${maven-gpg-plugin.version}</version>
                         <configuration>
-                            <gpgArguments>
-                                <arg>--pinentry-mode</arg>
-                                <arg>loopback</arg>
-                            </gpgArguments>
+                            <signer>bc</signer>
                         </configuration>
                         <executions>
                             <execution>
@@ -302,6 +385,7 @@
                             <deploymentName>error-handling-spring-boot-starter - ${project.version}</deploymentName>
                             <publishingServerId>central</publishingServerId>
                             <autoPublish>true</autoPublish>
+                            <waitUntil>published</waitUntil>
                         </configuration>
                     </plugin>
                 </plugins>

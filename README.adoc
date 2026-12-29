@@ -129,15 +129,68 @@ Blogs and articles about this library:
 
 == Release
 
-To release a new version of the project, follow these steps:
+Commit messages follow https://www.conventionalcommits.org/[Conventional Commits]; the release notes are generated from them by https://jreleaser.org[JReleaser].
 
-1. Update `pom.xml` with the new version (Use `mvn versions:set -DgenerateBackupPoms=false -DnewVersion=<VERSION>`)
-2. Commit the changes locally.
-3. Tag the commit with the version (e.g. `1.0.0`) and push the tag.
-4. Create a new release in GitHub via https://github.com/wimdeblauwe/error-handling-spring-boot-starter/releases/new
-- Select the newly pushed tag
-- Update the release notes.
-This should automatically start the [release action](https://github.com/wimdeblauwe/error-handling-spring-boot-starter/actions).
-5. Merge the tag to `master` so the documentation is updated.
-6. Update `pom.xml` again with the next `SNAPSHOT` version.
-7. Close the milestone in the GitHub issue tracker.
+=== Snapshot pre-release
+
+Every build of `main` publishes the docs of the development version (e.g. `/5.3.0-SNAPSHOT/`) and recreates the snapshot pre-release on the GitHub releases page.
+Its notes list every commit since the last release, i.e. what the next release would contain.
+Nothing is published to Maven Central.
+Delete the snapshot's release and tag by hand once its version has been released.
+
+=== A release
+
+Run the https://github.com/wimdeblauwe/error-handling-spring-boot-starter/actions/workflows/release.yml[Release workflow] on `main`, with the release version (e.g. `5.3.0`) and the next development version (e.g. `5.4.0-SNAPSHOT`).
+It:
+
+. sets the release version, commits `chore(release): 5.3.0` and tags the commit `5.3.0`
+. builds and tests the library and the docs, then pushes the commit and the tag together
+. deploys to Maven Central and waits until the version is published
+. creates the GitHub release with the generated notes, and closes the milestone named `5.3.0` if there is one
+. publishes the docs to `/5.3.0/`, and to `/current/` if it is the newest final release
+. sets the next development version, commits it and runs the Build workflow
+
+After a release, add a row to the <<Spring Boot compatibility>> table.
+
+The workflow uses the repository secrets `OSSRH_USERNAME` and `OSSRH_PASSWORD` (a https://central.sonatype.com[Central Portal] user token), `GPG_PRIVATE_KEY` (ASCII-armored: `gpg --armor --export-secret-keys <key id>`) and `GPG_PASSPHRASE`.
+It pushes to `main` with the `GITHUB_TOKEN`, so a branch protection rule on `main` must let GitHub Actions bypass it.
+
+=== When a release fails halfway
+
+Before the push (build, tests or docs failed)::
+Nothing left the runner.
+Fix the problem and run the workflow again.
+
+After the push, before Maven Central (the deploy failed)::
+The commit and the tag are on `main`.
+First check on the https://central.sonatype.com/publishing/deployments[Central Portal] that the version was not published after all.
+If it was not, delete the tag, revert the version commit on `main` and run the workflow again:
++
+[source,shell]
+----
+git push origin :refs/tags/5.3.0
+git revert <version commit> && git push origin main
+----
+
+After Maven Central (the GitHub release, the docs or the next version failed)::
+The version is published and cannot be published again.
+Finish the remaining steps by hand:
++
+[source,shell]
+----
+# The GitHub release, from the tag
+git fetch --tags && git checkout 5.3.0
+JRELEASER_GITHUB_TOKEN=<token> ./mvnw -B jreleaser:release -Drelease.skip-tag=true -Drelease.previous-tag=5.2.0
+
+# The docs: run the "Publish docs" workflow on main with the tag as ref
+
+# The next development version
+git checkout main && git pull
+.github/scripts/set-version.sh 5.4.0-SNAPSHOT
+git commit -am "chore(release): prepare for next development iteration 5.4.0-SNAPSHOT" && git push
+----
+
+=== 4.x
+
+The `4.x` branch has its own process: publishing a GitHub release on a tag of that branch deploys it to Maven Central.
+Run the "Publish versioned docs" workflow with `4.x` as the branch for its docs.

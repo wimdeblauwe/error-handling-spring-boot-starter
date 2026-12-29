@@ -5,7 +5,8 @@
   "description": "The Error Handling Spring Boot Starter documentation site (Astro + Starlight).",
   "devEngines": {
     "packageManager": {
-      "name": "pnpm"
+      "name": "pnpm",
+      "version": "12.30.1"
     }
   },
   "scripts": {
