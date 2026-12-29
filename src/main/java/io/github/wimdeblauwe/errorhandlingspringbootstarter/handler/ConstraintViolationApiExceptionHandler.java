@@ -13,9 +13,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 
-import java.util.Comparator;
-import java.util.Optional;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
 
@@ -118,15 +116,52 @@ public class ConstraintViolationApiExceptionHandler extends AbstractApiException
 
     private String getCode(ConstraintViolation<?> constraintViolation) {
         String code = constraintViolation.getConstraintDescriptor().getAnnotation().annotationType().getSimpleName();
-        String fieldSpecificCode = constraintViolation.getPropertyPath().toString() + "." + code;
-        return errorCodeMapper.getErrorCode(fieldSpecificCode, code);
+        return errorCodeMapper.getErrorCode(getFieldSpecificCodes(constraintViolation, code), code);
     }
 
     @Nullable
     private String getMessage(ConstraintViolation<?> constraintViolation) {
         String code = constraintViolation.getConstraintDescriptor().getAnnotation().annotationType().getSimpleName();
-        String fieldSpecificCode = constraintViolation.getPropertyPath().toString() + "." + code;
-        return errorMessageMapper.getErrorMessage(fieldSpecificCode, code, constraintViolation.getMessage());
+        return errorMessageMapper.getErrorMessage(getFieldSpecificCodes(constraintViolation, code), code, constraintViolation.getMessage());
+    }
+
+    private static List<String> getFieldSpecificCodes(ConstraintViolation<?> constraintViolation, String code) {
+        List<String> result = new ArrayList<>();
+        result.add(constraintViolation.getPropertyPath() + "." + code);
+        String field = getField(constraintViolation.getPropertyPath());
+        if (!field.isEmpty()) {
+            result.add(field + "." + code);
+        }
+        return result;
+    }
+
+    /**
+     * Returns the path without the method and its argument, in the same notation as
+     * {@link org.springframework.validation.FieldError#getField()}. If the argument itself is invalid, then this is the
+     * name of the argument. For an invalid class, the result is empty.
+     */
+    private static String getField(Path path) {
+        StringBuilder result = new StringBuilder();
+        for (Iterator<Path.Node> nodes = path.iterator(); nodes.hasNext(); ) {
+            Path.Node node = nodes.next();
+            boolean isPartOfField = switch (node.getKind()) {
+                case PROPERTY -> true;
+                case PARAMETER -> !nodes.hasNext();
+                default -> false;
+            };
+            if (isPartOfField) {
+                if (!result.isEmpty()) {
+                    if (node.isInIterable()) {
+                        // This is the position of the node in the previous one, such as kids[0].name
+                        Object position = node.getIndex() != null ? node.getIndex() : node.getKey();
+                        result.append('[').append(position != null ? position : "").append(']');
+                    }
+                    result.append('.');
+                }
+                result.append(node.getName());
+            }
+        }
+        return result.toString();
     }
 
     private String getMessage(ConstraintViolationException exception) {

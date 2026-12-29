@@ -194,6 +194,51 @@ class ConstraintViolationApiExceptionHandlerTest {
 
     @Test
     @WithMockUser
+    void testOverrideForSpecificFieldWithoutMethodAndArgument(@Autowired ErrorHandlingProperties properties) throws Exception {
+        properties.getValidation().getCodes().put("value.NotNull", "VALUE_NOT_NULL");
+        properties.getValidation().getCodes().put("value2.Size", "NOT_USED");
+        properties.getValidation().getCodes().put("doSomething.requestBody.value2.Size", "MORE_SPECIFIC");
+        properties.getValidation().getMessages().put("value.NotNull", "value is required");
+        mockMvc.perform(post("/test/validation")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"value2\": \"\"}")
+                                .with(csrf()))
+               .andExpect(status().isBadRequest())
+               .andExpect(jsonPath("fieldErrors..code", containsInAnyOrder("VALUE_NOT_NULL", "MORE_SPECIFIC")))
+               .andExpect(jsonPath("fieldErrors..message", hasItem("value is required")))
+               .andExpect(jsonPath("globalErrors..code", contains("ValuesEqual")));
+    }
+
+    @Test
+    @WithMockUser
+    void testOverrideForSpecificNestedField(@Autowired ErrorHandlingProperties properties) throws Exception {
+        properties.getValidation().getCodes().put("name.Size", "INVALID_NAME");
+        properties.getValidation().getCodes().put("kids[0].name.Size", "INVALID_KID");
+        mockMvc.perform(post("/test/list-validation")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("[{\"name\": \"\", \"kids\": [{\"name\": \"\"}]}]")
+                                .with(csrf()))
+               .andExpect(status().isBadRequest())
+               .andExpect(jsonPath("fieldErrors[0].path", equalTo("[0].kids[0].name")))
+               .andExpect(jsonPath("fieldErrors[0].code", equalTo("INVALID_KID")))
+               .andExpect(jsonPath("fieldErrors[1].path", equalTo("[0].name")))
+               .andExpect(jsonPath("fieldErrors[1].code", equalTo("INVALID_NAME")));
+    }
+
+    @Test
+    @WithMockUser
+    void testOverrideForSpecificParameter(@Autowired ErrorHandlingProperties properties) throws Exception {
+        properties.getValidation().getCodes().put("page.Min", "INVALID_PAGE");
+        properties.getValidation().getMessages().put("page.Min", "There is no such page");
+        mockMvc.perform(get("/test/validation/parameter-validation")
+                                .param("page", "-1"))
+               .andExpect(status().isBadRequest())
+               .andExpect(jsonPath("parameterErrors[0].code").value("INVALID_PAGE"))
+               .andExpect(jsonPath("parameterErrors[0].message").value("There is no such page"));
+    }
+
+    @Test
+    @WithMockUser
     void testFieldErrorMessageOverrideForSpecificField(@Autowired ErrorHandlingProperties properties) throws Exception {
         properties.getValidation().getMessages().put("doSomething.requestBody.value.NotNull", "value required not to be null");
         mockMvc.perform(post("/test/validation")

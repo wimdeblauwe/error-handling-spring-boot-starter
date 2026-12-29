@@ -5,6 +5,7 @@ import io.github.wimdeblauwe.errorhandlingspringbootstarter.ResponseErrorCode;
 import org.jspecify.annotations.Nullable;
 import org.springframework.core.annotation.AnnotationUtils;
 
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
@@ -45,8 +46,20 @@ public class ErrorCodeMapper {
      * @param errorCode              the name of the annotation
      */
     public String getErrorCode(String fieldSpecificErrorCode, String errorCode) {
-        if (properties.getValidation().getCodes().containsKey(fieldSpecificErrorCode)) {
-            return properties.getValidation().getCodes().get(fieldSpecificErrorCode);
+        return getErrorCode(List.of(fieldSpecificErrorCode), errorCode);
+    }
+
+    /**
+     * Returns the code for a validation annotation on a field that can be configured in several ways.
+     *
+     * @param fieldSpecificErrorCodes the field and the name of the annotation, the first one that is configured is used
+     * @param errorCode               the name of the annotation
+     */
+    public String getErrorCode(List<String> fieldSpecificErrorCodes, String errorCode) {
+        for (String fieldSpecificErrorCode : fieldSpecificErrorCodes) {
+            if (properties.getValidation().getCodes().containsKey(fieldSpecificErrorCode)) {
+                return properties.getValidation().getCodes().get(fieldSpecificErrorCode);
+            }
         }
 
         return getErrorCode(errorCode);

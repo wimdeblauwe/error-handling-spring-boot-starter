@@ -93,6 +93,28 @@ class HandlerMethodValidationExceptionHandlerTest {
         ;
     }
 
+    @Test
+    @WithMockUser
+    void testOverrideForSpecificFieldAndParameter(@Autowired ErrorHandlingProperties properties) throws Exception {
+        properties.getValidation().getCodes().put("dateTime.NotNull", "DATE_REQUIRED");
+        properties.getValidation().getMessages().put("dateTime.NotNull", "The date is required");
+        properties.getValidation().getCodes().put("file.ValidFileType", "INVALID_FILE_TYPE");
+        properties.getValidation().getMessages().put("file.ValidFileType", "The file type is invalid");
+        mockMvc.perform(multipart("/test/update-event")
+                                .part(new MockPart("eventRequest", null, "{}".getBytes(StandardCharsets.UTF_8), MediaType.APPLICATION_JSON))
+                                .part(new MockPart("file", "file.jpg", new byte[0], MediaType.IMAGE_JPEG))
+                                .with(request -> {
+                                    request.setMethod(HttpMethod.PUT.name());
+                                    return request;
+                                })
+                                .with(csrf()))
+               .andExpect(status().isBadRequest())
+               .andExpect(jsonPath("fieldErrors[0].code").value("DATE_REQUIRED"))
+               .andExpect(jsonPath("fieldErrors[0].message").value("The date is required"))
+               .andExpect(jsonPath("globalErrors[0].code").value("INVALID_FILE_TYPE"))
+               .andExpect(jsonPath("globalErrors[0].message").value("The file type is invalid"));
+    }
+
     @RestController
     @RequestMapping
     static class TestController {

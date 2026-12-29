@@ -3,6 +3,7 @@ package io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.ErrorHandlingProperties;
 import org.jspecify.annotations.Nullable;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.springframework.util.StringUtils.hasText;
@@ -43,8 +44,21 @@ public class ErrorMessageMapper {
      */
     @Nullable
     public String getErrorMessage(String fieldSpecificCode, String code, @Nullable String defaultMessage) {
-        if (properties.getValidation().getMessages().containsKey(fieldSpecificCode)) {
-            return properties.getValidation().getMessages().get(fieldSpecificCode);
+        return getErrorMessage(List.of(fieldSpecificCode), code, defaultMessage);
+    }
+
+    /**
+     * Returns the message for a validation annotation on a field that can be configured in several ways.
+     *
+     * @param fieldSpecificCodes the field and the name of the annotation, the first one that is configured is used
+     * @param code               the name of the annotation
+     */
+    @Nullable
+    public String getErrorMessage(List<String> fieldSpecificCodes, String code, @Nullable String defaultMessage) {
+        for (String fieldSpecificCode : fieldSpecificCodes) {
+            if (properties.getValidation().getMessages().containsKey(fieldSpecificCode)) {
+                return properties.getValidation().getMessages().get(fieldSpecificCode);
+            }
         }
 
         return getErrorMessage(code, defaultMessage);

@@ -148,6 +148,14 @@ If we want to only override this for fields that are named `password`, we can us
 error.handling.validation.codes.password.Pattern=PASSWORD_COMPLEXITY_REQUIREMENTS_NOT_MET
 ```
 
+This works in the same way for all kinds of [validation](../../exception-handling/validation/):
+
+- For a field in another object, use the path of the field, such as `address.city.NotBlank`.
+  Put square brackets around the key if the path has an index: `error.handling.validation.codes[kids[0].name.NotBlank]`.
+- For an annotation on a method parameter, use the name of the parameter, such as `page.Min`.
+- For a Spring component, you can also add the method and the parameter, such as `createUser.request.password.Pattern`.
+  This wins over `password.Pattern`.
+
 This results in:
 
 ```json {6}
