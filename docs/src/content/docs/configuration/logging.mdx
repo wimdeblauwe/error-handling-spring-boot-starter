@@ -89,3 +89,9 @@ public class MyLoggingServiceFilter implements LoggingServiceFilter {
     }
 }
 ```
+
+You can declare multiple such beans.
+An exception is only logged if all of them return `true`.
+If one of them throws an exception itself, that exception is logged and the bean is ignored for this error.
+
+A filter has no effect on the [exception reporters](../../exception-handling/reporting/).

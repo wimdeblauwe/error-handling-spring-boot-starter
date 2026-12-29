@@ -35,7 +35,7 @@ class LoggingServiceTest {
         @SuppressWarnings("NullAway")
         @BeforeEach
         void setUp() {
-            loggingService = new LoggingService(properties, (errorResponse, exception) -> false);
+            loggingService = new LoggingService(properties, List.of((errorResponse, exception) -> false));
         }
 
         @Test
@@ -56,7 +56,7 @@ class LoggingServiceTest {
         void shouldNotLogWhenFilterExcludesBasedOnErrorCode(CapturedOutput output) {
             LoggingServiceFilter filter = (errorResponse, exception) ->
                     !"IGNORED_ERROR".equals(errorResponse.getCode());
-            loggingService = new LoggingService(properties, filter);
+            loggingService = new LoggingService(properties, List.of(filter));
 
             ApiErrorResponse ignoredResponse = ApiErrorResponse.builder(HttpStatus.BAD_REQUEST, "IGNORED_ERROR").message("This should be ignored").build();
             ApiErrorResponse otherResponse = ApiErrorResponse.builder(HttpStatus.BAD_REQUEST, "OTHER").message("Other exception").build();
@@ -75,7 +75,7 @@ class LoggingServiceTest {
         void shouldNotLogWhenFilterExcludesBasedOnExceptionType(CapturedOutput output) {
             LoggingServiceFilter filter = (errorResponse, exception) ->
                     !(exception instanceof IllegalStateException);
-            loggingService = new LoggingService(properties, filter);
+            loggingService = new LoggingService(properties, List.of(filter));
 
             ApiErrorResponse errorResponse = ApiErrorResponse.builder(HttpStatus.INTERNAL_SERVER_ERROR, "ERROR").message("Test message").build();
             IllegalStateException exception = new IllegalStateException("IllegalStateException should be filtered");
@@ -96,7 +96,7 @@ class LoggingServiceTest {
         @SuppressWarnings("NullAway")
         @BeforeEach
         void setUp() {
-            loggingService = new LoggingService(properties, (errorResponse, exception) -> true);
+            loggingService = new LoggingService(properties, List.of((errorResponse, exception) -> true));
         }
 
         @Test

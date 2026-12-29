@@ -29,6 +29,7 @@ import org.springframework.validation.method.ParameterValidationResult;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
+import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.ObjectMapper;
 
 import java.lang.reflect.Method;
@@ -137,6 +138,34 @@ class ServletErrorHandlingConfigurationTest {
                          assertThat(response.getMessage()).isEqualTo("Original error");
                          assertThat(response.getProperties()).containsExactly(entry("extra", "value"));
                          assertThat(output).contains("Error in customizer", "Original error");
+                     });
+    }
+
+    @Test
+    void allLoggingServiceFiltersAreUsed(CapturedOutput output) {
+        contextRunner.withBean("noIllegalState", LoggingServiceFilter.class, () -> (response, exception) -> !(exception instanceof IllegalStateException))
+                     .withBean("noNotFound", LoggingServiceFilter.class, () -> (response, exception) -> response.getHttpStatus() != HttpStatus.NOT_FOUND)
+                     .run(context -> {
+                         ErrorHandlingFacade facade = context.getBean(ErrorHandlingFacade.class);
+                         facade.handle(contextOf(new IllegalStateException("Stopped by the first filter")));
+                         facade.handle(contextOf(new ResponseStatusException(HttpStatus.NOT_FOUND, "Stopped by the second filter")));
+                         facade.handle(contextOf(new RuntimeException("Not stopped")));
+
+                         assertThat(output).contains("Not stopped")
+                                           .doesNotContain("Stopped by the first filter", "Stopped by the second filter");
+                     });
+    }
+
+    @Test
+    void failingLoggingServiceFilterHasNoEffect(CapturedOutput output) {
+        contextRunner.withBean(LoggingServiceFilter.class, () -> (response, exception) -> {
+                         throw new IllegalStateException("Error in filter");
+                     })
+                     .run(context -> {
+                         ApiErrorResponse response = context.getBean(ErrorHandlingFacade.class).handle(contextOf(new RuntimeException("Original error")));
+
+                         assertThat(response.getMessage()).isEqualTo("Original error");
+                         assertThat(output).contains("Error in filter", "Original error");
                      });
     }
 

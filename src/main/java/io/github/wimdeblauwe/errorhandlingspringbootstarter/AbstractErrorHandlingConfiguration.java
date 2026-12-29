@@ -22,27 +22,19 @@ public abstract class AbstractErrorHandlingConfiguration {
     @ConditionalOnMissingBean
     public ErrorHandlingFacade errorHandlingFacade(List<ApiExceptionHandler> handlers,
                                                    FallbackApiExceptionHandler fallbackHandler,
-                                                   LoggingService loggingService,
+                                                   ErrorHandlingProperties properties,
+                                                   List<LoggingServiceFilter> loggingServiceFilters,
                                                    List<ApiErrorResponseCustomizer> responseCustomizers,
                                                    List<ExceptionReporter> reporters) {
         handlers.sort(AnnotationAwareOrderComparator.INSTANCE);
         LOGGER.info("Error Handling Spring Boot Starter active with {} handlers", handlers.size());
         LOGGER.debug("Handlers: {}", handlers);
 
-        return new DefaultErrorHandlingFacade(handlers, fallbackHandler, loggingService, responseCustomizers, reporters);
-    }
-
-    @Bean
-    @ConditionalOnMissingBean
-    public LoggingService loggingService(ErrorHandlingProperties properties,
-                                         LoggingServiceFilter loggingServiceFilter) {
-        return new LoggingService(properties, loggingServiceFilter);
-    }
-
-    @Bean
-    @ConditionalOnMissingBean
-    public LoggingServiceFilter loggingServiceFilter() {
-        return new AlwaysLogLoggingServiceFilter();
+        return new DefaultErrorHandlingFacade(handlers,
+                                              fallbackHandler,
+                                              new LoggingService(properties, loggingServiceFilters),
+                                              responseCustomizers,
+                                              reporters);
     }
 
     @Bean

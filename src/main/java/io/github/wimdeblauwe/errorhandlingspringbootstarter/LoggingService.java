@@ -9,22 +9,25 @@ import org.springframework.validation.BindingResult;
 import org.springframework.validation.FieldError;
 import org.springframework.validation.ObjectError;
 
+import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-public class LoggingService {
+/**
+ * Logs the exceptions according to the logging properties and the {@link LoggingServiceFilter} beans.
+ */
+class LoggingService {
     private static final Logger LOGGER = LoggerFactory.getLogger(LoggingService.class);
     private final ErrorHandlingProperties properties;
-    private final LoggingServiceFilter loggingServiceFilter;
+    private final List<LoggingServiceFilter> filters;
 
-    public LoggingService(ErrorHandlingProperties properties,
-                          LoggingServiceFilter loggingServiceFilter) {
+    LoggingService(ErrorHandlingProperties properties, List<LoggingServiceFilter> filters) {
         this.properties = properties;
-        this.loggingServiceFilter = loggingServiceFilter;
+        this.filters = filters;
     }
 
-    public void logException(ApiErrorResponse errorResponse, Throwable exception) {
-        if (!loggingServiceFilter.shouldLogException(errorResponse, exception)) {
+    void logException(ApiErrorResponse errorResponse, Throwable exception) {
+        if (!filters.stream().allMatch(filter -> shouldLogException(filter, errorResponse, exception))) {
             return;
         }
 
@@ -38,6 +41,15 @@ public class LoggingService {
             }
         } else {
             doStandardFallbackLogging(httpStatus, exception);
+        }
+    }
+
+    private static boolean shouldLogException(LoggingServiceFilter filter, ApiErrorResponse errorResponse, Throwable exception) {
+        try {
+            return filter.shouldLogException(errorResponse, exception);
+        } catch (Exception e) {
+            LOGGER.error("Logging service filter {} failed", filter.getClass().getName(), e);
+            return true;
         }
     }
 
