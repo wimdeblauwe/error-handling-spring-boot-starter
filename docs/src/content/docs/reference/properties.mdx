@@ -26,6 +26,7 @@ You can also add [`spring-boot-properties-migrator`](https://docs.spring.io/spri
 | `error.handling.response.format` | The format of the response. One of `standard`, `problem-detail`. With `problem-detail`, the [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) [Problem Detail format](../../guides/problem-detail/) is used. | `standard` |
 | `error.handling.response.include-status` | Boolean that allows to add a `status` field with the HTTP response code in the response JSON body. Problem Detail responses always have it. | `false` |
 | `error.handling.response.include-path` | This property allows to remove the `path` property in the error response when set to `false`. | `true` |
+| `error.handling.response.include-rejected-value` | Set this to `false` to leave out the `rejectedValue`, for example because it can be a password. See [Leave out the rejected value](../../exception-handling/validation/#leave-out-the-rejected-value). | `true` |
 | `error.handling.response.field-names.code` | The field name that is used to serialize the `code` to JSON. | `code` |
 | `error.handling.response.field-names.message` | The field name that is used to serialize the `message` to JSON. | `message` |
 | `error.handling.response.field-names.status` | The field name that is used to serialize the `status` to JSON. Not used in Problem Detail responses. | `status` |

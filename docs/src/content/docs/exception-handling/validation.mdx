@@ -159,6 +159,23 @@ In all cases, the response JSON will be similar to this:
   It shows the name of the parameter that failed the validation and the value that was received in the request.
 - The `globalErrors` array contains the class-level validation problems.
 
+## Leave out the rejected value
+
+The `rejectedValue` can be a password or other personal data.
+Use this property to leave it out of all responses:
+
+```properties
+error.handling.response.include-rejected-value=false
+```
+
+This also removes the `rejectedValue` of [type conversion exceptions](../built-in-handlers/#type-conversion-exceptions).
+
+:::caution
+The `message` does not change, and it can contain the value too.
+This is the case for type conversion exceptions, and for validation messages that use `${validatedValue}`.
+Set your own [message](../../configuration/error-messages/) for those.
+:::
+
 ## Global errors
 
 The `code` and `message` used for `globalErrors` is based on the annotation that was used for validation:

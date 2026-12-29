@@ -43,7 +43,9 @@ public class ApiErrorResponseSerializer extends ObjectValueSerializer<ApiErrorRe
             for (ApiFieldError fieldError : fieldErrors) {
                 Map<String, @Nullable Object> json = standardFields(fieldError.getCode(), fieldError.getMessage());
                 json.put(fieldNames.getProperty(), fieldError.getProperty());
-                json.put(fieldNames.getRejectedValue(), fieldError.getRejectedValue());
+                if (properties.getResponse().isIncludeRejectedValue()) {
+                    json.put(fieldNames.getRejectedValue(), fieldError.getRejectedValue());
+                }
                 if (properties.getResponse().isIncludePath()) {
                     json.put(fieldNames.getPath(), fieldError.getPath());
                 }
@@ -67,7 +69,9 @@ public class ApiErrorResponseSerializer extends ObjectValueSerializer<ApiErrorRe
             for (ApiParameterError parameterError : parameterErrors) {
                 Map<String, @Nullable Object> json = standardFields(parameterError.getCode(), parameterError.getMessage());
                 json.put(fieldNames.getParameter(), parameterError.getParameter());
-                json.put(fieldNames.getRejectedValue(), parameterError.getRejectedValue());
+                if (properties.getResponse().isIncludeRejectedValue()) {
+                    json.put(fieldNames.getRejectedValue(), parameterError.getRejectedValue());
+                }
                 writeError(jsonGenerator, json, parameterError.getProperties());
             }
             jsonGenerator.writeEndArray();

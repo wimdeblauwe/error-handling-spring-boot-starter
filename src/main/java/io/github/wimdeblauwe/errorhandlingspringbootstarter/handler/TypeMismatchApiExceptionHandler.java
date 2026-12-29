@@ -36,7 +36,9 @@ public class TypeMismatchApiExceptionHandler extends AbstractApiExceptionHandler
         TypeMismatchException ex = (TypeMismatchException) exception;
         ErrorHandlingProperties.FieldNames fieldNames = properties.getResponse().getFieldNames();
         response.property(fieldNames.getProperty(), getPropertyName(ex));
-        response.property(fieldNames.getRejectedValue(), ex.getValue());
+        if (properties.getResponse().isIncludeRejectedValue()) {
+            response.property(fieldNames.getRejectedValue(), ex.getValue());
+        }
         response.property("expectedType", ex.getRequiredType() != null ? ex.getRequiredType().getName() : null);
         return response.build();
     }

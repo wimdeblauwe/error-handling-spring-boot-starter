@@ -40,11 +40,7 @@ import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
 import java.lang.reflect.Method;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Stream;
 
 import static io.github.wimdeblauwe.errorhandlingspringbootstarter.ErrorContexts.contextOf;
@@ -135,6 +131,30 @@ class ServletErrorHandlingConfigurationTest {
                      .run(context -> assertThat(context.getBean(ErrorHandlingFacade.class)
                                                        .handle(contextOf(new TypeMismatchException("abc", Integer.class)))
                                                        .getProperties()).containsOnlyKeys("property_name", "rejected_value", "expectedType"));
+    }
+
+    @Test
+    void rejectedValuesCanBeLeftOut() {
+        ApiErrorResponse response = ApiErrorResponse.builder(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
+                                                    .fieldError(new ApiFieldError("INVALID_SIZE", "password", "too short", "secret", "password"))
+                                                    .parameterError(new ApiParameterError("INVALID_SIZE", "token", "too short", "secret"))
+                                                    .build();
+        contextRunner.run(context -> assertThat(context.getBean(ObjectMapper.class).writeValueAsString(response)).contains("secret"));
+        contextRunner.withPropertyValues("error.handling.response.include-rejected-value=false")
+                     .run(context -> {
+                         ObjectMapper objectMapper = context.getBean(ObjectMapper.class);
+                         String standard = objectMapper.writeValueAsString(response);
+                         String problemDetail = objectMapper.writeValueAsString(context.getBean(ProblemDetailFactory.class).build(response));
+
+                         assertThat(List.of(standard, problemDetail)).allSatisfy(json -> assertThat(json)
+                                 .contains("\"property\":\"password\"", "\"parameter\":\"token\"")
+                                 .doesNotContain("rejectedValue", "secret"));
+                         assertThat(objectMapper.readValue(standard, ApiErrorResponse.class).getFieldErrors())
+                                 .singleElement().satisfies(error -> assertThat(error.getRejectedValue()).isNull());
+                         assertThat(context.getBean(ErrorHandlingFacade.class)
+                                           .handle(contextOf(new TypeMismatchException("abc", Integer.class)))
+                                           .getProperties()).containsOnlyKeys("property", "expectedType");
+                     });
     }
 
     @ParameterizedTest

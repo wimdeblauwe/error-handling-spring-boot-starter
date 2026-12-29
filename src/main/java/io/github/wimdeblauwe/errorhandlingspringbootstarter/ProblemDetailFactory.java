@@ -63,14 +63,17 @@ public class ProblemDetailFactory {
                 && fieldNames.getRejectedValue().equals("rejectedValue")
                 && fieldNames.getPath().equals("path")
                 && fieldNames.getParameter().equals("parameter")
-                && properties.getResponse().isIncludePath();
+                && properties.getResponse().isIncludePath()
+                && properties.getResponse().isIncludeRejectedValue();
     }
 
     private Map<String, @Nullable Object> toMap(ApiFieldError error) {
         Map<String, @Nullable Object> result = toMap(error.getCode(), error.getMessage());
         ErrorHandlingProperties.FieldNames fieldNames = properties.getResponse().getFieldNames();
         result.put(fieldNames.getProperty(), error.getProperty());
-        result.put(fieldNames.getRejectedValue(), error.getRejectedValue());
+        if (properties.getResponse().isIncludeRejectedValue()) {
+            result.put(fieldNames.getRejectedValue(), error.getRejectedValue());
+        }
         if (properties.getResponse().isIncludePath()) {
             result.put(fieldNames.getPath(), error.getPath());
         }
@@ -88,7 +91,9 @@ public class ProblemDetailFactory {
         Map<String, @Nullable Object> result = toMap(error.getCode(), error.getMessage());
         ErrorHandlingProperties.FieldNames fieldNames = properties.getResponse().getFieldNames();
         result.put(fieldNames.getParameter(), error.getParameter());
-        result.put(fieldNames.getRejectedValue(), error.getRejectedValue());
+        if (properties.getResponse().isIncludeRejectedValue()) {
+            result.put(fieldNames.getRejectedValue(), error.getRejectedValue());
+        }
         result.putAll(error.getProperties());
         return result;
     }

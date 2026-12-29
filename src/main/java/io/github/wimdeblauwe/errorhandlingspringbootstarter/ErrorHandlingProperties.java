@@ -279,6 +279,12 @@ public class ErrorHandlingProperties {
          */
         private boolean includePath = true;
 
+        /**
+         * Whether the response contains the value that was rejected. Such a value can be a password or other personal
+         * data.
+         */
+        private boolean includeRejectedValue = true;
+
         private FieldNames fieldNames = new FieldNames();
 
         private ProblemDetail problemDetail = new ProblemDetail();
@@ -305,6 +311,14 @@ public class ErrorHandlingProperties {
 
         public void setIncludePath(boolean includePath) {
             this.includePath = includePath;
+        }
+
+        public boolean isIncludeRejectedValue() {
+            return includeRejectedValue;
+        }
+
+        public void setIncludeRejectedValue(boolean includeRejectedValue) {
+            this.includeRejectedValue = includeRejectedValue;
         }
 
         public FieldNames getFieldNames() {
