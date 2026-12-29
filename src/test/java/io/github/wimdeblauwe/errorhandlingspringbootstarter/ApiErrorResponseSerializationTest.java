@@ -1,13 +1,13 @@
 package io.github.wimdeblauwe.errorhandlingspringbootstarter;
 
-import org.springframework.boot.test.json.JacksonTester;
-import org.springframework.boot.test.json.JsonContent;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.json.JsonTest;
+import org.springframework.boot.test.json.JacksonTester;
+import org.springframework.boot.test.json.JsonContent;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.annotation.DirtiesContext;
@@ -61,6 +61,15 @@ class ApiErrorResponseSerializationTest {
         assertThat(content).extractingJsonPathStringValue("$.fieldErrors[0].message").isEqualTo("Test Field Message");
         assertThat(content).extractingJsonPathValue("$.fieldErrors[0].rejectedValue").isNull();
         assertThat(content).extractingJsonPathStringValue("$.fieldErrors[0].path").isEqualTo("path");
+    }
+
+    @Test
+    @DirtiesContext
+    void testSerializationLeavesOutPathWhenDisabled() throws IOException {
+        properties.setAddPathToError(false);
+        ApiErrorResponse response = new ApiErrorResponse(HttpStatus.BAD_GATEWAY, "TEST_CODE", "Test message");
+        response.addFieldError(new ApiFieldError("FIELD_ERROR_CODE", "testField", "Test Field Message", null, null));
+        assertThat(tester.write(response).getJson()).doesNotContain("\"path\"");
     }
 
     @Test

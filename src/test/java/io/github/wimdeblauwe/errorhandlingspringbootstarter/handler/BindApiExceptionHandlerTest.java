@@ -154,7 +154,7 @@ class BindApiExceptionHandlerTest {
                .andExpect(jsonPath("fieldErrors[0].message").value("must not be null"))
                .andExpect(jsonPath("fieldErrors[0].property").value("param2"))
                .andExpect(jsonPath("fieldErrors[0].rejectedValue").value(Matchers.nullValue()))
-               .andExpect(jsonPath("fieldErrors[0].path").doesNotExist())
+               .andExpect(jsonPath("fieldErrors[0].path").doesNotHaveJsonPath())
         ;
     }
 

@@ -35,9 +35,11 @@ public class ApiErrorResponseSerializer extends ObjectValueSerializer<ApiErrorRe
                              .writeStringProperty(fieldNames.getCode(), fieldError.getCode())
                              .writeStringProperty(fieldNames.getMessage(), fieldError.getMessage())
                              .writeStringProperty("property", fieldError.getProperty())
-                             .writePOJOProperty("rejectedValue", fieldError.getRejectedValue())
-                             .writeStringProperty("path", fieldError.getPath())
-                             .writeEndObject();
+                             .writePOJOProperty("rejectedValue", fieldError.getRejectedValue());
+                if (properties.isAddPathToError()) {
+                    jsonGenerator.writeStringProperty("path", fieldError.getPath());
+                }
+                jsonGenerator.writeEndObject();
             }
             jsonGenerator.writeEndArray();
         }

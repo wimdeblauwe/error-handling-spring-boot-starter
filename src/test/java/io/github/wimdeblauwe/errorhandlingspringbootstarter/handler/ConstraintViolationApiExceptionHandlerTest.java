@@ -359,7 +359,7 @@ class ConstraintViolationApiExceptionHandlerTest {
                .andExpect(jsonPath("message").value("Validation failed. Error count: 1"))
                .andExpect(jsonPath("fieldErrors", hasSize(1)))
                .andExpect(jsonPath("fieldErrors[0].property", equalTo("fieldAtLevel2")))
-               .andExpect(jsonPath("fieldErrors[0].path").doesNotExist())
+               .andExpect(jsonPath("fieldErrors[0].path").doesNotHaveJsonPath())
         ;
     }
 
