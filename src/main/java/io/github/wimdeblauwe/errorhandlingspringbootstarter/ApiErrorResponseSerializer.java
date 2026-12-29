@@ -6,6 +6,7 @@ import tools.jackson.core.JsonGenerator;
 import tools.jackson.databind.SerializationContext;
 
 import java.util.List;
+import java.util.Set;
 
 @JacksonComponent
 public class ApiErrorResponseSerializer extends ObjectValueSerializer<ApiErrorResponse> {
@@ -20,15 +21,21 @@ public class ApiErrorResponseSerializer extends ObjectValueSerializer<ApiErrorRe
     public void serializeObject(ApiErrorResponse errorResponse,
                                 JsonGenerator jsonGenerator,
                                 SerializationContext serializationContext) {
-        if (properties.isHttpStatusInJsonResponse()) {
+        // An extra property with the name of a standard field replaces that field, so no name is written twice
+        Set<String> extraPropertyNames = errorResponse.getProperties().keySet();
+        if (properties.isHttpStatusInJsonResponse() && !extraPropertyNames.contains("status")) {
             jsonGenerator.writeNumberProperty("status", errorResponse.getHttpStatus().value());
         }
         ErrorHandlingProperties.JsonFieldNames fieldNames = properties.getJsonFieldNames();
-        jsonGenerator.writeStringProperty(fieldNames.getCode(), errorResponse.getCode());
-        jsonGenerator.writeStringProperty(fieldNames.getMessage(), errorResponse.getMessage());
+        if (!extraPropertyNames.contains(fieldNames.getCode())) {
+            jsonGenerator.writeStringProperty(fieldNames.getCode(), errorResponse.getCode());
+        }
+        if (!extraPropertyNames.contains(fieldNames.getMessage())) {
+            jsonGenerator.writeStringProperty(fieldNames.getMessage(), errorResponse.getMessage());
+        }
 
         List<ApiFieldError> fieldErrors = errorResponse.getFieldErrors();
-        if (!fieldErrors.isEmpty()) {
+        if (!fieldErrors.isEmpty() && !extraPropertyNames.contains(fieldNames.getFieldErrors())) {
             jsonGenerator.writeArrayPropertyStart(fieldNames.getFieldErrors());
             for (ApiFieldError fieldError : fieldErrors) {
                 jsonGenerator.writeStartObject()
@@ -45,7 +52,7 @@ public class ApiErrorResponseSerializer extends ObjectValueSerializer<ApiErrorRe
         }
 
         List<ApiGlobalError> globalErrors = errorResponse.getGlobalErrors();
-        if (!globalErrors.isEmpty()) {
+        if (!globalErrors.isEmpty() && !extraPropertyNames.contains(fieldNames.getGlobalErrors())) {
             jsonGenerator.writeArrayPropertyStart(fieldNames.getGlobalErrors());
             for (ApiGlobalError globalError : globalErrors) {
                 jsonGenerator.writeStartObject()
@@ -57,7 +64,7 @@ public class ApiErrorResponseSerializer extends ObjectValueSerializer<ApiErrorRe
         }
 
         List<ApiParameterError> parameterErrors = errorResponse.getParameterErrors();
-        if (!parameterErrors.isEmpty()) {
+        if (!parameterErrors.isEmpty() && !extraPropertyNames.contains(fieldNames.getParameterErrors())) {
             jsonGenerator.writeArrayPropertyStart(fieldNames.getParameterErrors());
             for (ApiParameterError parameterError : parameterErrors) {
                 jsonGenerator.writeStartObject()

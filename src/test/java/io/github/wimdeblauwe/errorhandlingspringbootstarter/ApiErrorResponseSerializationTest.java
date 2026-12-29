@@ -73,6 +73,13 @@ class ApiErrorResponseSerializationTest {
     }
 
     @Test
+    void testSerializationWithPropertyThatHasTheNameOfAStandardField() throws IOException {
+        ApiErrorResponse response = new ApiErrorResponse(HttpStatus.BAD_GATEWAY, "TEST_CODE", "Test message");
+        response.addErrorProperty("message", "Message from property");
+        assertThat(tester.write(response).getJson()).isEqualTo("{\"code\":\"TEST_CODE\",\"message\":\"Message from property\"}");
+    }
+
+    @Test
     void testSerializationWithGlobalError() throws IOException {
         ApiErrorResponse response = new ApiErrorResponse(HttpStatus.BAD_GATEWAY, "TEST_CODE", "Test message");
         response.addGlobalError(new ApiGlobalError("GLOBAL_ERROR_CODE", "Test Global Message"));
