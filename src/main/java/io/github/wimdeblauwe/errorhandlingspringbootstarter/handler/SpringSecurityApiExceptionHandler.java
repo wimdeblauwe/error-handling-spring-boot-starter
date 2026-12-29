@@ -35,7 +35,8 @@ public class SpringSecurityApiExceptionHandler extends AbstractApiExceptionHandl
     @Override
     public ApiErrorResponse handle(ErrorContext context) {
         Throwable exception = context.exception();
-        HttpStatusCode httpStatus = getHttpStatus(exception, getDefaultHttpStatus(exception));
+        // Not the status of the cause: a 404 for an unknown user would tell the client which users exist
+        HttpStatusCode httpStatus = httpStatusMapper.getOwnHttpStatus(exception).orElse(getDefaultHttpStatus(exception));
         return ApiErrorResponse.builder(httpStatus, getErrorCode(exception))
                                .message(getErrorMessage(exception, httpStatus))
                                .properties(ResponseErrorProperties.of(exception))

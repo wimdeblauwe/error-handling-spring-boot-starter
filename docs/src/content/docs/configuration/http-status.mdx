@@ -83,6 +83,21 @@ class CustomHttpResponseStatusFromExceptionMapper implements HttpResponseStatusF
 ```
 :::
 
+## From the cause of the exception
+
+If none of the above gives a status, the library looks at the causes of the exception, like Spring does.
+The first cause with a `@ResponseStatus` annotation, or that is a `ResponseStatusException`, decides the status:
+
+```java
+throw new IllegalStateException("Could not create the invoice", new UserNotFoundException(userId));
+```
+
+This gives a _404 Not Found_ if `UserNotFoundException` has `@ResponseStatus(HttpStatus.NOT_FOUND)`.
+The code and the message are still those of the `IllegalStateException`.
+
+The `http-statuses` property has no effect for a cause without the annotation.
+The causes of Spring Security exceptions are not used, because they could tell the client which users exist.
+
 ## Failed calls to other services
 
 When a call with `RestClient`, `RestTemplate` or `WebClient` fails, the response is a _500 Internal Server Error_, whatever the status of the failed call was.
