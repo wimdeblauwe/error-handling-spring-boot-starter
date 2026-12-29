@@ -7,6 +7,7 @@ import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.ErrorMessageM
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.HttpStatusMapper;
 import org.springframework.core.MethodParameter;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.web.bind.*;
 
 public class MissingRequestValueExceptionHandler extends AbstractApiExceptionHandler {
@@ -25,8 +26,9 @@ public class MissingRequestValueExceptionHandler extends AbstractApiExceptionHan
     @Override
     public ApiErrorResponse handle(ErrorContext context) {
         Throwable exception = context.exception();
-        ApiErrorResponse.Builder response = ApiErrorResponse.builder(getHttpStatus(exception, getDefaultHttpStatus(exception)), getErrorCode(exception))
-                                                            .message(getErrorMessage(exception));
+        HttpStatusCode httpStatus = getHttpStatus(exception, getDefaultHttpStatus(exception));
+        ApiErrorResponse.Builder response = ApiErrorResponse.builder(httpStatus, getErrorCode(exception))
+                                                            .message(getErrorMessage(exception, httpStatus));
         if (exception instanceof MissingMatrixVariableException missingMatrixVariableException) {
             response.property("variableName", missingMatrixVariableException.getVariableName());
             addParameterInfo(response, missingMatrixVariableException.getParameter());

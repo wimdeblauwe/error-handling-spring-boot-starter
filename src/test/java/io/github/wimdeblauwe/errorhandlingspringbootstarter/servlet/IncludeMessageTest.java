@@ -1,0 +1,115 @@
+package io.github.wimdeblauwe.errorhandlingspringbootstarter.servlet;
+
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.*;
+import jakarta.validation.ConstraintViolationException;
+import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.autoconfigure.AutoConfigurations;
+import org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration;
+import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.security.authentication.InternalAuthenticationServiceException;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.util.Set;
+import java.util.function.Consumer;
+
+import static io.github.wimdeblauwe.errorhandlingspringbootstarter.ErrorContexts.contextOf;
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * Uses only the auto-configuration, like an application does.
+ */
+class IncludeMessageTest {
+
+    private static final String ILLEGAL_STATE_MESSAGE = "error.handling.messages[java.lang.IllegalStateException]=Configured";
+    private static final String CONSTRAINT_VIOLATION_STATUS = "error.handling.http-statuses[jakarta.validation.ConstraintViolationException]=INTERNAL_SERVER_ERROR";
+
+    private final WebApplicationContextRunner contextRunner = new WebApplicationContextRunner()
+            .withConfiguration(AutoConfigurations.of(JacksonAutoConfiguration.class, ServletErrorHandlingConfiguration.class));
+
+    @Test
+    void messageOfServerErrorsIsHiddenByDefault() {
+        assertMessage(contextRunner, new RuntimeException("Secret"), "Internal Server Error");
+        assertMessage(contextRunner, new RuntimeException(), "Internal Server Error");
+        assertMessage(contextRunner, new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Secret"), "Bad Gateway");
+        assertMessage(contextRunner, new ResponseStatusException(HttpStatusCode.valueOf(599), "Secret"), null);
+        assertMessage(contextRunner, new InternalAuthenticationServiceException("Secret"), "Internal Server Error");
+        assertMessage(contextRunner.withPropertyValues(CONSTRAINT_VIOLATION_STATUS), new ConstraintViolationException(Set.of()), "Internal Server Error");
+
+        assertMessage(contextRunner, new ResponseStatusException(HttpStatus.CONFLICT, "Taken"), "409 CONFLICT \"Taken\"");
+        assertMessage(contextRunner.withPropertyValues(ILLEGAL_STATE_MESSAGE), new IllegalStateException("Secret"), "Configured");
+    }
+
+    @Test
+    void messageCanAlwaysBeShown() {
+        WebApplicationContextRunner always = contextRunner.withPropertyValues("error.handling.response.include-message=always");
+        assertMessage(always, new RuntimeException("Not secret"), "Not secret");
+        assertMessage(always, new RuntimeException(), null);
+        assertMessage(always.withPropertyValues(CONSTRAINT_VIOLATION_STATUS), new ConstraintViolationException(Set.of()), "Validation failed. Error count: 0");
+    }
+
+    @Test
+    void messageCanAlwaysBeHidden() {
+        WebApplicationContextRunner never = contextRunner.withPropertyValues("error.handling.response.include-message=never");
+        assertMessage(never, new RuntimeException("Secret"), "Internal Server Error");
+        assertMessage(never, new ResponseStatusException(HttpStatus.CONFLICT, "Secret"), "Conflict");
+        assertMessage(never, new ConstraintViolationException(Set.of()), "Bad Request");
+        assertMessage(never.withPropertyValues(ILLEGAL_STATE_MESSAGE), new IllegalStateException("Secret"), "Configured");
+    }
+
+    @Test
+    void messageIsHiddenAfterTheTypedHandlerRan() {
+        assertMessage(withHandler(response -> response.httpStatus(HttpStatus.BAD_GATEWAY)), new ResponseStatusException(HttpStatus.CONFLICT, "Secret"), "Bad Gateway");
+        assertMessage(withHandler(response -> response.httpStatus(HttpStatus.CONFLICT)), new RuntimeException("Taken"), "Taken");
+        assertMessage(withHandler(response -> response.property("original", response.message())), new RuntimeException("Secret"), "Internal Server Error");
+    }
+
+    @Test
+    void messageThatTheTypedHandlerSetsStaysVisible() {
+        assertMessage(withHandler(response -> response.message("From handler")), new RuntimeException("Secret"), "From handler");
+        // Also when it is the same text, because the handler chose it
+        assertMessage(withHandler(response -> response.message(response.message())), new RuntimeException("Not secret"), "Not secret");
+        assertMessage(withHandler(response -> response.message(null)), new RuntimeException("Secret"), null);
+    }
+
+    @Test
+    void messageOfOtherHandlersAndCustomizersStaysVisible() {
+        assertMessage(contextRunner.withBean(ApiExceptionHandler.class, () -> new ApiExceptionHandler() {
+            @Override
+            public boolean canHandle(ErrorContext context) {
+                return true;
+            }
+
+            @Override
+            public ApiErrorResponse handle(ErrorContext context) {
+                return ApiErrorResponse.builder(HttpStatus.INTERNAL_SERVER_ERROR, "CODE").message(context.exception().getMessage()).build();
+            }
+        }), new RuntimeException("Not secret"), "Not secret");
+        assertMessage(contextRunner.withBean(ApiErrorResponseCustomizer.class, () -> (response, context) -> response.message("From customizer")),
+                      new RuntimeException("Secret"), "From customizer");
+    }
+
+    private WebApplicationContextRunner withHandler(Consumer<ApiErrorResponse.Builder> customization) {
+        return contextRunner.withBean(TestHandler.class, () -> new TestHandler(customization));
+    }
+
+    private static void assertMessage(WebApplicationContextRunner contextRunner, Exception exception, @Nullable String message) {
+        contextRunner.run(context -> assertThat(context.getBean(ErrorHandlingFacade.class).handle(contextOf(exception)).getMessage()).isEqualTo(message));
+    }
+
+    static class TestHandler extends TypedApiExceptionHandler<Exception> {
+        private final Consumer<ApiErrorResponse.Builder> customization;
+
+        TestHandler(Consumer<ApiErrorResponse.Builder> customization) {
+            super(Exception.class);
+            this.customization = customization;
+        }
+
+        @Override
+        protected void customize(ApiErrorResponse.Builder response, Exception exception) {
+            customization.accept(response);
+        }
+    }
+}

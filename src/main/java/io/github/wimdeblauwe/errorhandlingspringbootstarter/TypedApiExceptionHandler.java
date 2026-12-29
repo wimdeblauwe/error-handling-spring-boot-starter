@@ -30,6 +30,10 @@ import org.springframework.beans.factory.annotation.Autowired;
  * <p>
  * A status, code or message from the properties, a <code>&#64;ResponseStatus</code> and a {@link ResponseErrorCode} on
  * the exception always win over what the handler sets.
+ * <p>
+ * If the response has a 5xx status in the end, then the message of the exception is replaced by the standard text of the
+ * status, unless {@code error.handling.response.include-message} is <code>always</code>. A message that the handler sets
+ * itself is always used.
  *
  * @param <T> the type of the exception
  */
@@ -63,7 +67,7 @@ public abstract class TypedApiExceptionHandler<T extends Throwable> implements A
             throw new IllegalStateException("%s must be a Spring bean. Call customize() to test it without Spring".formatted(getClass().getName()));
         }
         ApiErrorResponse defaultResponse = mappers.createDefaultResponse(context);
-        ApiErrorResponse.Builder response = defaultResponse.toBuilder();
+        ApiErrorResponse.Builder response = mappers.createBuilder(defaultResponse, context.exception());
         try {
             customize(response, exceptionType.cast(context.exception()));
         } catch (Exception e) {
@@ -92,10 +96,22 @@ public abstract class TypedApiExceptionHandler<T extends Throwable> implements A
             return new DefaultFallbackApiExceptionHandler(httpStatusMapper, errorCodeMapper, errorMessageMapper).handle(context);
         }
 
+        /**
+         * The handler gets the original message, also when the response will not contain it.
+         */
+        ApiErrorResponse.Builder createBuilder(ApiErrorResponse defaultResponse, Throwable exception) {
+            return defaultResponse.toBuilder().originalMessage(errorMessageMapper.getErrorMessage(exception));
+        }
+
         void applyConfiguration(ApiErrorResponse.Builder response, Throwable exception) {
             httpStatusMapper.getConfiguredHttpStatus(exception).ifPresent(response::httpStatus);
             errorCodeMapper.getConfiguredErrorCode(exception).ifPresent(response::code);
-            errorMessageMapper.getErrorMessageIfConfiguredInProperties(exception).ifPresent(response::message);
+            if (response.hasOriginalMessage()) {
+                // Only now, because the handler can change the status
+                response.message(errorMessageMapper.getErrorMessage(exception, response.httpStatus()));
+            } else {
+                errorMessageMapper.getErrorMessageIfConfiguredInProperties(exception).ifPresent(response::message);
+            }
         }
     }
 }

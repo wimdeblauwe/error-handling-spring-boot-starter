@@ -35,7 +35,7 @@ This will result in this JSON response, with status 502:
 ```json
 {
   "code": "PAYMENT_FAILED",
-  "message": "Payment 42 failed",
+  "message": "Bad Gateway",
   "provider": "Example Bank"
 }
 ```
@@ -48,6 +48,8 @@ The rules:
 - Your configuration always wins over the handler.
   That is a status, code or message from the properties, and a `@ResponseStatus` or `@ResponseErrorCode` annotation on the exception.
   Don't use those annotations if the handler has to choose the status or the code.
+- If the response has a 5xx status in the end, the message of the exception is [hidden](../../configuration/error-messages/#hide-or-show-the-message-of-the-exception).
+  A message that the handler sets itself stays, so use `response.message(exception.getMessage())` if clients may see it.
 - If the handler throws an exception, that exception is logged and the response is returned without any of the changes of the handler.
 
 The handler has no other dependencies, so you can test it without Spring:
@@ -76,6 +78,7 @@ Use an [`ApiErrorResponseCustomizer`](../../configuration/extra-properties/#cust
 Implement `ApiExceptionHandler` if you need more control, for example to handle several types of exceptions in one handler or to use the details of the request.
 The library then fills in nothing: the handler creates the complete response, and the properties and annotations for the status, code and message are not used.
 If you want to use those, inject the `HttpStatusMapper`, `ErrorCodeMapper` and `ErrorMessageMapper` beans in your handler.
+Use `ErrorMessageMapper.getErrorMessage(exception, httpStatus)` to hide the message of 5xx responses.
 
 The contract that you need to implement is defined in the `io.github.wimdeblauwe.errorhandlingspringbootstarter.ApiExceptionHandler` interface:
 

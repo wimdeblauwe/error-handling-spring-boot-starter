@@ -114,6 +114,7 @@ public final class ApiErrorResponse {
         private String code;
         @Nullable
         private String message;
+        private boolean originalMessage;
         private final Map<String, @Nullable Object> properties = new LinkedHashMap<>();
         private final List<ApiFieldError> fieldErrors = new ArrayList<>();
         private final List<ApiGlobalError> globalErrors = new ArrayList<>();
@@ -172,7 +173,24 @@ public final class ApiErrorResponse {
 
         public Builder message(@Nullable String message) {
             this.message = message;
+            this.originalMessage = false;
             return this;
+        }
+
+        /**
+         * Sets the message, and remembers that nobody chose it.
+         */
+        Builder originalMessage(@Nullable String message) {
+            this.message = message;
+            this.originalMessage = true;
+            return this;
+        }
+
+        /**
+         * Whether the message is still the one of {@link #originalMessage(String)}.
+         */
+        boolean hasOriginalMessage() {
+            return originalMessage;
         }
 
         public Map<String, @Nullable Object> properties() {

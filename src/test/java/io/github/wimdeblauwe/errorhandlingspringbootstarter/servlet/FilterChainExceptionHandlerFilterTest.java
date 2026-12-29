@@ -28,7 +28,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ContextConfiguration(classes = {
         FilterChainExceptionHandlerFilterTest.TestController.class,
         FilterChainExceptionHandlerFilterTest.TestConfig.class})
-@TestPropertySource(properties = "error.handling.servlet.handle-filter-exceptions=true")
+@TestPropertySource(properties = {"error.handling.servlet.handle-filter-exceptions=true", "error.handling.response.include-message=always"})
 public class FilterChainExceptionHandlerFilterTest {
 
     @Autowired

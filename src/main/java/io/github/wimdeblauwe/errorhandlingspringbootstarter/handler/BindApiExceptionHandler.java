@@ -1,16 +1,13 @@
 package io.github.wimdeblauwe.errorhandlingspringbootstarter.handler;
 
-import io.github.wimdeblauwe.errorhandlingspringbootstarter.ApiErrorResponse;
-import io.github.wimdeblauwe.errorhandlingspringbootstarter.ErrorContext;
-import io.github.wimdeblauwe.errorhandlingspringbootstarter.ApiFieldError;
-import io.github.wimdeblauwe.errorhandlingspringbootstarter.ApiGlobalError;
-import io.github.wimdeblauwe.errorhandlingspringbootstarter.ErrorHandlingProperties;
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.*;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.ErrorCodeMapper;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.ErrorMessageMapper;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.HttpStatusMapper;
 import org.hibernate.validator.internal.engine.ConstraintViolationImpl;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.validation.BindException;
 import org.springframework.validation.BindingResult;
 import org.springframework.validation.FieldError;
@@ -48,8 +45,9 @@ public class BindApiExceptionHandler extends AbstractApiExceptionHandler {
     public ApiErrorResponse handle(ErrorContext context) {
         Throwable exception = context.exception();
         BindingResult bindingResult = (BindingResult) exception;
-        ApiErrorResponse.Builder response = ApiErrorResponse.builder(getHttpStatus(exception, HttpStatus.BAD_REQUEST), getErrorCode(exception))
-                                                            .message(getMessage(exception, bindingResult));
+        HttpStatusCode httpStatus = getHttpStatus(exception, HttpStatus.BAD_REQUEST);
+        ApiErrorResponse.Builder response = ApiErrorResponse.builder(httpStatus, getErrorCode(exception))
+                                                            .message(getMessage(exception, httpStatus, bindingResult));
         if (bindingResult.hasFieldErrors()) {
             bindingResult.getFieldErrors().stream()
                          .map(fieldError -> new ApiFieldError(getCode(fieldError),
@@ -83,9 +81,10 @@ public class BindApiExceptionHandler extends AbstractApiExceptionHandler {
         return errorMessageMapper.getErrorMessage(fieldSpecificCode, Objects.requireNonNull(code), fieldError.getDefaultMessage());
     }
 
-    private String getMessage(Throwable exception, BindingResult bindingResult) {
-        return errorMessageMapper.getErrorMessageIfConfiguredInProperties(exception)
-                                 .orElseGet(() -> "Validation failed for object='" + bindingResult.getObjectName() + "'. Error count: " + bindingResult.getErrorCount());
+    @Nullable
+    private String getMessage(Throwable exception, HttpStatusCode httpStatus, BindingResult bindingResult) {
+        return errorMessageMapper.getErrorMessage(exception, httpStatus,
+                                                  "Validation failed for object='" + bindingResult.getObjectName() + "'. Error count: " + bindingResult.getErrorCount());
     }
 
     @Nullable

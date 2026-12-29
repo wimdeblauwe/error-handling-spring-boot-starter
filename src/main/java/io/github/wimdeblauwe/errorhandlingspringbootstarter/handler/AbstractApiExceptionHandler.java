@@ -34,7 +34,7 @@ abstract class AbstractApiExceptionHandler implements ApiExceptionHandler {
     }
 
     @Nullable
-    protected String getErrorMessage(Throwable exception) {
-        return errorMessageMapper.getErrorMessage(exception);
+    protected String getErrorMessage(Throwable exception, HttpStatusCode httpStatus) {
+        return errorMessageMapper.getErrorMessage(exception, httpStatus);
     }
 }

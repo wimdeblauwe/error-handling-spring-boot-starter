@@ -31,7 +31,9 @@ import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 class ServletErrorHandlerTest {
 
     private final WebApplicationContextRunner contextRunner = new WebApplicationContextRunner()
-            .withConfiguration(AutoConfigurations.of(JacksonAutoConfiguration.class, ServletErrorHandlingConfiguration.class));
+            .withConfiguration(AutoConfigurations.of(JacksonAutoConfiguration.class, ServletErrorHandlingConfiguration.class))
+            // Without this, the message with the € is not in the response
+            .withPropertyValues("error.handling.response.include-message=always");
     private final MockHttpServletRequest request = new MockHttpServletRequest("GET", "/users/42");
     private final MockHttpServletResponse response = new MockHttpServletResponse();
     private final RuntimeException exception = new RuntimeException("Error: €");

@@ -12,7 +12,7 @@ import OldAnchors from '../../components/OldAnchors.astro';
 The goal of the project is to make it easy to have proper error responses for REST APIs built with Spring Boot.
 Just like Spring Boot itself, it takes an opinionated approach to what the response body should look like in the case of an error.
 
-With the library on the classpath, an exception thrown from a controller becomes a response like this:
+With the library on the classpath, an exception with `@ResponseStatus(HttpStatus.NOT_FOUND)` that is thrown from a controller becomes a response like this:
 
 ```json
 {

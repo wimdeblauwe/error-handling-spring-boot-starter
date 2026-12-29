@@ -58,7 +58,7 @@ public class ReactiveIntegrationTest {
                      .expectStatus().is5xxServerError()
                      .expectBody()
                      .jsonPath("$.code").isEqualTo("APPLICATION")
-                     .jsonPath("$.message").isEqualTo("Application error");
+                     .jsonPath("$.message").isEqualTo("Internal Server Error");
     }
 
     @Test

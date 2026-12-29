@@ -70,7 +70,7 @@ public class IntegrationTest {
 
         mockMvc.perform(asyncDispatch(result))
                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-               .andExpect(content().string(Matchers.containsString("Simulated SSE error")));
+               .andExpect(content().string(Matchers.containsString("Internal Server Error")));
     }
 
     static class WebSecurityConfig {

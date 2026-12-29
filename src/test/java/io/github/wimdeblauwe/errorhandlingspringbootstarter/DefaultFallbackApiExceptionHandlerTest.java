@@ -162,7 +162,7 @@ class DefaultFallbackApiExceptionHandlerTest {
     class MessageTests {
         @Test
         void messageUsesExceptionMessage() {
-            ErrorHandlingProperties properties = new ErrorHandlingProperties();
+            ErrorHandlingProperties properties = createPropertiesThatShowTheMessage();
             DefaultFallbackApiExceptionHandler handler = createDefaultFallbackApiExceptionHandler(properties);
             ApiErrorResponse response = handler.handle(contextOf(new RuntimeException("This is the exception message")));
             assertThat(response.getMessage()).isEqualTo("This is the exception message");
@@ -170,7 +170,7 @@ class DefaultFallbackApiExceptionHandlerTest {
 
         @Test
         void propertiesHavePrecedenceOnExceptionMessage() {
-            ErrorHandlingProperties properties = new ErrorHandlingProperties();
+            ErrorHandlingProperties properties = createPropertiesThatShowTheMessage();
             DefaultFallbackApiExceptionHandler handler = createDefaultFallbackApiExceptionHandler(properties);
             RuntimeException exception = new RuntimeException("This is the exception message");
             properties.getMessages().put(exception.getClass().getName(), "This is the exception message via properties");
@@ -180,7 +180,7 @@ class DefaultFallbackApiExceptionHandlerTest {
 
         @Test
         void propertiesConfigurationInSuperClass() {
-            ErrorHandlingProperties properties = new ErrorHandlingProperties();
+            ErrorHandlingProperties properties = createPropertiesThatShowTheMessage();
             properties.setMatchSuperclasses(true);
             properties.getMessages().put(RuntimeException.class.getName(), "A runtime exception happened");
             DefaultFallbackApiExceptionHandler handler = createDefaultFallbackApiExceptionHandler(properties);
@@ -191,7 +191,7 @@ class DefaultFallbackApiExceptionHandlerTest {
 
         @Test
         void propertiesConfigurationInSuperClassWithHierarchyReset() {
-            ErrorHandlingProperties properties = new ErrorHandlingProperties();
+            ErrorHandlingProperties properties = createPropertiesThatShowTheMessage();
             properties.setMatchSuperclasses(true);
             properties.getMessages().put(RuntimeException.class.getName(), "A runtime exception happened");
             properties.getMessages().put(ApplicationException.class.getName(), null);
@@ -212,7 +212,7 @@ class DefaultFallbackApiExceptionHandlerTest {
 
         @Test
         void propertiesConfigurationInSuperClassIfSearchDisabled() {
-            ErrorHandlingProperties properties = new ErrorHandlingProperties();
+            ErrorHandlingProperties properties = createPropertiesThatShowTheMessage();
             properties.setMatchSuperclasses(false);
             properties.getMessages().put(RuntimeException.class.getName(), "A runtime exception happened");
             DefaultFallbackApiExceptionHandler handler = createDefaultFallbackApiExceptionHandler(properties);
@@ -226,7 +226,7 @@ class DefaultFallbackApiExceptionHandlerTest {
     class ResponseErrorPropertyOnFieldTests {
         @Test
         void testResponseErrorPropertyOnField() {
-            ErrorHandlingProperties properties = new ErrorHandlingProperties();
+            ErrorHandlingProperties properties = createPropertiesThatShowTheMessage();
             DefaultFallbackApiExceptionHandler handler = createDefaultFallbackApiExceptionHandler(properties);
             ApiErrorResponse response = handler.handle(contextOf(new ExceptionWithResponseErrorPropertyOnField("myValue")));
             assertThat(response.getHttpStatus()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
@@ -237,7 +237,7 @@ class DefaultFallbackApiExceptionHandlerTest {
 
         @Test
         void testResponseErrorPropertyOnFieldWithMessage() {
-            ErrorHandlingProperties properties = new ErrorHandlingProperties();
+            ErrorHandlingProperties properties = createPropertiesThatShowTheMessage();
             DefaultFallbackApiExceptionHandler handler = createDefaultFallbackApiExceptionHandler(properties);
             ApiErrorResponse response = handler.handle(contextOf(new ExceptionWithResponseErrorPropertyOnField("This is an exceptional case.", "myValue")));
             assertThat(response.getHttpStatus()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
@@ -248,7 +248,7 @@ class DefaultFallbackApiExceptionHandlerTest {
 
         @Test
         void testResponseErrorPropertyOnFieldWithNullValue() {
-            ErrorHandlingProperties properties = new ErrorHandlingProperties();
+            ErrorHandlingProperties properties = createPropertiesThatShowTheMessage();
             DefaultFallbackApiExceptionHandler handler = createDefaultFallbackApiExceptionHandler(properties);
             ApiErrorResponse response = handler.handle(contextOf(new ExceptionWithResponseErrorPropertyOnField(null)));
             assertThat(response.getHttpStatus()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
@@ -259,7 +259,7 @@ class DefaultFallbackApiExceptionHandlerTest {
 
         @Test
         void testResponseErrorPropertyOnFieldWithNullValueIncluded() {
-            ErrorHandlingProperties properties = new ErrorHandlingProperties();
+            ErrorHandlingProperties properties = createPropertiesThatShowTheMessage();
             DefaultFallbackApiExceptionHandler handler = createDefaultFallbackApiExceptionHandler(properties);
             ApiErrorResponse response = handler.handle(contextOf(new ExceptionWithResponseErrorPropertyOnFieldWithIncludeIfNull(null)));
             assertThat(response.getHttpStatus()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
@@ -270,7 +270,7 @@ class DefaultFallbackApiExceptionHandlerTest {
 
         @Test
         void testResponseErrorPropertyOnFieldOfSuperclass() {
-            ErrorHandlingProperties properties = new ErrorHandlingProperties();
+            ErrorHandlingProperties properties = createPropertiesThatShowTheMessage();
             DefaultFallbackApiExceptionHandler handler = createDefaultFallbackApiExceptionHandler(properties);
             ApiErrorResponse response = handler.handle(contextOf(new SubclassOfExceptionWithResponseErrorPropertyOnField("test message", "test property")));
             assertThat(response.getHttpStatus()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
@@ -284,7 +284,7 @@ class DefaultFallbackApiExceptionHandlerTest {
     class ResponseErrorPropertyOnMethodTests {
         @Test
         void testResponseErrorPropertyOnMethod() {
-            ErrorHandlingProperties properties = new ErrorHandlingProperties();
+            ErrorHandlingProperties properties = createPropertiesThatShowTheMessage();
             DefaultFallbackApiExceptionHandler handler = createDefaultFallbackApiExceptionHandler(properties);
             ApiErrorResponse response = handler.handle(contextOf(new ExceptionWithResponseErrorPropertyOnMethod("myValue")));
             assertThat(response.getHttpStatus()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
@@ -295,7 +295,7 @@ class DefaultFallbackApiExceptionHandlerTest {
 
         @Test
         void testResponseErrorPropertyOnMethodWithMessage() {
-            ErrorHandlingProperties properties = new ErrorHandlingProperties();
+            ErrorHandlingProperties properties = createPropertiesThatShowTheMessage();
             DefaultFallbackApiExceptionHandler handler = createDefaultFallbackApiExceptionHandler(properties);
             ApiErrorResponse response = handler.handle(contextOf(new ExceptionWithResponseErrorPropertyOnMethod("This is an exceptional case.", "myValue")));
             assertThat(response.getHttpStatus()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
@@ -306,7 +306,7 @@ class DefaultFallbackApiExceptionHandlerTest {
 
         @Test
         void testResponseErrorPropertyOnMethodWithNullValue() {
-            ErrorHandlingProperties properties = new ErrorHandlingProperties();
+            ErrorHandlingProperties properties = createPropertiesThatShowTheMessage();
             DefaultFallbackApiExceptionHandler handler = createDefaultFallbackApiExceptionHandler(properties);
             ApiErrorResponse response = handler.handle(contextOf(new ExceptionWithResponseErrorPropertyOnMethod(null)));
             assertThat(response.getHttpStatus()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
@@ -317,7 +317,7 @@ class DefaultFallbackApiExceptionHandlerTest {
 
         @Test
         void testResponseErrorPropertyOnMethodWithNullValueIncluded() {
-            ErrorHandlingProperties properties = new ErrorHandlingProperties();
+            ErrorHandlingProperties properties = createPropertiesThatShowTheMessage();
             DefaultFallbackApiExceptionHandler handler = createDefaultFallbackApiExceptionHandler(properties);
             ApiErrorResponse response = handler.handle(contextOf(new ExceptionWithResponseErrorPropertyOnMethodWithIncludeIfNull(null)));
             assertThat(response.getHttpStatus()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
@@ -328,7 +328,7 @@ class DefaultFallbackApiExceptionHandlerTest {
 
         @Test
         void testResponseErrorPropertyOnMethodOfSuperclass() {
-            ErrorHandlingProperties properties = new ErrorHandlingProperties();
+            ErrorHandlingProperties properties = createPropertiesThatShowTheMessage();
             DefaultFallbackApiExceptionHandler handler = createDefaultFallbackApiExceptionHandler(properties);
             ApiErrorResponse response = handler.handle(contextOf(new SubclassOfExceptionWithResponseErrorPropertyOnMethod("test message", "myValue")));
             assertThat(response.getHttpStatus()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
@@ -339,7 +339,7 @@ class DefaultFallbackApiExceptionHandlerTest {
 
         @Test
         void testResponseErrorPropertyOnMethodWithSetterOnlyPropertyPresent() {
-            ErrorHandlingProperties properties = new ErrorHandlingProperties();
+            ErrorHandlingProperties properties = createPropertiesThatShowTheMessage();
             DefaultFallbackApiExceptionHandler handler = createDefaultFallbackApiExceptionHandler(properties);
             ApiErrorResponse response = handler.handle(contextOf(new ExceptionWithSetterOnlyProperty("myValue")));
             assertThat(response.getProperties()).hasEntrySatisfying("myProperty", new HamcrestCondition<>(Matchers.is("myValue")));
@@ -366,7 +366,7 @@ class DefaultFallbackApiExceptionHandlerTest {
 
     @Test
     void testResponseStatusForResponseStatusException() {
-        ErrorHandlingProperties properties = new ErrorHandlingProperties();
+        ErrorHandlingProperties properties = createPropertiesThatShowTheMessage();
         DefaultFallbackApiExceptionHandler handler = createDefaultFallbackApiExceptionHandler(properties);
         ApiErrorResponse response = handler.handle(contextOf(new ResponseStatusException(HttpStatus.I_AM_A_TEAPOT, "Test of a response status exception message")));
         assertThat(response.getHttpStatus()).isEqualTo(HttpStatus.I_AM_A_TEAPOT);
@@ -376,12 +376,18 @@ class DefaultFallbackApiExceptionHandlerTest {
 
     @Test
     void testResponseStatusForMethodNotAllowedException() {
-        ErrorHandlingProperties properties = new ErrorHandlingProperties();
+        ErrorHandlingProperties properties = createPropertiesThatShowTheMessage();
         DefaultFallbackApiExceptionHandler handler = createDefaultFallbackApiExceptionHandler(properties);
         ApiErrorResponse response = handler.handle(contextOf(new MethodNotAllowedException(HttpMethod.OPTIONS, Lists.newArrayList(HttpMethod.GET, HttpMethod.POST))));
         assertThat(response.getHttpStatus()).isEqualTo(HttpStatus.METHOD_NOT_ALLOWED);
         assertThat(response.getCode()).isEqualTo("METHOD_NOT_ALLOWED");
         assertThat(response.getMessage()).isEqualTo("405 METHOD_NOT_ALLOWED \"Request method 'OPTIONS' is not supported.\"");
+    }
+
+    private static ErrorHandlingProperties createPropertiesThatShowTheMessage() {
+        ErrorHandlingProperties properties = new ErrorHandlingProperties();
+        properties.getResponse().setIncludeMessage(ErrorHandlingProperties.IncludeMessage.ALWAYS);
+        return properties;
     }
 
     private DefaultFallbackApiExceptionHandler createDefaultFallbackApiExceptionHandler(ErrorHandlingProperties properties) {

@@ -77,7 +77,8 @@ class FilterChainExceptionHandlerFilterTomcatTest {
                 .withConfiguration(AutoConfigurations.of(JacksonAutoConfiguration.class,
                                                          TomcatServletWebServerAutoConfiguration.class,
                                                          ServletErrorHandlingConfiguration.class))
-                .withPropertyValues("server.port=0", "error.handling.servlet.handle-filter-exceptions=true")
+                .withPropertyValues("server.port=0", "error.handling.servlet.handle-filter-exceptions=true",
+                                    "error.handling.response.include-message=always")
                 .withBean("failingFilter", Filter.class, () -> failingFilter)
                 // Without a servlet for the path, Tomcat does not run the filters
                 .withBean("servlet", HttpServlet.class, () -> new HttpServlet() {

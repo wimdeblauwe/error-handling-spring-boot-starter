@@ -101,7 +101,7 @@ class ExceptionReporterTest {
                      .run(context -> {
                          ApiErrorResponse response = context.getBean(ErrorHandlingFacade.class).handle(contextOf(new RuntimeException("Original error")));
 
-                         assertThat(response.getMessage()).isEqualTo("Original error");
+                         assertThat(response.getMessage()).isEqualTo("Internal Server Error");
                          assertThat(reports).containsExactly("GET /test: 500 Original error");
                          assertThat(output).contains("Original error", "Error in reporter", "com/example/ErrorTracker");
                      });

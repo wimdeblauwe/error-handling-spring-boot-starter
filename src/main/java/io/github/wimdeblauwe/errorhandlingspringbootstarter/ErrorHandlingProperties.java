@@ -315,6 +315,21 @@ public class ErrorHandlingProperties {
         PROBLEM_DETAIL
     }
 
+    public enum IncludeMessage {
+        /**
+         * Always use the message of the exception.
+         */
+        ALWAYS,
+        /**
+         * Use the message of the exception for all responses, except for those with a 5xx status.
+         */
+        CLIENT_ERRORS,
+        /**
+         * Never use the message of the exception.
+         */
+        NEVER
+    }
+
     public static class Response {
         /**
          * The format of the response.
@@ -325,6 +340,12 @@ public class ErrorHandlingProperties {
          * Whether the response contains the HTTP status. Problem Detail responses always do.
          */
         private boolean includeStatus = false;
+
+        /**
+         * When the response contains the message of the exception. Otherwise, it contains the standard text of the HTTP
+         * status, such as Internal Server Error. A configured message is always used.
+         */
+        private IncludeMessage includeMessage = IncludeMessage.CLIENT_ERRORS;
 
         /**
          * Whether field errors contain the path of the field.
@@ -355,6 +376,14 @@ public class ErrorHandlingProperties {
 
         public void setIncludeStatus(boolean includeStatus) {
             this.includeStatus = includeStatus;
+        }
+
+        public IncludeMessage getIncludeMessage() {
+            return includeMessage;
+        }
+
+        public void setIncludeMessage(IncludeMessage includeMessage) {
+            this.includeMessage = includeMessage;
         }
 
         public boolean isIncludePath() {

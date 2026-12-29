@@ -7,6 +7,7 @@ import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.ErrorCodeMapp
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.ErrorMessageMapper;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.HttpStatusMapper;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 
 /**
@@ -31,8 +32,9 @@ public class HttpMessageNotReadableApiExceptionHandler extends AbstractApiExcept
     @Override
     public ApiErrorResponse handle(ErrorContext context) {
         Throwable exception = context.exception();
-        return ApiErrorResponse.builder(getHttpStatus(exception, HttpStatus.BAD_REQUEST), getErrorCode(exception))
-                               .message(getErrorMessage(exception))
+        HttpStatusCode httpStatus = getHttpStatus(exception, HttpStatus.BAD_REQUEST);
+        return ApiErrorResponse.builder(httpStatus, getErrorCode(exception))
+                               .message(getErrorMessage(exception, httpStatus))
                                .build();
     }
 

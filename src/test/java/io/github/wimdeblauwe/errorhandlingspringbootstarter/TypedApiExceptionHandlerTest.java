@@ -50,7 +50,7 @@ class TypedApiExceptionHandlerTest {
     private static void assertPaymentFailedResponse(ApiErrorResponse response) {
         assertThat(response.getHttpStatus()).isEqualTo(HttpStatus.BAD_GATEWAY);
         assertThat(response.getCode()).isEqualTo("PAYMENT_FAILED");
-        assertThat(response.getMessage()).isEqualTo("Payment failed");
+        assertThat(response.getMessage()).isEqualTo("Bad Gateway");
         assertThat(response.getProperties()).containsExactly(entry("paymentId", 42), entry("provider", "Bank"));
     }
 
@@ -118,7 +118,7 @@ class TypedApiExceptionHandlerTest {
                      .run(context -> {
                          ApiErrorResponse response = handle(context, new PaymentFailedException());
 
-                         assertStatusCodeAndMessage(response, HttpStatus.INTERNAL_SERVER_ERROR, "PAYMENT_FAILED", "Payment failed");
+                         assertStatusCodeAndMessage(response, HttpStatus.INTERNAL_SERVER_ERROR, "PAYMENT_FAILED", "Internal Server Error");
                          assertThat(response.getProperties()).containsExactly(entry("paymentId", 42));
                          assertThat(output).contains("Error in handler", "Payment failed");
                      });

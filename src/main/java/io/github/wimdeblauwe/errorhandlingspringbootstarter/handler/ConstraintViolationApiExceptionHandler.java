@@ -12,6 +12,7 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -46,8 +47,9 @@ public class ConstraintViolationApiExceptionHandler extends AbstractApiException
     public ApiErrorResponse handle(ErrorContext context) {
         Throwable exception = context.exception();
         ConstraintViolationException ex = (ConstraintViolationException) exception;
-        ApiErrorResponse.Builder response = ApiErrorResponse.builder(getHttpStatus(exception, HttpStatus.BAD_REQUEST), getErrorCode(exception))
-                                                            .message(getMessage(ex));
+        HttpStatusCode httpStatus = getHttpStatus(exception, HttpStatus.BAD_REQUEST);
+        ApiErrorResponse.Builder response = ApiErrorResponse.builder(httpStatus, getErrorCode(exception))
+                                                            .message(getMessage(ex, httpStatus));
         Set<ConstraintViolation<?>> violations = ex.getConstraintViolations();
         violations.stream()
                   // sort violations to ensure deterministic order
@@ -169,8 +171,9 @@ public class ConstraintViolationApiExceptionHandler extends AbstractApiException
         return result.toString();
     }
 
-    private String getMessage(ConstraintViolationException exception) {
-        return errorMessageMapper.getErrorMessageIfConfiguredInProperties(exception)
-                                 .orElseGet(() -> "Validation failed. Error count: " + exception.getConstraintViolations().size());
+    @Nullable
+    private String getMessage(ConstraintViolationException exception, HttpStatusCode httpStatus) {
+        return errorMessageMapper.getErrorMessage(exception, httpStatus,
+                                                  "Validation failed. Error count: " + exception.getConstraintViolations().size());
     }
 }

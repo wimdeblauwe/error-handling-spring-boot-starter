@@ -82,7 +82,7 @@ class ServerErrorExceptionHandlerTest {
 
             bodyJson.extractingPath("title").isEqualTo("Internal Server Error");
             bodyJson.extractingPath("type").isEqualTo("server-error");
-            bodyJson.extractingPath("detail").isEqualTo("500 INTERNAL_SERVER_ERROR \"id\"");
+            bodyJson.extractingPath("detail").isEqualTo("Internal Server Error");
             bodyJson.extractingPath("parameterName").isEqualTo("id");
             bodyJson.extractingPath("parameterType").isEqualTo("String");
             bodyJson.extractingPath("methodName").isEqualTo("pathVariable");
@@ -105,7 +105,7 @@ class ServerErrorExceptionHandlerTest {
 
             bodyJson.extractingPath("title").isEqualTo("Internal Server Error");
             bodyJson.extractingPath("type").isEqualTo("SERVER_ERROR");
-            bodyJson.extractingPath("detail").isEqualTo("500 INTERNAL_SERVER_ERROR \"id\"");
+            bodyJson.extractingPath("detail").isEqualTo("Internal Server Error");
             bodyJson.extractingPath("parameterName").isEqualTo("id");
             bodyJson.extractingPath("parameterType").isEqualTo("String");
             bodyJson.extractingPath("methodName").isEqualTo("pathVariable");

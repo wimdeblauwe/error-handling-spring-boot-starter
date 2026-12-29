@@ -5,13 +5,17 @@ description: Override the message in the response, for exceptions and for valida
 
 ## Default behaviour
 
-The library will output the `message` property of the Exception into the `message` JSON field by default.
+The library will output the `message` property of the Exception into the `message` JSON field by default, unless the HTTP status is in the 5xx range.
 
 For example:
 
 ```java
 package com.company.application.user;
 
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.ResponseStatus;
+
+@ResponseStatus(HttpStatus.NOT_FOUND)
 public class UserNotFoundException extends RuntimeException {
     public UserNotFoundException(UserId userId) {
         super("Could not find user with id " + userId);
@@ -29,6 +33,41 @@ The response JSON has the `message` of the Exception:
 ```
 
 If the exception has no message, the `message` field is left out.
+
+## Hide or show the message of the exception
+
+A response with a 5xx status contains the standard text of the status:
+
+```json {3}
+{
+  "code": "NULL_POINTER",
+  "message": "Internal Server Error"
+}
+```
+
+The message of an unexpected exception can contain SQL, class names or host names.
+You can still find it in the [logging](../logging/).
+
+Use the `error.handling.response.include-message` property to change this:
+
+| Value | When the response contains the message of the exception |
+|---|---|
+| `always` | For every status |
+| `client-errors` | For every status, except 5xx. This is the default |
+| `never` | Never. The response always contains the standard text of the status |
+
+During development, it can be useful to see all messages.
+You can turn that on in a local profile, for example in `application-local.properties`:
+
+```properties
+error.handling.response.include-message=always
+```
+
+These messages are always in the response, because someone chose them:
+
+- A message from the [properties](#general-override).
+- A message that a [custom handler](../../exception-handling/custom-handlers/) or a [customizer](../extra-properties/#customize-every-response) sets.
+- The messages of validation errors in `fieldErrors`, `globalErrors` and `parameterErrors`.
 
 ## General override
 

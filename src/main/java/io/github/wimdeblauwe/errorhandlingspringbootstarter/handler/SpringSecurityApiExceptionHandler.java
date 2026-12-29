@@ -8,6 +8,7 @@ import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.ErrorCodeMapp
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.ErrorMessageMapper;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.HttpStatusMapper;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.AuthenticationServiceException;
 import org.springframework.security.core.AuthenticationException;
@@ -34,8 +35,9 @@ public class SpringSecurityApiExceptionHandler extends AbstractApiExceptionHandl
     @Override
     public ApiErrorResponse handle(ErrorContext context) {
         Throwable exception = context.exception();
-        return ApiErrorResponse.builder(getHttpStatus(exception, getDefaultHttpStatus(exception)), getErrorCode(exception))
-                               .message(getErrorMessage(exception))
+        HttpStatusCode httpStatus = getHttpStatus(exception, getDefaultHttpStatus(exception));
+        return ApiErrorResponse.builder(httpStatus, getErrorCode(exception))
+                               .message(getErrorMessage(exception, httpStatus))
                                .properties(ResponseErrorProperties.of(exception))
                                .build();
     }

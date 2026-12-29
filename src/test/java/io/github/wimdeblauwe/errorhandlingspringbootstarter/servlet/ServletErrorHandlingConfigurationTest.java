@@ -410,7 +410,7 @@ class ServletErrorHandlingConfigurationTest {
                      .run(context -> {
                          ApiErrorResponse response = context.getBean(ErrorHandlingFacade.class).handle(contextOf(new RuntimeException("Original error")));
 
-                         assertThat(response.getMessage()).isEqualTo("Original error");
+                         assertThat(response.getMessage()).isEqualTo("Internal Server Error");
                          assertThat(response.getProperties()).containsExactly(entry("extra", "value"));
                          assertThat(output).contains("Error in customizer", "Original error");
                      });
@@ -439,7 +439,7 @@ class ServletErrorHandlingConfigurationTest {
                      .run(context -> {
                          ApiErrorResponse response = context.getBean(ErrorHandlingFacade.class).handle(contextOf(new RuntimeException("Original error")));
 
-                         assertThat(response.getMessage()).isEqualTo("Original error");
+                         assertThat(response.getMessage()).isEqualTo("Internal Server Error");
                          assertThat(output).contains("Error in filter", "Original error");
                      });
     }
@@ -450,7 +450,7 @@ class ServletErrorHandlingConfigurationTest {
                      .run(context -> {
                          ApiErrorResponse response = context.getBean(ErrorHandlingFacade.class).handle(contextOf(new RuntimeException("Original error")));
 
-                         assertThat(response.getMessage()).isEqualTo("Original error");
+                         assertThat(response.getMessage()).isEqualTo("Internal Server Error");
                          assertThat(output).contains("Error in customizer", "Original error");
                      });
     }
@@ -467,7 +467,7 @@ class ServletErrorHandlingConfigurationTest {
     void customizersRunInOrder() {
         contextRunner.withUserConfiguration(OrderedCustomizers.class)
                      .run(context -> assertThat(context.getBean(ErrorHandlingFacade.class).handle(contextOf(new RuntimeException("Error"))).getMessage())
-                             .isEqualTo("Error, first, second"));
+                             .isEqualTo("Internal Server Error, first, second"));
     }
 
     @Configuration
@@ -518,7 +518,7 @@ class ServletErrorHandlingConfigurationTest {
 
                          assertThat(response.getHttpStatus()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
                          assertThat(response.getCode()).isEqualTo("RUNTIME");
-                         assertThat(response.getMessage()).isEqualTo("Original error");
+                         assertThat(response.getMessage()).isEqualTo("Internal Server Error");
                          assertThat(output).contains("Error in handler", "Original error");
                          assertThat(reports).containsExactly(exception);
                      });

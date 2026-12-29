@@ -3,6 +3,7 @@ package io.github.wimdeblauwe.errorhandlingspringbootstarter;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.ErrorCodeMapper;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.ErrorMessageMapper;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.HttpStatusMapper;
+import org.springframework.http.HttpStatusCode;
 
 public class DefaultFallbackApiExceptionHandler implements FallbackApiExceptionHandler {
 
@@ -21,8 +22,9 @@ public class DefaultFallbackApiExceptionHandler implements FallbackApiExceptionH
     @Override
     public ApiErrorResponse handle(ErrorContext context) {
         Throwable exception = context.exception();
-        return ApiErrorResponse.builder(httpStatusMapper.getHttpStatus(exception), errorCodeMapper.getErrorCode(exception))
-                               .message(errorMessageMapper.getErrorMessage(exception))
+        HttpStatusCode httpStatus = httpStatusMapper.getHttpStatus(exception);
+        return ApiErrorResponse.builder(httpStatus, errorCodeMapper.getErrorCode(exception))
+                               .message(errorMessageMapper.getErrorMessage(exception, httpStatus))
                                .properties(ResponseErrorProperties.of(exception))
                                .build();
     }

@@ -10,6 +10,7 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.beans.ConversionNotSupportedException;
 import org.springframework.beans.TypeMismatchException;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 public class TypeMismatchApiExceptionHandler extends AbstractApiExceptionHandler {
@@ -32,8 +33,9 @@ public class TypeMismatchApiExceptionHandler extends AbstractApiExceptionHandler
     @Override
     public ApiErrorResponse handle(ErrorContext context) {
         Throwable exception = context.exception();
-        ApiErrorResponse.Builder response = ApiErrorResponse.builder(getHttpStatus(exception, getDefaultHttpStatus(exception)), getErrorCode(exception))
-                                                            .message(getErrorMessage(exception));
+        HttpStatusCode httpStatus = getHttpStatus(exception, getDefaultHttpStatus(exception));
+        ApiErrorResponse.Builder response = ApiErrorResponse.builder(httpStatus, getErrorCode(exception))
+                                                            .message(getErrorMessage(exception, httpStatus));
         TypeMismatchException ex = (TypeMismatchException) exception;
         ErrorHandlingProperties.FieldNames fieldNames = properties.getResponse().getFieldNames();
         response.property(fieldNames.getProperty(), getPropertyName(ex));

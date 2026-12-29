@@ -2,6 +2,8 @@ package io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper;
 
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.ErrorHandlingProperties;
 import org.jspecify.annotations.Nullable;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 
 import java.util.List;
 import java.util.Optional;
@@ -18,6 +20,42 @@ public class ErrorMessageMapper {
         this.properties = properties;
     }
 
+    /**
+     * Returns the message for a response with the given status. Depending on {@code error.handling.response.include-message},
+     * this is the message of the exception or the standard text of the status. A message from the properties is always used.
+     */
+    @Nullable
+    public String getErrorMessage(Throwable exception, HttpStatusCode httpStatus) {
+        return getErrorMessage(exception, httpStatus, getErrorMessage(exception));
+    }
+
+    /**
+     * The same as {@link #getErrorMessage(Throwable, HttpStatusCode)}, but with another message than the one of the exception.
+     */
+    @Nullable
+    public String getErrorMessage(Throwable exception, HttpStatusCode httpStatus, @Nullable String defaultMessage) {
+        return getErrorMessageIfConfiguredInProperties(exception)
+                .orElseGet(() -> isMessageIncluded(httpStatus) ? defaultMessage : getStandardText(httpStatus));
+    }
+
+    private boolean isMessageIncluded(HttpStatusCode httpStatus) {
+        return switch (properties.getResponse().getIncludeMessage()) {
+            case ALWAYS -> true;
+            case CLIENT_ERRORS -> !httpStatus.is5xxServerError();
+            case NEVER -> false;
+        };
+    }
+
+    @Nullable
+    private static String getStandardText(HttpStatusCode httpStatus) {
+        HttpStatus standardStatus = HttpStatus.resolve(httpStatus.value());
+        return standardStatus != null ? standardStatus.getReasonPhrase() : null;
+    }
+
+    /**
+     * Returns the message from the properties, or else the message of the exception. It can contain details that a client
+     * should not see. Use {@link #getErrorMessage(Throwable, HttpStatusCode)} for a response.
+     */
     @Nullable
     public String getErrorMessage(Throwable exception) {
         String message = findErrorMessage(exception.getClass(), true);

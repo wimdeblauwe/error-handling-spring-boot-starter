@@ -14,7 +14,7 @@ If you like to use the plain full qualified name style for the codes, then speci
 error.handling.default-code-strategy=FULLY_QUALIFIED_NAME
 ```
 
-For a class called `UserNotFoundException`, the default style (`ALL_CAPS`) will result in the following JSON:
+For a class called `UserNotFoundException` with `@ResponseStatus(HttpStatus.NOT_FOUND)`, the default style (`ALL_CAPS`) will result in the following JSON:
 
 ```json
 {
@@ -45,7 +45,7 @@ Result:
 ```json
 {
   "code": "ILLEGAL_ARGUMENT",
-  "message": "argument was not as expected"
+  "message": "Internal Server Error"
 }
 ```
 
@@ -62,7 +62,10 @@ Example:
 package com.company.application.user;
 
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.ResponseErrorCode;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.ResponseStatus;
 
+@ResponseStatus(HttpStatus.NOT_FOUND)
 @ResponseErrorCode("COULD_NOT_FIND_USER")
 public class UserNotFoundException extends RuntimeException {
     public UserNotFoundException(UserId userId) {
