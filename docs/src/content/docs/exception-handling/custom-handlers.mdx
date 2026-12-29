@@ -64,9 +64,12 @@ The test has to be in the same package as the handler, because `customize` is `p
 
 ## Order of handlers
 
-If several handlers can handle an exception, the first one is used.
-Set the order with `@Order`, on the class or on the `@Bean` method.
-Without it, your own handlers come before the ones of the library.
+The library uses the first handler that can handle the exception, and ignores the others.
+Your own handlers are tried before the ones of the library, so you can replace the response for any exception.
+Use `@Order`, on the class or on the `@Bean` method, to set the order between your own handlers.
+
+Be careful with a handler for a general type such as `Exception`: it also replaces the built-in handling of validation and security exceptions.
+Use an [`ApiErrorResponseCustomizer`](../../configuration/extra-properties/#customize-every-response) to change the response of all exceptions.
 
 ## Full control
 
