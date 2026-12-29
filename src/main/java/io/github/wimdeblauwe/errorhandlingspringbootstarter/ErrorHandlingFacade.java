@@ -1,8 +1,12 @@
 package io.github.wimdeblauwe.errorhandlingspringbootstarter;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.util.List;
 
 public class ErrorHandlingFacade {
+    private static final Logger LOGGER = LoggerFactory.getLogger(ErrorHandlingFacade.class);
 
     private final List<ApiExceptionHandler> handlers;
     private final FallbackApiExceptionHandler fallbackHandler;
@@ -31,7 +35,12 @@ public class ErrorHandlingFacade {
         }
 
         for (ApiErrorResponseCustomizer responseCustomizer : responseCustomizers) {
-            responseCustomizer.customize(errorResponse);
+            try {
+                responseCustomizer.customize(errorResponse);
+            } catch (RuntimeException e) {
+                // Continue, so the exception we are handling is still logged and the client still gets a response
+                LOGGER.error("Error response customizer {} failed", responseCustomizer.getClass().getName(), e);
+            }
         }
 
         loggingService.logException(errorResponse, exception);

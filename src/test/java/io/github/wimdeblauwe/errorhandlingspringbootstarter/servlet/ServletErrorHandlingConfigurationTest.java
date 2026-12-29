@@ -1,15 +1,19 @@
 package io.github.wimdeblauwe.errorhandlingspringbootstarter.servlet;
 
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.ApiErrorResponse;
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.ApiErrorResponseCustomizer;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.ErrorHandlingFacade;
 import jakarta.validation.ConstraintViolationException;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration;
 import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
 import org.springframework.core.MethodParameter;
 import org.springframework.http.HttpStatus;
@@ -30,6 +34,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Uses only the auto-configuration, like an application does. Tests that scan the package of the library also
  * find classes that the auto-configuration forgets to register.
  */
+@ExtendWith(OutputCaptureExtension.class)
 class ServletErrorHandlingConfigurationTest {
 
     private final WebApplicationContextRunner contextRunner = new WebApplicationContextRunner()
@@ -82,5 +87,20 @@ class ServletErrorHandlingConfigurationTest {
                 List.of(new DefaultMessageSourceResolvable(new String[]{"NotBlank"}, "must not be blank")),
                 null, null, null, (error, sourceType) -> new Object());
         return new HandlerMethodValidationException(MethodValidationResult.create("", method, List.of(result)));
+    }
+
+    @Test
+    void failingCustomizerDoesNotHideTheOriginalException(CapturedOutput output) {
+        contextRunner.withBean("failingCustomizer", ApiErrorResponseCustomizer.class, () -> response -> {
+                         throw new IllegalStateException("Error in customizer");
+                     })
+                     .withBean("workingCustomizer", ApiErrorResponseCustomizer.class, () -> response -> response.addErrorProperty("extra", "value"))
+                     .run(context -> {
+                         ApiErrorResponse response = context.getBean(ErrorHandlingFacade.class).handle(new RuntimeException("Original error"));
+
+                         assertThat(response.getMessage()).isEqualTo("Original error");
+                         assertThat(response.getProperties()).containsEntry("extra", "value");
+                         assertThat(output).contains("Error in customizer", "Original error");
+                     });
     }
 }
