@@ -35,19 +35,30 @@ public class ErrorMessageMapper {
                        .filter(message -> hasText(message));
     }
 
+    /**
+     * Returns the message for a validation annotation on a field.
+     *
+     * @param fieldSpecificCode the field and the name of the annotation, such as {@code password.Pattern}
+     * @param code              the name of the annotation
+     */
     @Nullable
     public String getErrorMessage(String fieldSpecificCode, String code, @Nullable String defaultMessage) {
-        if (properties.getMessages().containsKey(fieldSpecificCode)) {
-            return properties.getMessages().get(fieldSpecificCode);
+        if (properties.getValidation().getMessages().containsKey(fieldSpecificCode)) {
+            return properties.getValidation().getMessages().get(fieldSpecificCode);
         }
 
         return getErrorMessage(code, defaultMessage);
     }
 
+    /**
+     * Returns the message for a validation annotation.
+     *
+     * @param code the name of the annotation
+     */
     @Nullable
     public String getErrorMessage(String code, @Nullable String defaultMessage) {
-        if (properties.getMessages().containsKey(code)) {
-            return properties.getMessages().get(code);
+        if (properties.getValidation().getMessages().containsKey(code)) {
+            return properties.getValidation().getMessages().get(code);
         }
 
         return defaultMessage;

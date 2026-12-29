@@ -99,7 +99,7 @@ class BindApiExceptionHandlerWithMethodArgumentNotValidTest {
     @Test
     @WithMockUser
     void testFieldErrorCodeOverride(@Autowired ErrorHandlingProperties properties) throws Exception {
-        properties.getCodes().put("NotNull", "NOT_NULL");
+        properties.getValidation().getCodes().put("NotNull", "NOT_NULL");
         mockMvc.perform(post("/test/validation")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content("{\"value2\": \"\"}")
@@ -121,7 +121,7 @@ class BindApiExceptionHandlerWithMethodArgumentNotValidTest {
     @Test
     @WithMockUser
     void testFieldErrorCodeOverrideForSpecificField(@Autowired ErrorHandlingProperties properties) throws Exception {
-        properties.getCodes().put("value.NotNull", "VALUE_NOT_NULL");
+        properties.getValidation().getCodes().put("value.NotNull", "VALUE_NOT_NULL");
         mockMvc.perform(post("/test/validation")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content("{\"value2\": \"\"}")
@@ -143,7 +143,7 @@ class BindApiExceptionHandlerWithMethodArgumentNotValidTest {
     @Test
     @WithMockUser
     void testFieldErrorMessageOverride(@Autowired ErrorHandlingProperties properties) throws Exception {
-        properties.getMessages().put("NotNull", "required not to be null");
+        properties.getValidation().getMessages().put("NotNull", "required not to be null");
         mockMvc.perform(post("/test/validation")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content("{\"value2\": \"\"}")
@@ -165,7 +165,7 @@ class BindApiExceptionHandlerWithMethodArgumentNotValidTest {
     @Test
     @WithMockUser
     void testFieldErrorMessageOverrideForSpecificField(@Autowired ErrorHandlingProperties properties) throws Exception {
-        properties.getMessages().put("value.NotNull", "value is required not to be null");
+        properties.getValidation().getMessages().put("value.NotNull", "value is required not to be null");
         mockMvc.perform(post("/test/validation")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content("{\"value2\": \"\"}")
@@ -187,7 +187,7 @@ class BindApiExceptionHandlerWithMethodArgumentNotValidTest {
     @Test
     @WithMockUser
     void testGlobalErrorCodeOverride(@Autowired ErrorHandlingProperties properties) throws Exception {
-        properties.getCodes().put("ValuesEqual", "VALUES_EQUAL");
+        properties.getValidation().getCodes().put("ValuesEqual", "VALUES_EQUAL");
         mockMvc.perform(post("/test/validation")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content("{\"value2\": \"\"}")
@@ -209,7 +209,7 @@ class BindApiExceptionHandlerWithMethodArgumentNotValidTest {
     @Test
     @WithMockUser
     void testGlobalErrorMessageOverride(@Autowired ErrorHandlingProperties properties) throws Exception {
-        properties.getMessages().put("ValuesEqual", "The values are unfortunately not equal.");
+        properties.getValidation().getMessages().put("ValuesEqual", "The values are unfortunately not equal.");
         mockMvc.perform(post("/test/validation")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content("{\"value2\": \"\"}")

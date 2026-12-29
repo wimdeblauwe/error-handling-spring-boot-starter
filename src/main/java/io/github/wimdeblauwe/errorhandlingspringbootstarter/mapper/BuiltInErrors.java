@@ -3,12 +3,14 @@ package io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper;
 import java.util.Map;
 
 /**
- * The codes and messages that the library uses when the application does not configure them. The keys are names of
- * exception classes and of validation annotations. The classes are not referenced, because they might not be on the
- * classpath.
+ * The codes and messages that the library uses when the application does not configure them. The classes are not
+ * referenced, because they might not be on the classpath.
  */
 final class BuiltInErrors {
 
+    /**
+     * Codes by the name of an exception class.
+     */
     static final Map<String, String> CODES = Map.ofEntries(
             Map.entry("org.springframework.web.bind.MethodArgumentNotValidException", "VALIDATION_FAILED"),
             Map.entry("org.springframework.web.method.annotation.HandlerMethodValidationException", "VALIDATION_FAILED"),
@@ -33,7 +35,12 @@ final class BuiltInErrors {
             Map.entry("org.springframework.web.bind.MissingRequestHeaderException", "VALIDATION_FAILED"),
             Map.entry("org.springframework.orm.ObjectOptimisticLockingFailureException", "OPTIMISTIC_LOCKING_ERROR"),
             Map.entry("org.springframework.web.server.ServerWebInputException", "VALIDATION_FAILED"),
-            Map.entry("org.springframework.web.server.MissingRequestValueException", "VALIDATION_FAILED"),
+            Map.entry("org.springframework.web.server.MissingRequestValueException", "VALIDATION_FAILED"));
+
+    /**
+     * Codes by the name of a validation annotation.
+     */
+    static final Map<String, String> VALIDATION_CODES = Map.ofEntries(
             Map.entry("AssertFalse", "REQUIRED_FALSE"),
             Map.entry("AssertTrue", "REQUIRED_TRUE"),
             Map.entry("DecimalMax", "DECIMAL_VALUE_GREATER_THAN_MAX"),
@@ -57,6 +64,9 @@ final class BuiltInErrors {
             Map.entry("PositiveOrZero", "VALUE_SHOULD_BE_POSITIVE_OR_ZERO"),
             Map.entry("Size", "INVALID_SIZE"));
 
+    /**
+     * Messages by the name of an exception class.
+     */
     static final Map<String, String> MESSAGES = Map.ofEntries(
             Map.entry("org.springframework.web.method.annotation.HandlerMethodValidationException", "There was a validation failure."));
 

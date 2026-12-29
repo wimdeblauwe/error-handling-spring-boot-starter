@@ -84,7 +84,24 @@ record RemovedProperty(ConfigurationPropertyName name, ConfigurationPropertyName
                          .map(element -> replacement + conversion.apply(element.trim()))
                          .collect(Collectors.joining(" and ", "Use ", ""));
         }
-        return isOnlyRenamed(value) ? "Use %s=%s".formatted(newName(match), value) : fullyQualifiedNameAdvice();
+        return isOnlyRenamed(value) ? "Use %s=%s".formatted(format(newName(match)), value) : fullyQualifiedNameAdvice();
+    }
+
+    /**
+     * Formats the name as it is in the configuration. The {@code toString()} method changes the keys of maps to
+     * lowercase.
+     */
+    static String format(ConfigurationPropertyName name) {
+        StringBuilder result = new StringBuilder();
+        for (int index = 0; index < name.getNumberOfElements(); index++) {
+            String element = name.getElement(index, ConfigurationPropertyName.Form.ORIGINAL);
+            if (name.chop(index + 1).isLastElementIndexed()) {
+                result.append('[').append(element).append(']');
+            } else {
+                result.append(index > 0 ? "." : "").append(element);
+            }
+        }
+        return result.toString();
     }
 
     static String fullyQualifiedNameAdvice() {

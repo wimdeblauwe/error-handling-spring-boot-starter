@@ -55,7 +55,7 @@ class BindApiExceptionHandlerTest {
     @Test
     @WithMockUser
     void testFieldValidationWithCodeOverride(@Autowired ErrorHandlingProperties properties) throws Exception {
-        properties.getCodes().put("NotNull", "SHOULD_NOT_BE_NULL");
+        properties.getValidation().getCodes().put("NotNull", "SHOULD_NOT_BE_NULL");
         mockMvc.perform(MockMvcRequestBuilders.get("/test/field-validation")
                                               .queryParam("param1", "foo"))
                .andExpect(status().isBadRequest())
@@ -72,8 +72,8 @@ class BindApiExceptionHandlerTest {
     @Test
     @WithMockUser
     void testFieldValidationWithCodeOverrideOnFieldLevel(@Autowired ErrorHandlingProperties properties) throws Exception {
-        properties.getCodes().put("param1.NotNull", "PARAM_1_SHOULD_NOT_BE_NULL");
-        properties.getCodes().put("param2.NotNull", "PARAM_2_SHOULD_NOT_BE_NULL");
+        properties.getValidation().getCodes().put("param1.NotNull", "PARAM_1_SHOULD_NOT_BE_NULL");
+        properties.getValidation().getCodes().put("param2.NotNull", "PARAM_2_SHOULD_NOT_BE_NULL");
         mockMvc.perform(MockMvcRequestBuilders.get("/test/field-validation"))
                .andExpect(status().isBadRequest())
                .andExpect(jsonPath("code").value("VALIDATION_FAILED"))
@@ -98,7 +98,7 @@ class BindApiExceptionHandlerTest {
     @Test
     @WithMockUser
     void testObjectValidationWithCodeOverride(@Autowired ErrorHandlingProperties properties) throws Exception {
-        properties.getCodes().put("ValidRequest", "PARAMS_CANNOT_BE_COMBINED");
+        properties.getValidation().getCodes().put("ValidRequest", "PARAMS_CANNOT_BE_COMBINED");
         mockMvc.perform(MockMvcRequestBuilders.get("/test/object-validation")
                                               .queryParam("param1", "foo")
                                               .queryParam("param2", "bar"))
@@ -112,7 +112,7 @@ class BindApiExceptionHandlerTest {
     @Test
     @WithMockUser
     void testObjectValidationWithMessageOverride(@Autowired ErrorHandlingProperties properties) throws Exception {
-        properties.getMessages().put("ValidRequest", "Param1 and Param2 cannot be used together");
+        properties.getValidation().getMessages().put("ValidRequest", "Param1 and Param2 cannot be used together");
         mockMvc.perform(MockMvcRequestBuilders.get("/test/object-validation")
                                               .queryParam("param1", "foo")
                                               .queryParam("param2", "bar"))

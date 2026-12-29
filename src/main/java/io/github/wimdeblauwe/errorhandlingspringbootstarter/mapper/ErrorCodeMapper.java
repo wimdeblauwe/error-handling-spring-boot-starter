@@ -38,20 +38,31 @@ public class ErrorCodeMapper {
         return Optional.ofNullable(findErrorCode(exception.getClass(), false));
     }
 
+    /**
+     * Returns the code for a validation annotation on a field.
+     *
+     * @param fieldSpecificErrorCode the field and the name of the annotation, such as {@code password.Pattern}
+     * @param errorCode              the name of the annotation
+     */
     public String getErrorCode(String fieldSpecificErrorCode, String errorCode) {
-        if (properties.getCodes().containsKey(fieldSpecificErrorCode)) {
-            return properties.getCodes().get(fieldSpecificErrorCode);
+        if (properties.getValidation().getCodes().containsKey(fieldSpecificErrorCode)) {
+            return properties.getValidation().getCodes().get(fieldSpecificErrorCode);
         }
 
         return getErrorCode(errorCode);
     }
 
+    /**
+     * Returns the code for a validation annotation.
+     *
+     * @param errorCode the name of the annotation
+     */
     public String getErrorCode(String errorCode) {
-        if (properties.getCodes().containsKey(errorCode)) {
-            return properties.getCodes().get(errorCode);
+        if (properties.getValidation().getCodes().containsKey(errorCode)) {
+            return properties.getValidation().getCodes().get(errorCode);
         }
 
-        return BuiltInErrors.CODES.getOrDefault(errorCode, errorCode);
+        return BuiltInErrors.VALIDATION_CODES.getOrDefault(errorCode, errorCode);
     }
 
     private String convertToAllCaps(String exceptionClassName) {

@@ -29,14 +29,12 @@ public class ErrorHandlingProperties {
     private Map<String, HttpStatus> httpStatuses = new HashMap<>();
 
     /**
-     * Code by exception class. The key is the fully qualified name of the class, or the name of a validation
-     * annotation.
+     * Code by exception class. The key is the fully qualified name of the class.
      */
     private Map<String, String> codes = new HashMap<>();
 
     /**
-     * Message by exception class. The key is the fully qualified name of the class, or the name of a validation
-     * annotation.
+     * Message by exception class. The key is the fully qualified name of the class.
      */
     private Map<String, String> messages = new HashMap<>();
 
@@ -44,6 +42,8 @@ public class ErrorHandlingProperties {
      * Whether the settings for an exception class also apply to its subclasses. The most specific class wins.
      */
     private boolean matchSuperclasses = false;
+
+    private Validation validation = new Validation();
 
     private Logging logging = new Logging();
 
@@ -99,6 +99,14 @@ public class ErrorHandlingProperties {
         this.matchSuperclasses = matchSuperclasses;
     }
 
+    public Validation getValidation() {
+        return validation;
+    }
+
+    public void setValidation(Validation validation) {
+        this.validation = validation;
+    }
+
     public Logging getLogging() {
         return logging;
     }
@@ -132,6 +140,36 @@ public class ErrorHandlingProperties {
          * The name of the class in capitals without the Exception suffix, such as USER_NOT_FOUND.
          */
         ALL_CAPS
+    }
+
+    public static class Validation {
+        /**
+         * Code by validation annotation. The key is the name of the annotation such as NotBlank, or a field and an
+         * annotation such as password.Pattern.
+         */
+        private Map<String, String> codes = new HashMap<>();
+
+        /**
+         * Message by validation annotation. The key is the name of the annotation such as NotBlank, or a field and an
+         * annotation such as password.Pattern.
+         */
+        private Map<String, String> messages = new HashMap<>();
+
+        public Map<String, String> getCodes() {
+            return codes;
+        }
+
+        public void setCodes(Map<String, String> codes) {
+            this.codes = codes;
+        }
+
+        public Map<String, String> getMessages() {
+            return messages;
+        }
+
+        public void setMessages(Map<String, String> messages) {
+            this.messages = messages;
+        }
     }
 
     public enum LogDetail {

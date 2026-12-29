@@ -67,12 +67,33 @@ class ConfigurationCheckTest {
             use-problem-detail-format=false        | response.format=standard
             problem-detail-type-prefix=x           | response.problem-detail.type-prefix=x
             problem-detail-convert-to-kebab-case=x | response.problem-detail.kebab-case-type=x
+            codes.NotNull=X                        | validation.codes.NotNull=X
+            codes[NotNull]=X                       | validation.codes[NotNull]=X
+            codes.password.Pattern=X               | validation.codes.password.Pattern=X
+            codes[kids[0].name.Size]=X             | validation.codes[kids[0].name.Size]=X
+            messages.ValidCustomer=Not valid       | validation.messages.ValidCustomer=Not valid
+            messages.save.customer.name.Size=X     | validation.messages.save.customer.name.Size=X
             """)
     void stopsOnRemovedProperty(String removed, String replacement) {
         contextRunner.withPropertyValues("error.handling." + removed)
                      .run(context -> assertThat(context).getFailure()
                                                         .isInstanceOf(RemovedPropertiesException.class)
                                                         .hasMessageContaining("Use error.handling." + replacement));
+    }
+
+    @Test
+    void showsTheRemovedPropertyAsItIsConfigured() {
+        contextRunner.withPropertyValues("error.handling.codes.password.NotNull=X")
+                     .run(context -> assertThat(context).getFailure().hasMessageContaining("    error.handling.codes.password.NotNull=X"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"java.lang.IllegalStateException", "[java.lang.IllegalStateException]", "java.lang.Throwable",
+            "com.example.MissingException", "com.example.MissingError", "jakarta.validation.constraints.NotNull"})
+    void acceptsClassNamesInCodesAndMessages(String name) {
+        String separator = name.startsWith("[") ? "" : ".";
+        contextRunner.withPropertyValues("error.handling.codes" + separator + name + "=X", "error.handling.messages" + separator + name + "=X")
+                     .run(context -> assertThat(context).hasNotFailed());
     }
 
     @Test

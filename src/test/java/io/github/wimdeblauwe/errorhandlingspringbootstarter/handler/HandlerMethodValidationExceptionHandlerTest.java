@@ -69,8 +69,8 @@ class HandlerMethodValidationExceptionHandlerTest {
     @Test
     @WithMockUser
     void testHandlerMethodViolationException_customValidationAnnotationOverride(@Autowired ErrorHandlingProperties properties) throws Exception {
-        properties.getCodes().put("ValidFileType", "INVALID_FILE_TYPE");
-        properties.getMessages().put("ValidFileType", "The file type is invalid. Only text/plain and application/pdf allowed.");
+        properties.getValidation().getCodes().put("ValidFileType", "INVALID_FILE_TYPE");
+        properties.getValidation().getMessages().put("ValidFileType", "The file type is invalid. Only text/plain and application/pdf allowed.");
         mockMvc.perform(multipart("/test/update-event")
                                 .part(new MockPart("eventRequest", null, "{}".getBytes(StandardCharsets.UTF_8), MediaType.APPLICATION_JSON))
                                 .part(new MockPart("file", "file.jpg", new byte[0], MediaType.IMAGE_JPEG))

@@ -53,6 +53,8 @@ class ErrorHandlingPropertiesTest {
         assertThat(properties.getMessages())
                 .hasSize(1)
                 .hasEntrySatisfying("java.lang.NullPointerException", message -> assertThat(message).isEqualTo("A null pointer was thrown!"));
+        assertThat(properties.getValidation().getCodes()).containsOnly(entry("NotBlank", "BLANK"), entry("password.Pattern", "WEAK_PASSWORD"));
+        assertThat(properties.getValidation().getMessages()).containsOnly(entry("NotBlank", "Required"));
     }
 
 }

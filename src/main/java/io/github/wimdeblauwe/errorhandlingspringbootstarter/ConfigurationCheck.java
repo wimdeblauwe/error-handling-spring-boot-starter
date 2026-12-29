@@ -1,15 +1,16 @@
 package io.github.wimdeblauwe.errorhandlingspringbootstarter;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.config.BeanFactoryPostProcessor;
 import org.springframework.beans.factory.config.ConfigurableListableBeanFactory;
 import org.springframework.boot.context.properties.source.*;
 import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.env.PropertySource;
+import org.springframework.util.ClassUtils;
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 /**
  * Stops the application when it still uses properties of version 5, because Spring Boot ignores unknown properties.
@@ -24,6 +25,8 @@ class ConfigurationCheck implements BeanFactoryPostProcessor {
      */
     private static final String MIGRATOR_PREFIX = "migrate-";
 
+    private static final ConfigurationPropertyName ROOT = ConfigurationPropertyName.of("error.handling");
+
     private final ConfigurableEnvironment environment;
 
     ConfigurationCheck(ConfigurableEnvironment environment) {
@@ -37,6 +40,8 @@ class ConfigurationCheck implements BeanFactoryPostProcessor {
             if (!getName(source).startsWith(MIGRATOR_PREFIX)) {
                 RemovedProperty.ALL.forEach(removedProperty -> checkRemovedProperty(removedProperty, source, problems));
                 checkDefaultCodeStrategy(source, problems);
+                checkValidationKeys("codes", source, beanFactory.getBeanClassLoader(), problems);
+                checkValidationKeys("messages", source, beanFactory.getBeanClassLoader(), problems);
             }
         }
         if (!problems.isEmpty()) {
@@ -62,6 +67,54 @@ class ConfigurationCheck implements BeanFactoryPostProcessor {
         if (property != null && RemovedProperty.isFullQualifiedName(property.getValue())) {
             problems.add(new RemovedPropertiesException.Problem(property, RemovedProperty.fullyQualifiedNameAdvice()));
         }
+    }
+
+    /**
+     * Finds the validation annotations in the codes and messages of exceptions. They have their own properties since
+     * version 6.
+     */
+    private static void checkValidationKeys(String map, ConfigurationPropertySource source, @Nullable ClassLoader classLoader,
+                                            List<RemovedPropertiesException.Problem> problems) {
+        ConfigurationPropertyName oldName = ROOT.append(map);
+        RemovedProperty validationKeys = new RemovedProperty(oldName, ROOT.append("validation").append(map), null);
+        if (source instanceof IterableConfigurationPropertySource iterableSource) {
+            iterableSource.stream()
+                          .filter(oldName::isAncestorOf)
+                          .filter(name -> isValidationKey(getMapKey(oldName, name), classLoader))
+                          .forEach(name -> {
+                              ConfigurationProperty property = source.getConfigurationProperty(name);
+                              if (property != null) {
+                                  problems.add(new RemovedPropertiesException.Problem(property, validationKeys.advice(name, property.getValue())));
+                              }
+                          });
+        }
+    }
+
+    /**
+     * Whether the key can only be the name of a validation annotation, with or without a field. The name of an exception
+     * class that does not exist is not a reason to stop, because the class can be in an optional dependency.
+     */
+    private static boolean isValidationKey(String key, @Nullable ClassLoader classLoader) {
+        String lowerCaseKey = key.toLowerCase(Locale.ROOT);
+        return !lowerCaseKey.endsWith("exception") && !lowerCaseKey.endsWith("error") && findClass(key, classLoader) == null;
+    }
+
+    @Nullable
+    private static Class<?> findClass(String name, @Nullable ClassLoader classLoader) {
+        try {
+            return ClassUtils.forName(name, classLoader);
+        } catch (ClassNotFoundException | LinkageError e) {
+            return null;
+        }
+    }
+
+    /**
+     * Returns the key in the same way as Spring Boot does when it binds a map.
+     */
+    private static String getMapKey(ConfigurationPropertyName map, ConfigurationPropertyName name) {
+        return IntStream.range(map.getNumberOfElements(), name.getNumberOfElements())
+                        .mapToObj(index -> name.getElement(index, ConfigurationPropertyName.Form.ORIGINAL))
+                        .collect(Collectors.joining("."));
     }
 
     private static Map<ConfigurationPropertyName, ConfigurationProperty> find(RemovedProperty removedProperty, ConfigurationPropertySource source) {

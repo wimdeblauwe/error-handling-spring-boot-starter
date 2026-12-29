@@ -87,7 +87,7 @@ It is possible to override those via the `application.properties`.
 The default `code` for `@Size` is `INVALID_SIZE`, but if you want to change this to `SIZE_REQUIREMENT_NOT_MET`, then define the following property:
 
 ```properties
-error.handling.codes.Size=SIZE_REQUIREMENT_NOT_MET
+error.handling.validation.codes.Size=SIZE_REQUIREMENT_NOT_MET
 ```
 
 If there is now a validation error for `@Size`, then the response body will have the custom code for the field error:
@@ -141,11 +141,11 @@ By default, this error is in the response:
 }
 ```
 
-If we would use `error.handling.codes.Pattern` for the override, then all `@Pattern` annotations in the whole application would use a different code.
+If we would use `error.handling.validation.codes.Pattern` for the override, then all `@Pattern` annotations in the whole application would use a different code.
 If we want to only override this for fields that are named `password`, we can use:
 
 ```properties
-error.handling.codes.password.Pattern=PASSWORD_COMPLEXITY_REQUIREMENTS_NOT_MET
+error.handling.validation.codes.password.Pattern=PASSWORD_COMPLEXITY_REQUIREMENTS_NOT_MET
 ```
 
 This results in:

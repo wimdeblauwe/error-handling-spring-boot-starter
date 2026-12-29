@@ -23,7 +23,7 @@ class RemovedPropertiesException extends RuntimeException {
 
         private String describe() {
             String origin = property.getOrigin() != null ? " (" + property.getOrigin() + ")" : "";
-            return "    %s=%s%s%n        %s".formatted(property.getName(), property.getValue(), origin, advice);
+            return "    %s=%s%s%n        %s".formatted(RemovedProperty.format(property.getName()), property.getValue(), origin, advice);
         }
     }
 }

@@ -32,7 +32,7 @@ If the exception has no message, the `message` field is left out.
 
 ## General override
 
-By using the `error.handling.messages` property, it is possible to globally set an error message for a certain exception or a certain validation annotation.
+It is possible to globally set an error message for a certain exception with `error.handling.messages`, or for a certain validation annotation with `error.handling.validation.messages`.
 
 ### Exceptions
 
@@ -82,7 +82,7 @@ Will output the following JSON:
 Suppose you have this defined:
 
 ```properties
-error.handling.messages.NotBlank=The property should not be blank
+error.handling.validation.messages.NotBlank=The property should not be blank
 ```
 
 Then the custom message is used for the field error:
@@ -103,7 +103,7 @@ Then the custom message is used for the field error:
 }
 ```
 
-So you start with `error.handling.messages` and suffix with the name of the validation annotation used (`@NotBlank` in the above example).
+So you start with `error.handling.validation.messages` and suffix with the name of the validation annotation used (`@NotBlank` in the above example).
 
 ## Field specific override
 
@@ -138,11 +138,11 @@ By default, this error is in the response:
 }
 ```
 
-If we would use `error.handling.messages.Pattern` for the override, then all `@Pattern` annotations in the whole application would use a different message.
+If we would use `error.handling.validation.messages.Pattern` for the override, then all `@Pattern` annotations in the whole application would use a different message.
 If we want to only override this for fields that are named `password`, we can use:
 
 ```properties
-error.handling.messages.password.Pattern=The password complexity rules are not met. A password must be 8 characters minimum.
+error.handling.validation.messages.password.Pattern=The password complexity rules are not met. A password must be 8 characters minimum.
 ```
 
 This results in the custom error message in the response:
