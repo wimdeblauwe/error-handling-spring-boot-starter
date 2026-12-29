@@ -30,7 +30,7 @@ public class ApiErrorResponseSerializer extends ObjectValueSerializer<ApiErrorRe
         if (!extraPropertyNames.contains(fieldNames.getCode())) {
             jsonGenerator.writeStringProperty(fieldNames.getCode(), errorResponse.getCode());
         }
-        if (!extraPropertyNames.contains(fieldNames.getMessage())) {
+        if (errorResponse.getMessage() != null && !extraPropertyNames.contains(fieldNames.getMessage())) {
             jsonGenerator.writeStringProperty(fieldNames.getMessage(), errorResponse.getMessage());
         }
 

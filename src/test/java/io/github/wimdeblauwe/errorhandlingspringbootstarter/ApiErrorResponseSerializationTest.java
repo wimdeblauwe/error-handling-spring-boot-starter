@@ -84,6 +84,14 @@ class ApiErrorResponseSerializationTest {
     }
 
     @Test
+    void testSerializationLeavesOutMessageWhenThereIsNone() throws IOException {
+        ApiErrorResponse response = ApiErrorResponse.builder(HttpStatus.BAD_GATEWAY, "TEST_CODE").message("Test message")
+                                                    .message(null)
+                                                    .build();
+        assertThat(tester.write(response).getJson()).isEqualTo("{\"code\":\"TEST_CODE\"}");
+    }
+
+    @Test
     void testSerializationWithGlobalError() throws IOException {
         ApiErrorResponse response = ApiErrorResponse.builder(HttpStatus.BAD_GATEWAY, "TEST_CODE").message("Test message")
                                                     .globalError(new ApiGlobalError("GLOBAL_ERROR_CODE", "Test Global Message"))
