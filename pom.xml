@@ -181,6 +181,15 @@
                                 <changelog>
                                     <formatted>ALWAYS</formatted>
                                     <preset>conventional-commits</preset>
+                                    <!-- Links the migration guide. Remove the link in version 7 -->
+                                    <contentTemplate>src/jreleaser/templates/changelog.tpl</contentTemplate>
+                                    <!-- A commit can have several breaking changes. JReleaser only removes the first prefix -->
+                                    <replacers>
+                                        <replacer>
+                                            <search>\nBREAKING CHANGE: </search>
+                                            <replace> </replace>
+                                        </replacer>
+                                    </replacers>
                                     <skipMergeCommits>true</skipMergeCommits>
                                     <!-- The version commits of the release workflow -->
                                     <labelers>
