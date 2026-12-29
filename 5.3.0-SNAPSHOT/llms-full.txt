@@ -905,6 +905,7 @@ An example resulting response could look like this:
 ```
 
 You can declare multiple such beans in your application.
+If one of them throws an exception, that exception is logged and the response is returned without the changes of that bean.
 
 ---
 
@@ -961,6 +962,19 @@ Source: https://wimdeblauwe.github.io/error-handling-spring-boot-starter/5.3.0-S
 The library will log a single line to the configured logging output for each Exception that is handled.
 This behaviour can be changed to log either nothing at all (`NO_LOGGING`), or to log full stack traces (`WITH_STACKTRACE`) via the `error.handling.exception-logging` property.
 
+For validation errors on a request body or model attribute, the line shows which fields are invalid and why:
+
+```text
+Validation failed for object='createUserRequest'. Error count: 2 [name: size must be between 10 and 2147483647 (Size), email: must not be blank (NotBlank)]
+```
+
+The rejected values are left out, because they can contain passwords or personal data.
+
+> **Caution**
+>
+> A full stack trace starts with the original exception message, and that message does contain the rejected values.
+> Keep this in mind if you enable stack traces for validation exceptions.
+
 ### Stack traces for some exceptions
 
 If you want to keep logging minimal, but still have a full stacktrace for some exceptions, then you can use the `error.handling.full-stacktrace-classes` property like this:
@@ -990,8 +1004,8 @@ This configuration will print a full stack trace for all errors in the 5xx range
 
 > **Note**
 >
-> The logging that is done on the response codes is _additional_ to the logging done on the exception type.
-> You might want to only enable one of the two to avoid double stack traces.
+> You can combine this with `error.handling.full-stacktrace-classes`.
+> An exception that matches both is logged only once.
 
 ### Log levels
 
@@ -1711,7 +1725,7 @@ Result:
 
 ### Validation errors
 
-Validation errors include `fieldErrors` and `globalErrors` as additional properties in the Problem Detail response:
+Validation errors include `fieldErrors`, `globalErrors` and `parameterErrors` as additional properties in the Problem Detail response:
 
 ```json
 {

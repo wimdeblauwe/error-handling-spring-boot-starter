@@ -165,3 +165,4 @@ An example resulting response could look like this:
 ```
 
 You can declare multiple such beans in your application.
+If one of them throws an exception, that exception is logged and the response is returned without the changes of that bean.

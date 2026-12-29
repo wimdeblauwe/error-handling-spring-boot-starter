@@ -90,7 +90,7 @@ Result:
 
 ## Validation errors
 
-Validation errors include `fieldErrors` and `globalErrors` as additional properties in the Problem Detail response:
+Validation errors include `fieldErrors`, `globalErrors` and `parameterErrors` as additional properties in the Problem Detail response:
 
 ```json
 {
