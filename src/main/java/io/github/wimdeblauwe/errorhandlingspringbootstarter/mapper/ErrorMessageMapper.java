@@ -1,9 +1,12 @@
 package io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper;
 
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.ErrorHandlingProperties;
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.ErrorHandlingProperties.IncludeMessage;
 import org.jspecify.annotations.Nullable;
+import org.springframework.beans.TypeMismatchException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 
 import java.util.List;
 import java.util.Optional;
@@ -23,10 +26,28 @@ public class ErrorMessageMapper {
     /**
      * Returns the message for a response with the given status. Depending on {@code error.handling.response.include-message},
      * this is the message of the exception or the standard text of the status. A message from the properties is always used.
+     * <p>
+     * An unreadable request body and a value of the wrong type have a neutral message, unless the property is
+     * <code>always</code>.
      */
     @Nullable
     public String getErrorMessage(Throwable exception, HttpStatusCode httpStatus) {
-        return getErrorMessage(exception, httpStatus, getErrorMessage(exception));
+        String neutralMessage = properties.getResponse().getIncludeMessage() == IncludeMessage.ALWAYS ? null : getNeutralMessage(exception);
+        return getErrorMessage(exception, httpStatus, neutralMessage != null ? neutralMessage : getErrorMessage(exception));
+    }
+
+    /**
+     * The messages of these exceptions contain the text of the JSON parser, or the names of Java classes.
+     */
+    @Nullable
+    private static String getNeutralMessage(Throwable exception) {
+        if (exception instanceof HttpMessageNotReadableException) {
+            return "The request body could not be read";
+        }
+        if (exception instanceof TypeMismatchException) {
+            return "The value could not be converted to the required type";
+        }
+        return null;
     }
 
     /**

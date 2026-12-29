@@ -177,7 +177,7 @@ This also removes the `rejectedValue` of [type conversion exceptions](../built-i
 
 :::caution
 The `message` does not change, and it can contain the value too.
-This is the case for type conversion exceptions, and for validation messages that use `${validatedValue}`.
+This is the case for validation messages that use `${validatedValue}`, and for type conversion exceptions if `error.handling.response.include-message` is `always`.
 Set your own [message](../../configuration/error-messages/) for those.
 :::
 

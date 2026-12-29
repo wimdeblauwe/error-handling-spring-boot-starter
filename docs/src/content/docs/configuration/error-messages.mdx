@@ -56,6 +56,9 @@ Use the `error.handling.response.include-message` property to change this:
 | `client-errors` | For every status, except 5xx. This is the default |
 | `never` | Never. The response always contains the standard text of the status |
 
+An unreadable request body and a value of the wrong type have a [neutral message](../../exception-handling/built-in-handlers/), unless you use `always`.
+The original message contains the text of the JSON parser or the names of Java classes.
+
 During development, it can be useful to see all messages.
 You can turn that on in a local profile, for example in `application-local.properties`:
 

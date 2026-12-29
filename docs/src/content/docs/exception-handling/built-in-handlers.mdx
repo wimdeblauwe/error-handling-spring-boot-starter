@@ -11,9 +11,12 @@ When this happens, the library will return something like the following response
 ```json
 {
   "code": "MESSAGE_NOT_READABLE",
-  "message": "JSON parse error: Unexpected character ('i' (code 105)): was expecting double-quote to start field name; nested exception is com.fasterxml.jackson.core.JsonParseException: Unexpected character ('i' (code 105)): was expecting double-quote to start field name\n at [Source: (PushbackInputStream); line: 1, column: 3]"
+  "message": "The request body could not be read"
 }
 ```
+
+The text of the JSON parser is only in the logging.
+Set [`error.handling.response.include-message`](../../configuration/error-messages/#hide-or-show-the-message-of-the-exception) to `always` to return it.
 
 ## Type conversion exceptions
 
@@ -22,12 +25,15 @@ Type conversion exceptions like `MethodArgumentTypeMismatchException` and `TypeM
 ```json
 {
   "code": "ARGUMENT_TYPE_MISMATCH",
-  "message": "Failed to convert value of type 'java.lang.String' to required type 'com.example.user.UserId'; nested exception is org.springframework.core.convert.ConversionFailedException: Failed to convert from type [java.lang.String] to type [@org.springframework.web.bind.annotation.PathVariable com.example.user.UserId] for value 'fake_UUID'; nested exception is java.lang.IllegalArgumentException: Invalid UUID string: fake_UUID",
+  "message": "The value could not be converted to the required type",
   "expectedType": "com.example.user.UserId",
   "property": "userId",
   "rejectedValue": "fake_UUID"
 }
 ```
+
+The original message contains the names of Java classes.
+Set `error.handling.response.include-message` to `always` to return it.
 
 ## Optimistic locking exceptions
 

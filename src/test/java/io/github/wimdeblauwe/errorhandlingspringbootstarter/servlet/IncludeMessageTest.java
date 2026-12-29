@@ -2,16 +2,24 @@ package io.github.wimdeblauwe.errorhandlingspringbootstarter.servlet;
 
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.*;
 import jakarta.validation.ConstraintViolationException;
+import org.assertj.core.api.AbstractStringAssert;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.MutablePropertyValues;
+import org.springframework.beans.TypeMismatchException;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration;
 import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.mock.http.MockHttpInputMessage;
 import org.springframework.security.authentication.InternalAuthenticationServiceException;
+import org.springframework.validation.BindException;
+import org.springframework.validation.DataBinder;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 
@@ -57,6 +65,51 @@ class IncludeMessageTest {
         assertMessage(never, new ResponseStatusException(HttpStatus.CONFLICT, "Secret"), "Conflict");
         assertMessage(never, new ConstraintViolationException(Set.of()), "Bad Request");
         assertMessage(never.withPropertyValues(ILLEGAL_STATE_MESSAGE), new IllegalStateException("Secret"), "Configured");
+    }
+
+    @Test
+    void unreadableBodiesAndTypeMismatchesHaveANeutralMessage() {
+        Exception notReadable = new HttpMessageNotReadableException("JSON parse error: line 1", new MockHttpInputMessage(new byte[0]));
+        TypeMismatchException typeMismatch = new TypeMismatchException("abc", Integer.class);
+        assertMessage(contextRunner, notReadable, "The request body could not be read");
+        assertMessage(contextRunner, typeMismatch, "The value could not be converted to the required type");
+        assertMessage(contextRunner.withPropertyValues("error.handling.messages[org.springframework.beans.TypeMismatchException]=Configured"),
+                      typeMismatch, "Configured");
+        assertMessage(withHandler(response -> response.httpStatus(HttpStatus.BAD_REQUEST)), typeMismatch, "The value could not be converted to the required type");
+
+        WebApplicationContextRunner always = contextRunner.withPropertyValues("error.handling.response.include-message=always");
+        assertMessage(always, notReadable, "JSON parse error: line 1");
+        assertMessage(always, typeMismatch, typeMismatch.getMessage());
+
+        WebApplicationContextRunner never = contextRunner.withPropertyValues("error.handling.response.include-message=never");
+        assertMessage(never, notReadable, "Bad Request");
+    }
+
+    @Test
+    void fieldOfTheWrongTypeHasANeutralMessage() {
+        DataBinder binder = new DataBinder(new Filter(), "filter");
+        binder.initDirectFieldAccess();
+        binder.bind(new MutablePropertyValues(Map.of("size", "abc")));
+        BindException exception = new BindException(binder.getBindingResult());
+
+        assertFieldMessage(contextRunner, exception, message -> message.isEqualTo("could not be converted to the required type"));
+        assertFieldMessage(contextRunner.withPropertyValues("error.handling.validation.messages[size.typeMismatch]=must be a number"),
+                           exception, message -> message.isEqualTo("must be a number"));
+        assertFieldMessage(contextRunner.withPropertyValues("error.handling.response.include-message=always"),
+                           exception, message -> message.contains("java.lang.String"));
+    }
+
+    private static void assertFieldMessage(WebApplicationContextRunner contextRunner, Exception exception,
+                                           Consumer<AbstractStringAssert<?>> assertion) {
+        contextRunner.run(context -> {
+            ApiErrorResponse response = context.getBean(ErrorHandlingFacade.class).handle(contextOf(exception));
+            assertThat(response.getFieldErrors()).singleElement()
+                                                 .satisfies(error -> assertion.accept(assertThat(error.getMessage())));
+        });
+    }
+
+    static class Filter {
+        int size;
     }
 
     @Test

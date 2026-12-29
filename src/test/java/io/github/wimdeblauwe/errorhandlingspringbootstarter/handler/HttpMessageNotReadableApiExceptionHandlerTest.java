@@ -4,7 +4,6 @@ package io.github.wimdeblauwe.errorhandlingspringbootstarter.handler;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
-import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -39,7 +38,7 @@ class HttpMessageNotReadableApiExceptionHandlerTest {
                                 .with(csrf()))
                .andExpect(status().isBadRequest())
                .andExpect(jsonPath("code").value("MESSAGE_NOT_READABLE"))
-               .andExpect(jsonPath("message", Matchers.startsWith("JSON parse error: Unexpected character ('i' (code 105))")))
+               .andExpect(jsonPath("message").value("The request body could not be read"))
         ;
     }
 

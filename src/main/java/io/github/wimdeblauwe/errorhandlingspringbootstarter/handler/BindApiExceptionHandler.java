@@ -6,6 +6,7 @@ import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.ErrorMessageM
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.HttpStatusMapper;
 import org.hibernate.validator.internal.engine.ConstraintViolationImpl;
 import org.jspecify.annotations.Nullable;
+import org.springframework.beans.TypeMismatchException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.validation.BindException;
@@ -78,7 +79,17 @@ public class BindApiExceptionHandler extends AbstractApiExceptionHandler {
     private String getMessage(FieldError fieldError) {
         String code = fieldError.getCode();
         String fieldSpecificCode = fieldError.getField() + "." + code;
-        return errorMessageMapper.getErrorMessage(fieldSpecificCode, Objects.requireNonNull(code), fieldError.getDefaultMessage());
+        return errorMessageMapper.getErrorMessage(fieldSpecificCode, Objects.requireNonNull(code), getDefaultMessage(fieldError));
+    }
+
+    @Nullable
+    private String getDefaultMessage(FieldError fieldError) {
+        boolean isTypeMismatch = fieldError.isBindingFailure() && TypeMismatchException.ERROR_CODE.equals(fieldError.getCode());
+        if (isTypeMismatch && properties.getResponse().getIncludeMessage() != ErrorHandlingProperties.IncludeMessage.ALWAYS) {
+            // The original message contains the names of Java classes
+            return "could not be converted to the required type";
+        }
+        return fieldError.getDefaultMessage();
     }
 
     @Nullable
