@@ -33,7 +33,7 @@ public class HttpStatusMapper {
      */
     public HttpStatusCode getHttpStatus(Throwable exception, HttpStatus defaultHttpStatus) {
         return getOwnHttpStatus(exception)
-                .or(() -> getHttpStatusOfCause(exception))
+                .or(() -> findCauseWithHttpStatus(exception).flatMap(this::getOwnHttpStatus))
                 .orElse(defaultHttpStatus);
     }
 
@@ -61,19 +61,24 @@ public class HttpStatusMapper {
     }
 
     /**
+     * Returns the cause that decides the HTTP status. It is empty if the exception itself has a status.
+     */
+    public Optional<Throwable> getCauseWithHttpStatus(Throwable exception) {
+        return findCauseWithHttpStatus(exception).filter(cause -> getOwnHttpStatus(exception).isEmpty());
+    }
+
+    /**
      * Follows the <code>ResponseStatusExceptionResolver</code> of Spring: only a {@link ResponseStatus} annotation and a
      * {@link ResponseStatusException} count. A status in the properties for a general class such as
      * <code>IllegalArgumentException</code> should not decide the status of everything that it causes.
      */
-    private Optional<HttpStatusCode> getHttpStatusOfCause(Throwable exception) {
+    private Optional<Throwable> findCauseWithHttpStatus(Throwable exception) {
         Set<Throwable> visited = Collections.newSetFromMap(new IdentityHashMap<>());
         visited.add(exception);
         for (Throwable cause = exception.getCause(); cause instanceof Exception && visited.add(cause); cause = cause.getCause()) {
-            if (cause instanceof ResponseStatusException || AnnotatedElementUtils.hasAnnotation(cause.getClass(), ResponseStatus.class)) {
-                Optional<HttpStatusCode> status = getOwnHttpStatus(cause);
-                if (status.isPresent()) {
-                    return status;
-                }
+            if ((cause instanceof ResponseStatusException || AnnotatedElementUtils.hasAnnotation(cause.getClass(), ResponseStatus.class))
+                    && getOwnHttpStatus(cause).isPresent()) {
+                return Optional.of(cause);
             }
         }
         return Optional.empty();

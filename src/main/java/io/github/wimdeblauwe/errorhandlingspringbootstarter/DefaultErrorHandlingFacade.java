@@ -1,5 +1,7 @@
 package io.github.wimdeblauwe.errorhandlingspringbootstarter;
 
+import java.util.Optional;
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.HttpStatusMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
@@ -12,14 +14,17 @@ class DefaultErrorHandlingFacade implements ErrorHandlingFacade {
 
     private final List<ApiExceptionHandler> handlers;
     private final FallbackApiExceptionHandler fallbackHandler;
+    private final HttpStatusMapper httpStatusMapper;
     private final LoggingService loggingService;
     private final List<ApiErrorResponseCustomizer> responseCustomizers;
     private final List<ExceptionReporter> reporters;
 
-    DefaultErrorHandlingFacade(List<ApiExceptionHandler> handlers, FallbackApiExceptionHandler fallbackHandler, LoggingService loggingService,
+    DefaultErrorHandlingFacade(List<ApiExceptionHandler> handlers, FallbackApiExceptionHandler fallbackHandler,
+                               HttpStatusMapper httpStatusMapper, LoggingService loggingService,
                                List<ApiErrorResponseCustomizer> responseCustomizers, List<ExceptionReporter> reporters) {
         this.handlers = handlers;
         this.fallbackHandler = fallbackHandler;
+        this.httpStatusMapper = httpStatusMapper;
         this.loggingService = loggingService;
         this.responseCustomizers = responseCustomizers;
         this.reporters = reporters;
@@ -62,10 +67,14 @@ class DefaultErrorHandlingFacade implements ErrorHandlingFacade {
 
     /**
      * Adds the headers that the exceptions of Spring contain, such as <code>Allow</code> for a 405. A header that the
-     * handler set itself wins. The headers about the body are skipped, because the exception has a different body.
+     * handler set itself wins. The headers about the body are skipped, because the exception has a different body. If the
+     * response has the status of the cause, then it also gets the headers of the cause.
      */
-    private static ApiErrorResponse addHeaders(ApiErrorResponse response, Throwable exception) {
-        if (!(exception instanceof ErrorResponse springResponse) || springResponse.getHeaders().isEmpty()) {
+    private ApiErrorResponse addHeaders(ApiErrorResponse response, Throwable exception) {
+        Throwable source = httpStatusMapper.getCauseWithHttpStatus(exception)
+                                           .filter(cause -> httpStatusMapper.getOwnHttpStatus(cause).equals(Optional.of(response.getHttpStatus())))
+                                           .orElse(exception);
+        if (!(source instanceof ErrorResponse springResponse) || springResponse.getHeaders().isEmpty()) {
             return response;
         }
         HttpHeaders headers = HttpHeaders.copyOf(springResponse.getHeaders());

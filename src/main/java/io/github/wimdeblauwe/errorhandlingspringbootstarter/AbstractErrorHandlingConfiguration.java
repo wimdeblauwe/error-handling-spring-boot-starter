@@ -28,6 +28,7 @@ public abstract class AbstractErrorHandlingConfiguration {
     @ConditionalOnMissingBean
     public ErrorHandlingFacade errorHandlingFacade(List<ApiExceptionHandler> handlers,
                                                    FallbackApiExceptionHandler fallbackHandler,
+                                                   HttpStatusMapper httpStatusMapper,
                                                    ErrorHandlingProperties properties,
                                                    List<LoggingServiceFilter> loggingServiceFilters,
                                                    List<ApiErrorResponseCustomizer> responseCustomizers,
@@ -37,6 +38,7 @@ public abstract class AbstractErrorHandlingConfiguration {
 
         return new DefaultErrorHandlingFacade(handlers,
                                               fallbackHandler,
+                                              httpStatusMapper,
                                               new LoggingService(properties, loggingServiceFilters),
                                               responseCustomizers,
                                               reporters);

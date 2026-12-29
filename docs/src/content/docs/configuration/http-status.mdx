@@ -124,6 +124,8 @@ To copy the status of a failed call with `RestClient` or `RestTemplate`, declare
 The headers that an exception of Spring [contains](#from-the-exception-instance) are added to the response.
 For example, the response for an unsupported method has the `Allow` header, and the one for an unsupported media type has the `Accept` header.
 
+If the response has the status of [the cause](#from-the-cause-of-the-exception), it also has the headers of that cause.
+
 Use an `ApiErrorResponseCustomizer` or a [custom handler](../../exception-handling/custom-handlers/) to set headers for other exceptions:
 
 ```java

@@ -1,5 +1,8 @@
 package io.github.wimdeblauwe.errorhandlingspringbootstarter.servlet;
 
+import java.util.List;
+import org.springframework.web.server.MethodNotAllowedException;
+import org.springframework.http.HttpMethod;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.ApiErrorResponse;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.ErrorHandlingFacade;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.TypedApiExceptionHandler;
@@ -32,6 +35,17 @@ class HttpStatusOfCauseTest {
         assertStatus(contextRunner, new RuntimeException(new ResponseStatusException(HttpStatus.CONFLICT)), HttpStatus.CONFLICT);
         // Also instead of the default status of a built-in handler, like Spring does
         assertStatus(contextRunner, new TypeMismatchException("42", Integer.class, new NotFoundException()), HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void headersOfTheCauseAreUsedTogetherWithItsStatus() {
+        MethodNotAllowedException cause = new MethodNotAllowedException(HttpMethod.POST, List.of(HttpMethod.GET));
+
+        assertThat(handle(contextRunner, new RuntimeException(cause)).getHeaders().get("Allow")).containsExactly("GET");
+        // The exception itself, or the handler, has another status
+        assertThat(handle(contextRunner, new ConflictException(cause)).getHeaders().isEmpty()).isTrue();
+        assertThat(handle(contextRunner.withBean(IllegalStateHandler.class), new IllegalStateException(cause)).getHeaders().isEmpty()).isTrue();
+        assertThat(handle(contextRunner, new BadCredentialsException("Bad credentials", cause)).getHeaders().isEmpty()).isTrue();
     }
 
     @Test
@@ -81,8 +95,13 @@ class HttpStatusOfCauseTest {
     }
 
     private static void assertStatus(WebApplicationContextRunner contextRunner, Exception exception, HttpStatus status) {
-        contextRunner.run(context -> assertThat(context.getBean(ErrorHandlingFacade.class).handle(contextOf(exception)).getHttpStatus())
-                .isEqualTo(status));
+        assertThat(handle(contextRunner, exception).getHttpStatus()).isEqualTo(status);
+    }
+
+    private static ApiErrorResponse handle(WebApplicationContextRunner contextRunner, Exception exception) {
+        ApiErrorResponse[] response = new ApiErrorResponse[1];
+        contextRunner.run(context -> response[0] = context.getBean(ErrorHandlingFacade.class).handle(contextOf(exception)));
+        return response[0];
     }
 
     @ResponseStatus(HttpStatus.NOT_FOUND)
