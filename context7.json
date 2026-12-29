@@ -2,8 +2,8 @@
   "$schema": "https://context7.com/schema/context7.json",
   "projectTitle": "Error Handling Spring Boot Starter",
   "description": "Spring Boot starter that provides opinionated, consistent and configurable JSON error responses for REST APIs.",
-  "folders": ["src/docs"],
-  "excludeFolders": ["src/main", "src/test", "target", ".github", ".mvn"],
+  "folders": ["docs/src/content/docs", "src/docs"],
+  "excludeFolders": ["docs/src/components", "docs/src/lib", "docs/src/pages", "src/main", "src/test", "target", ".github", ".mvn"],
   "rules": [
     "Add the io.github.wimdeblauwe:error-handling-spring-boot-starter dependency; no extra configuration is needed to get started.",
     "Configure behaviour with the error.handling.* properties in application.properties before writing custom code.",

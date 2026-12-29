@@ -1,0 +1,25 @@
+# Documentation site
+
+The documentation site: [Astro](https://astro.build) with [Starlight](https://starlight.astro.build). A standalone pnpm
+project, not part of the Maven build. The pages are in `src/content/docs/`.
+
+## Commands
+
+```shell
+pnpm install
+pnpm run dev       # http://localhost:4321
+pnpm run build     # into dist/
+pnpm run check     # links, headings and Markdown copies of the built site
+```
+
+## Things to know
+
+- **Links** between pages are relative (`../logging/#filter-logging`), because every version of the site is served from
+  its own directory. `DOCS_BASE` sets that directory for a build, e.g.
+  `DOCS_BASE=/error-handling-spring-boot-starter/current pnpm run build`; pass the same value to `pnpm run check`.
+- **The version** in the dependency snippets (`<DependencySnippet/>`) comes from the library's `pom.xml`.
+- **A new page** goes into `src/sidebar.mjs`, which also orders `llms.txt`.
+- **Old links**: up to 5.2.0 the docs were a single page. `src/old-anchors.mjs` sends links to its headings to the page
+  that has the section now. When a heading listed there changes, update it; `pnpm run check` tells you.
+- **For coding agents**, every page is also published as Markdown (`configuration/logging.md`), indexed by `llms.txt`
+  and collected in `llms-full.txt`.

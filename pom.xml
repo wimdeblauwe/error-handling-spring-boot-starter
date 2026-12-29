@@ -30,8 +30,6 @@
         <maven-javadoc-plugin.version>3.12.0</maven-javadoc-plugin.version>
         <maven-source-plugin.version>3.4.0</maven-source-plugin.version>
         <maven-gpg-plugin.version>3.2.8</maven-gpg-plugin.version>
-        <asciidoctor-maven-plugin.version>3.2.0</asciidoctor-maven-plugin.version>
-        <spring-asciidoctor-backends.version>0.0.7</spring-asciidoctor-backends.version>
         <central-publishing-maven-plugin.version>0.12.0</central-publishing-maven-plugin.version>
     </properties>
     <licenses>
@@ -248,33 +246,6 @@
                         </goals>
                     </execution>
                 </executions>
-            </plugin>
-            <plugin>
-                <groupId>org.asciidoctor</groupId>
-                <artifactId>asciidoctor-maven-plugin</artifactId>
-                <version>${asciidoctor-maven-plugin.version}</version>
-                <executions>
-                    <execution>
-                        <id>generate-html-documentation</id>
-                        <phase>prepare-package</phase>
-                        <goals>
-                            <goal>process-asciidoc</goal>
-                        </goals>
-                        <configuration>
-                            <backend>spring-html</backend>
-                            <attributes>
-                                <project-version>${project.version}</project-version>
-                            </attributes>
-                        </configuration>
-                    </execution>
-                </executions>
-                <dependencies>
-                    <dependency>
-                        <groupId>io.spring.asciidoctor.backends</groupId>
-                        <artifactId>spring-asciidoctor-backends</artifactId>
-                        <version>${spring-asciidoctor-backends.version}</version>
-                    </dependency>
-                </dependencies>
             </plugin>
         </plugins>
     </build>

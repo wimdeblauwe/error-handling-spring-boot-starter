@@ -1,0 +1,23 @@
+{
+  "name": "error-handling-spring-boot-starter-docs",
+  "private": true,
+  "type": "module",
+  "description": "The Error Handling Spring Boot Starter documentation site (Astro + Starlight).",
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm"
+    }
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "node scripts/check.mjs",
+    "astro": "astro"
+  },
+  "dependencies": {
+    "@astrojs/starlight": "^0.42.4",
+    "astro": "^7.3.5",
+    "sharp": "^0.35.5"
+  }
+}
