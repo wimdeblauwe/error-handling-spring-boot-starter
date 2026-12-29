@@ -104,6 +104,58 @@ class ConfigurationCheckTest {
                                                         .hasMessageContaining("handle-filter-exceptions"));
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"http-statuses.com.example.OldException=NOT_FOUND", "codes.com.example.OldException=X",
+            "messages.com.example.OldException=X", "logging.detail-by-exception.com.example.OldException=none",
+            "logging.level-by-exception.com.example.OldException=warn"})
+    void warnsAboutUnknownExceptionClass(String property, CapturedOutput output) {
+        contextRunner.withPropertyValues("error.handling." + property)
+                     .run(context -> assertThat(context).hasNotFailed());
+
+        assertThat(output).contains("WARN").containsOnlyOnce("error.handling." + property)
+                          .contains("has no effect: the class com.example.OldException does not exist");
+    }
+
+    @Test
+    void warnsAboutClassThatIsNotAnException(CapturedOutput output) {
+        contextRunner.withPropertyValues("error.handling.codes.jakarta.validation.constraints.NotNull=X")
+                     .run(context -> assertThat(context).hasNotFailed());
+
+        assertThat(output).contains("has no effect: jakarta.validation.constraints.NotNull is not an exception");
+    }
+
+    @Test
+    void warnsAboutNestedClassWithTheWrongName(CapturedOutput output) {
+        String name = NestedException.class.getName();
+        contextRunner.withPropertyValues("error.handling.codes." + NestedException.class.getCanonicalName() + "=X")
+                     .run(context -> assertThat(context).hasNotFailed());
+
+        assertThat(output).contains("has no effect: the name of the class is " + name + ". Use error.handling.codes[" + name + "]");
+    }
+
+    @Test
+    void warnsAboutNestedClassWithoutSquareBrackets(CapturedOutput output) {
+        contextRunner.withPropertyValues("error.handling.codes." + NestedException.class.getName() + "=X")
+                     .run(context -> assertThat(context.getBean(ErrorHandlingProperties.class).getCodes())
+                             .containsOnlyKeys(NestedException.class.getName().replace("$", "")));
+
+        assertThat(output).contains("The name of a nested class needs square brackets, such as error.handling.codes[com.example.Outer$Inner]");
+    }
+
+    @Test
+    void doesNotWarnAboutExistingExceptionClasses(CapturedOutput output) {
+        contextRunner.withPropertyValues("error.handling.http-statuses.java.lang.IllegalStateException=CONFLICT",
+                                         "error.handling.codes[" + NestedException.class.getName() + "]=NESTED",
+                                         "error.handling.validation.codes.NotNull=X",
+                                         "error.handling.logging.level-by-http-status.4xx=warn")
+                     .run(context -> assertThat(context.getBean(ErrorHandlingProperties.class).getCodes()).containsKey(NestedException.class.getName()));
+
+        assertThat(output).doesNotContain("has no effect");
+    }
+
+    static class NestedException extends RuntimeException {
+    }
+
     @Test
     void stopsOnRemovedPropertyInWebFlux() {
         new ReactiveWebApplicationContextRunner()

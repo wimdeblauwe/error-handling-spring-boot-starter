@@ -1,6 +1,7 @@
 package io.github.wimdeblauwe.errorhandlingspringbootstarter;
 
 import org.jspecify.annotations.Nullable;
+import org.springframework.boot.context.properties.source.ConfigurationProperty;
 import org.springframework.boot.context.properties.source.ConfigurationPropertyName;
 
 import java.util.Arrays;
@@ -91,7 +92,7 @@ record RemovedProperty(ConfigurationPropertyName name, ConfigurationPropertyName
      * Formats the name as it is in the configuration. The {@code toString()} method changes the keys of maps to
      * lowercase.
      */
-    static String format(ConfigurationPropertyName name) {
+    private static String format(ConfigurationPropertyName name) {
         StringBuilder result = new StringBuilder();
         for (int index = 0; index < name.getNumberOfElements(); index++) {
             String element = name.getElement(index, ConfigurationPropertyName.Form.ORIGINAL);
@@ -102,6 +103,14 @@ record RemovedProperty(ConfigurationPropertyName name, ConfigurationPropertyName
             }
         }
         return result.toString();
+    }
+
+    /**
+     * Describes the property with its value, and with the place where it is configured.
+     */
+    static String describe(ConfigurationProperty property) {
+        String origin = property.getOrigin() != null ? " (" + property.getOrigin() + ")" : "";
+        return "%s=%s%s".formatted(format(property.getName()), property.getValue(), origin);
     }
 
     static String fullyQualifiedNameAdvice() {

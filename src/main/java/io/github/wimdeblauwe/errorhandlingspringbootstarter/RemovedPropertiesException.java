@@ -22,8 +22,7 @@ class RemovedPropertiesException extends RuntimeException {
     record Problem(ConfigurationProperty property, String advice) {
 
         private String describe() {
-            String origin = property.getOrigin() != null ? " (" + property.getOrigin() + ")" : "";
-            return "    %s=%s%s%n        %s".formatted(RemovedProperty.format(property.getName()), property.getValue(), origin, advice);
+            return "    %s%n        %s".formatted(RemovedProperty.describe(property), advice);
         }
     }
 }

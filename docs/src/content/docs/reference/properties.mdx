@@ -9,6 +9,9 @@ The application does not start if it still uses a property of version 5 that no 
 The message names the property to use instead.
 You can also add [`spring-boot-properties-migrator`](https://docs.spring.io/spring-boot/upgrading.html) for a while: the renamed properties then keep working, with a warning in the log.
 
+If a property contains the name of an exception class that does not exist, there is a warning in the log at startup.
+Put the name of a nested class in square brackets, because Spring Boot removes the `$` otherwise: `error.handling.codes[com.example.Outer$InnerException]`.
+
 | Property | Description | Default |
 |---|---|---|
 | `error.handling.enabled` | Allows to enable or disable the error handling. | `true` |
