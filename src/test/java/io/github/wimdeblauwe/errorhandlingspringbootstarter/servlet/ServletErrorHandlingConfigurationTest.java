@@ -7,6 +7,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.beans.TypeMismatchException;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration;
 import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
@@ -20,6 +21,7 @@ import org.springframework.core.MethodParameter;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.access.AccessDeniedException;
@@ -41,6 +43,7 @@ import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Stream;
 
@@ -74,6 +77,64 @@ class ServletErrorHandlingConfigurationTest {
             assertThat(response.getFieldErrors()).singleElement()
                                                  .satisfies(error -> assertThat(error.getCode()).isEqualTo("INVALID_SIZE"));
         });
+    }
+
+    private static final String[] ALL_FIELD_NAMES = {
+            "error.handling.response.include-status=true",
+            "error.handling.response.field-names.code=error_code",
+            "error.handling.response.field-names.message=error_message",
+            "error.handling.response.field-names.status=http_status",
+            "error.handling.response.field-names.field-errors=field_errors",
+            "error.handling.response.field-names.global-errors=global_errors",
+            "error.handling.response.field-names.parameter-errors=parameter_errors",
+            "error.handling.response.field-names.property=property_name",
+            "error.handling.response.field-names.rejected-value=rejected_value",
+            "error.handling.response.field-names.path=property_path",
+            "error.handling.response.field-names.parameter=parameter_name"};
+
+    @Test
+    void allFieldNamesCanBeChanged() {
+        ApiErrorResponse response = ApiErrorResponse.builder(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED").message("Failed")
+                                                    .fieldError(new ApiFieldError("INVALID_SIZE", "name", "too short", "a", "user.name"))
+                                                    .globalError(new ApiGlobalError("INVALID_USER", "invalid user"))
+                                                    .parameterError(new ApiParameterError("TOO_LARGE", "size", "too large", 200))
+                                                    .build();
+        contextRunner.withPropertyValues(ALL_FIELD_NAMES).run(context -> {
+            ObjectMapper objectMapper = context.getBean(ObjectMapper.class);
+
+            String json = objectMapper.writeValueAsString(response);
+
+            assertThat(json).isEqualTo("{\"http_status\":400,\"error_code\":\"VALIDATION_FAILED\",\"error_message\":\"Failed\","
+                                               + "\"field_errors\":[{\"error_code\":\"INVALID_SIZE\",\"error_message\":\"too short\",\"property_name\":\"name\",\"rejected_value\":\"a\",\"property_path\":\"user.name\"}],"
+                                               + "\"global_errors\":[{\"error_code\":\"INVALID_USER\",\"error_message\":\"invalid user\"}],"
+                                               + "\"parameter_errors\":[{\"error_code\":\"TOO_LARGE\",\"error_message\":\"too large\",\"parameter_name\":\"size\",\"rejected_value\":200}]}");
+            ApiErrorResponse parsed = objectMapper.readValue(json, ApiErrorResponse.class);
+            assertThat(parsed.getHttpStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(parsed.getProperties()).isEmpty();
+            assertThat(objectMapper.writeValueAsString(parsed)).isEqualTo(json);
+        });
+    }
+
+    @Test
+    void changedFieldNamesAreUsedInProblemDetail() {
+        ApiErrorResponse response = ApiErrorResponse.builder(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
+                                                    .parameterError(new ApiParameterError("TOO_LARGE", "size", "too large", 200))
+                                                    .build();
+        contextRunner.withPropertyValues("error.handling.response.field-names.parameter=parameter_name")
+                     .run(context -> {
+                         ProblemDetail problemDetail = context.getBean(ProblemDetailFactory.class).build(response);
+
+                         assertThat(problemDetail.getProperties()).containsEntry("parameterErrors", List.of(
+                                 Map.of("code", "TOO_LARGE", "message", "too large", "parameter_name", "size", "rejectedValue", 200)));
+                     });
+    }
+
+    @Test
+    void changedFieldNamesAreUsedForTypeMismatches() {
+        contextRunner.withPropertyValues(ALL_FIELD_NAMES)
+                     .run(context -> assertThat(context.getBean(ErrorHandlingFacade.class)
+                                                       .handle(contextOf(new TypeMismatchException("abc", Integer.class)))
+                                                       .getProperties()).containsOnlyKeys("property_name", "rejected_value", "expectedType"));
     }
 
     @ParameterizedTest

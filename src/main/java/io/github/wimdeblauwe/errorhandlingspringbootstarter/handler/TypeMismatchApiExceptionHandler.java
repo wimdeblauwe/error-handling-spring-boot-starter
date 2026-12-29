@@ -12,11 +12,14 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 public class TypeMismatchApiExceptionHandler extends AbstractApiExceptionHandler {
+    private final ErrorHandlingProperties properties;
+
     public TypeMismatchApiExceptionHandler(ErrorHandlingProperties properties,
                                            HttpStatusMapper httpStatusMapper,
                                            ErrorCodeMapper errorCodeMapper,
                                            ErrorMessageMapper errorMessageMapper) {
         super(httpStatusMapper, errorCodeMapper, errorMessageMapper);
+        this.properties = properties;
     }
 
     @Override
@@ -31,8 +34,9 @@ public class TypeMismatchApiExceptionHandler extends AbstractApiExceptionHandler
         ApiErrorResponse.Builder response = ApiErrorResponse.builder(getHttpStatus(exception, HttpStatus.BAD_REQUEST), getErrorCode(exception))
                                                             .message(getErrorMessage(exception));
         TypeMismatchException ex = (TypeMismatchException) exception;
-        response.property("property", getPropertyName(ex));
-        response.property("rejectedValue", ex.getValue());
+        ErrorHandlingProperties.FieldNames fieldNames = properties.getResponse().getFieldNames();
+        response.property(fieldNames.getProperty(), getPropertyName(ex));
+        response.property(fieldNames.getRejectedValue(), ex.getValue());
         response.property("expectedType", ex.getRequiredType() != null ? ex.getRequiredType().getName() : null);
         return response.build();
     }

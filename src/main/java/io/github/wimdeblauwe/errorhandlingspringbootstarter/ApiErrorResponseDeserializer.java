@@ -47,7 +47,11 @@ public class ApiErrorResponseDeserializer extends ValueDeserializer<ApiErrorResp
     public ApiErrorResponse deserialize(JsonParser parser, DeserializationContext ctx) throws JacksonException {
         var codeFieldName = errorFieldNames.getCode();
         var messageFieldName = errorFieldNames.getMessage();
-        var statusFieldName = "status";
+        var statusFieldName = errorFieldNames.getStatus();
+        var propertyFieldName = errorFieldNames.getProperty();
+        var rejectedValueFieldName = errorFieldNames.getRejectedValue();
+        var pathFieldName = errorFieldNames.getPath();
+        var parameterFieldName = errorFieldNames.getParameter();
 
         JsonNode jsonRoot = parser.readValueAsTree();
         var code = requiredString(jsonRoot, codeFieldName, ctx);
@@ -69,11 +73,11 @@ public class ApiErrorResponseDeserializer extends ValueDeserializer<ApiErrorResp
         deserializeArray.accept(errorFieldNames.getFieldErrors(), error -> {
             var errorCode = requiredString(error, codeFieldName, ctx);
             var errorMessage = optionalString(error, messageFieldName);
-            var property = requiredString(error, "property", ctx);
-            var rejectedValue = toNodeValue.apply(error.get("rejectedValue"));
-            var path = optionalString(error, "path");
+            var property = requiredString(error, propertyFieldName, ctx);
+            var rejectedValue = toNodeValue.apply(error.get(rejectedValueFieldName));
+            var path = optionalString(error, pathFieldName);
             var fieldError = new ApiFieldError(errorCode, property, errorMessage, rejectedValue, path);
-            for (String name : extraPropertyNames(error, codeFieldName, messageFieldName, "property", "rejectedValue", "path")) {
+            for (String name : extraPropertyNames(error, codeFieldName, messageFieldName, propertyFieldName, rejectedValueFieldName, pathFieldName)) {
                 fieldError = fieldError.withProperty(name, toNodeValue.apply(error.get(name)));
             }
             responseBuilder.fieldError(fieldError);
@@ -92,10 +96,10 @@ public class ApiErrorResponseDeserializer extends ValueDeserializer<ApiErrorResp
         deserializeArray.accept(errorFieldNames.getParameterErrors(), error -> {
             var errorCode = requiredString(error, codeFieldName, ctx);
             var errorMessage = optionalString(error, messageFieldName);
-            var parameter = requiredString(error, "parameter", ctx);
-            var rejectedValue = toNodeValue.apply(error.get("rejectedValue"));
+            var parameter = requiredString(error, parameterFieldName, ctx);
+            var rejectedValue = toNodeValue.apply(error.get(rejectedValueFieldName));
             var parameterError = new ApiParameterError(errorCode, parameter, errorMessage, rejectedValue);
-            for (String name : extraPropertyNames(error, codeFieldName, messageFieldName, "parameter", "rejectedValue")) {
+            for (String name : extraPropertyNames(error, codeFieldName, messageFieldName, parameterFieldName, rejectedValueFieldName)) {
                 parameterError = parameterError.withProperty(name, toNodeValue.apply(error.get(name)));
             }
             responseBuilder.parameterError(parameterError);

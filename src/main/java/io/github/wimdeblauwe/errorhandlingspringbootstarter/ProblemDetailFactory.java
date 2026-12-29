@@ -59,15 +59,20 @@ public class ProblemDetailFactory {
         ErrorHandlingProperties.FieldNames fieldNames = properties.getResponse().getFieldNames();
         return fieldNames.getCode().equals("code")
                 && fieldNames.getMessage().equals("message")
+                && fieldNames.getProperty().equals("property")
+                && fieldNames.getRejectedValue().equals("rejectedValue")
+                && fieldNames.getPath().equals("path")
+                && fieldNames.getParameter().equals("parameter")
                 && properties.getResponse().isIncludePath();
     }
 
     private Map<String, @Nullable Object> toMap(ApiFieldError error) {
         Map<String, @Nullable Object> result = toMap(error.getCode(), error.getMessage());
-        result.put("property", error.getProperty());
-        result.put("rejectedValue", error.getRejectedValue());
+        ErrorHandlingProperties.FieldNames fieldNames = properties.getResponse().getFieldNames();
+        result.put(fieldNames.getProperty(), error.getProperty());
+        result.put(fieldNames.getRejectedValue(), error.getRejectedValue());
         if (properties.getResponse().isIncludePath()) {
-            result.put("path", error.getPath());
+            result.put(fieldNames.getPath(), error.getPath());
         }
         result.putAll(error.getProperties());
         return result;
@@ -81,8 +86,9 @@ public class ProblemDetailFactory {
 
     private Map<String, @Nullable Object> toMap(ApiParameterError error) {
         Map<String, @Nullable Object> result = toMap(error.getCode(), error.getMessage());
-        result.put("parameter", error.getParameter());
-        result.put("rejectedValue", error.getRejectedValue());
+        ErrorHandlingProperties.FieldNames fieldNames = properties.getResponse().getFieldNames();
+        result.put(fieldNames.getParameter(), error.getParameter());
+        result.put(fieldNames.getRejectedValue(), error.getRejectedValue());
         result.putAll(error.getProperties());
         return result;
     }

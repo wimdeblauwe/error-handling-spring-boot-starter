@@ -1,9 +1,9 @@
 ---
 title: JSON field names
-description: Rename the code, message and errors fields of the JSON response.
+description: Rename any field of the JSON response.
 ---
 
-If the `code`, `message`, `fieldErrors`, `globalErrors` and/or `parameterErrors` field names are not to your liking, then you can customize those through properties.
+If the field names in the response are not to your liking, then you can customize those through properties.
 For example:
 
 ```properties
@@ -21,20 +21,38 @@ With these settings, a response will look similar to this:
   "description": "Validation failed for object='exampleRequestBody'. Error count: 4",
   "fieldFailures": [
     {
-      "code": "INVALID_SIZE",
+      "errorCode": "INVALID_SIZE",
       "property": "name",
-      "message": "size must be between 10 and 2147483647",
+      "description": "size must be between 10 and 2147483647",
       "rejectedValue": "",
       "path": "name"
     }
   ],
   "classFailures": [
     {
-      "code": "ValidCustomer",
-      "message": "UserAlreadyExists"
+      "errorCode": "ValidCustomer",
+      "description": "UserAlreadyExists"
     }
   ]
 }
 ```
 
-Use `error.handling.response.field-names.parameter-errors` to rename `parameterErrors`.
+These are all the names that you can change. Put `error.handling.response.field-names.` in front of the property:
+
+| Property | Default | Used in |
+|---|---|---|
+| `code` | `code` | The response and all errors in it |
+| `message` | `message` | The response and all errors in it |
+| `status` | `status` | The response, if [the status is included](../http-status/#add-the-status-to-the-json-response) |
+| `field-errors` | `fieldErrors` | The response |
+| `global-errors` | `globalErrors` | The response |
+| `parameter-errors` | `parameterErrors` | The response |
+| `property` | `property` | Field errors and [type conversion exceptions](../../exception-handling/built-in-handlers/#type-conversion-exceptions) |
+| `rejected-value` | `rejectedValue` | Field errors, parameter errors and type conversion exceptions |
+| `path` | `path` | Field errors |
+| `parameter` | `parameter` | Parameter errors |
+
+[Problem Detail](../../guides/problem-detail/) responses use the same names, except for the fields that the standard defines, such as `status`.
+
+Some exceptions add other fields to the response, such as `expectedType` or `parameterName`.
+Those can't be renamed with a property, but an [`ApiErrorResponseCustomizer`](../extra-properties/#customize-every-response) can replace them.

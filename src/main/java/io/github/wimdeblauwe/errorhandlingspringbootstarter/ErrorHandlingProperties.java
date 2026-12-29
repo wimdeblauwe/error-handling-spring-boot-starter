@@ -363,6 +363,10 @@ public class ErrorHandlingProperties {
          */
         private String message = "message";
         /**
+         * Name of the field with the HTTP status. Not used in Problem Detail responses.
+         */
+        private String status = "status";
+        /**
          * Name of the field with the list of field errors.
          */
         private String fieldErrors = "fieldErrors";
@@ -374,6 +378,22 @@ public class ErrorHandlingProperties {
          * Name of the field with the list of parameter errors.
          */
         private String parameterErrors = "parameterErrors";
+        /**
+         * Name of the field with the name of the invalid property, in a field error.
+         */
+        private String property = "property";
+        /**
+         * Name of the field with the rejected value, in a field error or a parameter error.
+         */
+        private String rejectedValue = "rejectedValue";
+        /**
+         * Name of the field with the path of the invalid property, in a field error.
+         */
+        private String path = "path";
+        /**
+         * Name of the field with the name of the invalid parameter, in a parameter error.
+         */
+        private String parameter = "parameter";
 
         public String getCode() {
             return code;
@@ -389,6 +409,14 @@ public class ErrorHandlingProperties {
 
         public void setMessage(String message) {
             this.message = message;
+        }
+
+        public String getStatus() {
+            return status;
+        }
+
+        public void setStatus(String status) {
+            this.status = status;
         }
 
         public String getFieldErrors() {
@@ -413,6 +441,38 @@ public class ErrorHandlingProperties {
 
         public void setParameterErrors(String parameterErrors) {
             this.parameterErrors = parameterErrors;
+        }
+
+        public String getProperty() {
+            return property;
+        }
+
+        public void setProperty(String property) {
+            this.property = property;
+        }
+
+        public String getRejectedValue() {
+            return rejectedValue;
+        }
+
+        public void setRejectedValue(String rejectedValue) {
+            this.rejectedValue = rejectedValue;
+        }
+
+        public String getPath() {
+            return path;
+        }
+
+        public void setPath(String path) {
+            this.path = path;
+        }
+
+        public String getParameter() {
+            return parameter;
+        }
+
+        public void setParameter(String parameter) {
+            this.parameter = parameter;
         }
     }
 }

@@ -28,9 +28,14 @@ You can also add [`spring-boot-properties-migrator`](https://docs.spring.io/spri
 | `error.handling.response.include-path` | This property allows to remove the `path` property in the error response when set to `false`. | `true` |
 | `error.handling.response.field-names.code` | The field name that is used to serialize the `code` to JSON. | `code` |
 | `error.handling.response.field-names.message` | The field name that is used to serialize the `message` to JSON. | `message` |
+| `error.handling.response.field-names.status` | The field name that is used to serialize the `status` to JSON. Not used in Problem Detail responses. | `status` |
 | `error.handling.response.field-names.field-errors` | The field name that is used to serialize the `fieldErrors` to JSON. | `fieldErrors` |
 | `error.handling.response.field-names.global-errors` | The field name that is used to serialize the `globalErrors` to JSON. | `globalErrors` |
 | `error.handling.response.field-names.parameter-errors` | The field name that is used to serialize the `parameterErrors` to JSON. | `parameterErrors` |
+| `error.handling.response.field-names.property` | The field name that is used to serialize the `property` of a field error to JSON. | `property` |
+| `error.handling.response.field-names.rejected-value` | The field name that is used to serialize the `rejectedValue` of a field or parameter error to JSON. | `rejectedValue` |
+| `error.handling.response.field-names.path` | The field name that is used to serialize the `path` of a field error to JSON. | `path` |
+| `error.handling.response.field-names.parameter` | The field name that is used to serialize the `parameter` of a parameter error to JSON. | `parameter` |
 | `error.handling.response.problem-detail.type-prefix` | The prefix to use for the `type` field in Problem Detail responses. This is typically a URL that serves as a namespace for the error types. | Empty string |
 | `error.handling.response.problem-detail.kebab-case-type` | When using Problem Detail format, this controls whether the error code is converted to kebab-case for the `type` field. For example, `USER_NOT_FOUND` would become `user-not-found`. | `true` |
 | `error.handling.servlet.handle-filter-exceptions` | Set this to `true` to have the library intercept any exception thrown from custom filters and also have the same error responses as exceptions thrown from controller methods. | `false` |
