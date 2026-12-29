@@ -25,33 +25,32 @@ public class MissingRequestValueExceptionHandler extends AbstractApiExceptionHan
     @Override
     public ApiErrorResponse handle(ErrorContext context) {
         Throwable exception = context.exception();
-        ApiErrorResponse response = new ApiErrorResponse(getHttpStatus(exception, getDefaultHttpStatus(exception)),
-                                                         getErrorCode(exception),
-                                                         getErrorMessage(exception));
+        ApiErrorResponse.Builder response = ApiErrorResponse.builder(getHttpStatus(exception, getDefaultHttpStatus(exception)), getErrorCode(exception))
+                                                            .message(getErrorMessage(exception));
         if (exception instanceof MissingMatrixVariableException missingMatrixVariableException) {
-            response.addErrorProperty("variableName", missingMatrixVariableException.getVariableName());
+            response.property("variableName", missingMatrixVariableException.getVariableName());
             addParameterInfo(response, missingMatrixVariableException.getParameter());
         } else if (exception instanceof MissingPathVariableException missingPathVariableException) {
-            response.addErrorProperty("variableName", missingPathVariableException.getVariableName());
+            response.property("variableName", missingPathVariableException.getVariableName());
             addParameterInfo(response, missingPathVariableException.getParameter());
         } else if (exception instanceof MissingRequestCookieException missingRequestCookieException) {
-            response.addErrorProperty("cookieName", missingRequestCookieException.getCookieName());
+            response.property("cookieName", missingRequestCookieException.getCookieName());
             addParameterInfo(response, missingRequestCookieException.getParameter());
         } else if (exception instanceof MissingRequestHeaderException missingRequestHeaderException) {
-            response.addErrorProperty("headerName", missingRequestHeaderException.getHeaderName());
+            response.property("headerName", missingRequestHeaderException.getHeaderName());
             addParameterInfo(response, missingRequestHeaderException.getParameter());
         } else if (exception instanceof MissingServletRequestParameterException missingServletRequestParameterException) {
             String parameterName = missingServletRequestParameterException.getParameterName();
             String parameterType = missingServletRequestParameterException.getParameterType();
-            response.addErrorProperty("parameterName", parameterName);
-            response.addErrorProperty("parameterType", parameterType);
+            response.property("parameterName", parameterName);
+            response.property("parameterType", parameterType);
         }
-        return response;
+        return response.build();
     }
 
-    private void addParameterInfo(ApiErrorResponse response, MethodParameter parameter) {
-        response.addErrorProperty("parameterName", parameter.getParameterName());
-        response.addErrorProperty("parameterType", parameter.getParameterType().getSimpleName());
+    private void addParameterInfo(ApiErrorResponse.Builder response, MethodParameter parameter) {
+        response.property("parameterName", parameter.getParameterName());
+        response.property("parameterType", parameter.getParameterType().getSimpleName());
     }
 
     private HttpStatus getDefaultHttpStatus(Throwable exception) {

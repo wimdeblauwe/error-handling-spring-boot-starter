@@ -29,14 +29,13 @@ public class ServerWebInputExceptionHandler extends AbstractApiExceptionHandler 
     public ApiErrorResponse handle(ErrorContext context) {
         Throwable exception = context.exception();
         ServerWebInputException ex = (ServerWebInputException) exception;
-        ApiErrorResponse response = new ApiErrorResponse(getHttpStatus(ex, HttpStatus.BAD_REQUEST),
-                                                         getErrorCode(exception),
-                                                         getErrorMessage(exception));
+        ApiErrorResponse.Builder response = ApiErrorResponse.builder(getHttpStatus(ex, HttpStatus.BAD_REQUEST), getErrorCode(exception))
+                                                            .message(getErrorMessage(exception));
         MethodParameter methodParameter = ex.getMethodParameter();
         if (methodParameter != null) {
-            response.addErrorProperty("parameterName", methodParameter.getParameterName());
-            response.addErrorProperty("parameterType", methodParameter.getParameterType().getSimpleName());
+            response.property("parameterName", methodParameter.getParameterName());
+            response.property("parameterType", methodParameter.getParameterType().getSimpleName());
         }
-        return response;
+        return response.build();
     }
 }

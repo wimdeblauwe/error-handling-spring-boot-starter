@@ -31,9 +31,9 @@ public class HttpMessageNotReadableApiExceptionHandler extends AbstractApiExcept
     @Override
     public ApiErrorResponse handle(ErrorContext context) {
         Throwable exception = context.exception();
-        return new ApiErrorResponse(getHttpStatus(exception, HttpStatus.BAD_REQUEST),
-                                    getErrorCode(exception),
-                                    getErrorMessage(exception));
+        return ApiErrorResponse.builder(getHttpStatus(exception, HttpStatus.BAD_REQUEST), getErrorCode(exception))
+                               .message(getErrorMessage(exception))
+                               .build();
     }
 
 }

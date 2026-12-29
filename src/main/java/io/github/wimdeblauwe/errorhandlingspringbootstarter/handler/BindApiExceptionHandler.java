@@ -48,9 +48,8 @@ public class BindApiExceptionHandler extends AbstractApiExceptionHandler {
     public ApiErrorResponse handle(ErrorContext context) {
         Throwable exception = context.exception();
         BindingResult bindingResult = (BindingResult) exception;
-        ApiErrorResponse response = new ApiErrorResponse(getHttpStatus(exception, HttpStatus.BAD_REQUEST),
-                                                         getErrorCode(exception),
-                                                         getMessage(exception, bindingResult));
+        ApiErrorResponse.Builder response = ApiErrorResponse.builder(getHttpStatus(exception, HttpStatus.BAD_REQUEST), getErrorCode(exception))
+                                                            .message(getMessage(exception, bindingResult));
         if (bindingResult.hasFieldErrors()) {
             bindingResult.getFieldErrors().stream()
                          .map(fieldError -> new ApiFieldError(getCode(fieldError),
@@ -58,17 +57,17 @@ public class BindApiExceptionHandler extends AbstractApiExceptionHandler {
                                                               getMessage(fieldError),
                                                               fieldError.getRejectedValue(),
                                                               getPath(fieldError)))
-                         .forEach(response::addFieldError);
+                         .forEach(response::fieldError);
         }
 
         if (bindingResult.hasGlobalErrors()) {
             bindingResult.getGlobalErrors().stream()
                          .map(globalError -> new ApiGlobalError(errorCodeMapper.getErrorCode(Objects.requireNonNull(globalError.getCode())),
                                                                 errorMessageMapper.getErrorMessage(globalError.getCode(), globalError.getDefaultMessage())))
-                         .forEach(response::addGlobalError);
+                         .forEach(response::globalError);
         }
 
-        return response;
+        return response.build();
     }
 
     private String getCode(FieldError fieldError) {

@@ -55,7 +55,7 @@ public class ApiErrorResponseDeserializer extends ValueDeserializer<ApiErrorResp
         JsonNode statusNode = jsonRoot.get(statusFieldName);
         HttpStatusCode httpStatus = statusNode != null && !statusNode.isNull() ?
                 HttpStatusCode.valueOf(statusNode.asInt()) : HttpStatus.INTERNAL_SERVER_ERROR;
-        var apiErrorResponse = new ApiErrorResponse(httpStatus, code, message);
+        var responseBuilder = ApiErrorResponse.builder(httpStatus, code).message(message);
 
         BiConsumer<String, Consumer<JsonNode>> deserializeArray = (propertyName, elementDeserializer) -> {
             if (jsonRoot.has(propertyName)) {
@@ -73,13 +73,13 @@ public class ApiErrorResponseDeserializer extends ValueDeserializer<ApiErrorResp
             var rejectedValue = toNodeValue.apply(error.get("rejectedValue"));
             var path = optionalString(error, "path");
             var fieldError = new ApiFieldError(errorCode, property, errorMessage, rejectedValue, path);
-            apiErrorResponse.addFieldError(fieldError);
+            responseBuilder.fieldError(fieldError);
         });
 
         deserializeArray.accept(errorFieldNames.getGlobalErrors(), error -> {
             var errorCode = requiredString(error, codeFieldName, ctx);
             var errorMessage = optionalString(error, messageFieldName);
-            apiErrorResponse.addGlobalError(new ApiGlobalError(errorCode, errorMessage));
+            responseBuilder.globalError(new ApiGlobalError(errorCode, errorMessage));
         });
 
         deserializeArray.accept(errorFieldNames.getParameterErrors(), error -> {
@@ -88,7 +88,7 @@ public class ApiErrorResponseDeserializer extends ValueDeserializer<ApiErrorResp
             var parameter = requiredString(error, "parameter", ctx);
             var rejectedValue = toNodeValue.apply(error.get("rejectedValue"));
             var parameterError = new ApiParameterError(errorCode, parameter, errorMessage, rejectedValue);
-            apiErrorResponse.addParameterError(parameterError);
+            responseBuilder.parameterError(parameterError);
         });
 
         var knownRootProperties = List.of(
@@ -105,10 +105,10 @@ public class ApiErrorResponseDeserializer extends ValueDeserializer<ApiErrorResp
         jsonRoot.propertyNames().forEach(propertyName -> {
             if (!knownRootProperties.contains(propertyName)) {
                 var propertyValue = toNodeValue.apply(jsonRoot.get(propertyName));
-                apiErrorResponse.addErrorProperty(propertyName, propertyValue);
+                responseBuilder.property(propertyName, propertyValue);
             }
         });
-        return apiErrorResponse;
+        return responseBuilder.build();
     }
 
     /**

@@ -22,10 +22,11 @@ class ProblemDetailFactoryTest {
 
     @BeforeEach
     void setUp() {
-        errorResponse = new ApiErrorResponse(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "Validation failed");
-        errorResponse.addFieldError(new ApiFieldError("INVALID_SIZE", "name", "too short", null, "user.name"));
-        errorResponse.addGlobalError(new ApiGlobalError("INVALID_USER", "invalid user"));
-        errorResponse.addParameterError(new ApiParameterError("REQUIRED_NOT_NULL", "id", "must not be null", null));
+        errorResponse = ApiErrorResponse.builder(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED").message("Validation failed")
+                                        .fieldError(new ApiFieldError("INVALID_SIZE", "name", "too short", null, "user.name"))
+                                        .globalError(new ApiGlobalError("INVALID_USER", "invalid user"))
+                                        .parameterError(new ApiParameterError("REQUIRED_NOT_NULL", "id", "must not be null", null))
+                                        .build();
     }
 
     @Test

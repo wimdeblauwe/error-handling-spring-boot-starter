@@ -52,8 +52,8 @@ public class SpringSecurityApiExceptionHandler extends AbstractApiExceptionHandl
     public ApiErrorResponse handle(ErrorContext context) {
         Throwable exception = context.exception();
         HttpStatus httpStatus = EXCEPTION_TO_STATUS_MAPPING.getOrDefault(exception.getClass(), INTERNAL_SERVER_ERROR);
-        return new ApiErrorResponse(getHttpStatus(exception, httpStatus),
-                                    getErrorCode(exception),
-                                    getErrorMessage(exception));
+        return ApiErrorResponse.builder(getHttpStatus(exception, httpStatus), getErrorCode(exception))
+                               .message(getErrorMessage(exception))
+                               .build();
     }
 }

@@ -48,19 +48,18 @@ public class ConstraintViolationApiExceptionHandler extends AbstractApiException
     public ApiErrorResponse handle(ErrorContext context) {
         Throwable exception = context.exception();
         ConstraintViolationException ex = (ConstraintViolationException) exception;
-        ApiErrorResponse response = new ApiErrorResponse(getHttpStatus(exception, HttpStatus.BAD_REQUEST),
-                                                         getErrorCode(exception),
-                                                         getMessage(ex));
+        ApiErrorResponse.Builder response = ApiErrorResponse.builder(getHttpStatus(exception, HttpStatus.BAD_REQUEST), getErrorCode(exception))
+                                                            .message(getMessage(ex));
         Set<ConstraintViolation<?>> violations = ex.getConstraintViolations();
         violations.stream()
                   // sort violations to ensure deterministic order
                   .sorted(Comparator.comparing(constraintViolation -> constraintViolation.getPropertyPath().toString()))
                   .forEach(constraintViolation -> addError(response, constraintViolation));
 
-        return response;
+        return response.build();
     }
 
-    private void addError(ApiErrorResponse response, ConstraintViolation<?> constraintViolation) {
+    private void addError(ApiErrorResponse.Builder response, ConstraintViolation<?> constraintViolation) {
         Optional<Path.Node> leafNode = getLeafNode(constraintViolation.getPropertyPath());
         if (leafNode.isEmpty()) {
             LOGGER.warn("Unable to convert constraint violation: {}", constraintViolation);
@@ -70,19 +69,19 @@ public class ConstraintViolationApiExceptionHandler extends AbstractApiException
         Path.Node node = leafNode.get();
         ElementKind elementKind = node.getKind();
         if (elementKind == ElementKind.PROPERTY) {
-            response.addFieldError(new ApiFieldError(getCode(constraintViolation),
-                                                     node.toString(),
-                                                     getMessage(constraintViolation),
-                                                     constraintViolation.getInvalidValue(),
-                                                     getPath(constraintViolation)));
+            response.fieldError(new ApiFieldError(getCode(constraintViolation),
+                                                  node.toString(),
+                                                  getMessage(constraintViolation),
+                                                  constraintViolation.getInvalidValue(),
+                                                  getPath(constraintViolation)));
         } else if (elementKind == ElementKind.BEAN) {
-            response.addGlobalError(new ApiGlobalError(getCode(constraintViolation),
-                                                       getMessage(constraintViolation)));
+            response.globalError(new ApiGlobalError(getCode(constraintViolation),
+                                                    getMessage(constraintViolation)));
         } else if (elementKind == ElementKind.PARAMETER) {
-            response.addParameterError(new ApiParameterError(getCode(constraintViolation),
-                                                             node.toString(),
-                                                             getMessage(constraintViolation),
-                                                             constraintViolation.getInvalidValue()));
+            response.parameterError(new ApiParameterError(getCode(constraintViolation),
+                                                          node.toString(),
+                                                          getMessage(constraintViolation),
+                                                          constraintViolation.getInvalidValue()));
         } else {
             LOGGER.warn("Unable to convert constraint violation with element kind {}: {}", elementKind, constraintViolation);
         }

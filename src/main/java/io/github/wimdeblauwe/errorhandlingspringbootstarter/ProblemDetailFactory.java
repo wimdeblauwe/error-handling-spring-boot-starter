@@ -6,7 +6,10 @@ import org.springframework.stereotype.Component;
 
 import java.net.URI;
 import java.net.URISyntaxException;
-import java.util.*;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.function.Function;
 
 @Component
@@ -27,7 +30,7 @@ public class ProblemDetailFactory {
         }
 
         ErrorHandlingProperties.JsonFieldNames fieldNames = properties.getJsonFieldNames();
-        Map<String, @Nullable Object> allProperties = new HashMap<>(errorResponse.getProperties());
+        Map<String, @Nullable Object> allProperties = new LinkedHashMap<>(errorResponse.getProperties());
         putErrors(allProperties, fieldNames.getFieldErrors(), errorResponse.getFieldErrors(), this::toMap);
         putErrors(allProperties, fieldNames.getGlobalErrors(), errorResponse.getGlobalErrors(), this::toMap);
         putErrors(allProperties, fieldNames.getParameterErrors(), errorResponse.getParameterErrors(), this::toMap);

@@ -28,21 +28,20 @@ public class ServerErrorExceptionHandler extends AbstractApiExceptionHandler {
     public ApiErrorResponse handle(ErrorContext context) {
         Throwable exception = context.exception();
         ServerErrorException ex = (ServerErrorException) exception;
-        ApiErrorResponse response = new ApiErrorResponse(getHttpStatus(ex, HttpStatus.INTERNAL_SERVER_ERROR),
-                                                         getErrorCode(ex),
-                                                         getErrorMessage(ex));
+        ApiErrorResponse.Builder response = ApiErrorResponse.builder(getHttpStatus(ex, HttpStatus.INTERNAL_SERVER_ERROR), getErrorCode(ex))
+                                                            .message(getErrorMessage(ex));
         MethodParameter methodParameter = ex.getMethodParameter();
         if (methodParameter != null) {
-            response.addErrorProperty("parameterName", methodParameter.getParameterName());
-            response.addErrorProperty("parameterType", methodParameter.getParameterType().getSimpleName());
+            response.property("parameterName", methodParameter.getParameterName());
+            response.property("parameterType", methodParameter.getParameterType().getSimpleName());
         }
 
         Method handlerMethod = ex.getHandlerMethod();
         if (handlerMethod != null) {
-            response.addErrorProperty("methodName", handlerMethod.getName());
-            response.addErrorProperty("methodClassName", handlerMethod.getDeclaringClass().getSimpleName());
+            response.property("methodName", handlerMethod.getName());
+            response.property("methodClassName", handlerMethod.getDeclaringClass().getSimpleName());
         }
 
-        return response;
+        return response.build();
     }
 }

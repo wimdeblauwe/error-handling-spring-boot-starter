@@ -27,7 +27,7 @@ class ApiErrorResponseSerializationTest {
 
     @Test
     void testSerialization() throws IOException {
-        JsonContent<ApiErrorResponse> content = tester.write(new ApiErrorResponse(HttpStatus.BAD_GATEWAY, "TEST_CODE", "Test message"));
+        JsonContent<ApiErrorResponse> content = tester.write(ApiErrorResponse.builder(HttpStatus.BAD_GATEWAY, "TEST_CODE").message("Test message").build());
         assertThat(content).extractingJsonPathStringValue("$.code").isEqualTo("TEST_CODE");
         assertThat(content).extractingJsonPathStringValue("$.message").isEqualTo("Test message");
         assertThat(content).doesNotHaveJsonPath("$.httpStatus");
@@ -35,8 +35,9 @@ class ApiErrorResponseSerializationTest {
 
     @Test
     void testSerializationWithFieldError() throws IOException {
-        ApiErrorResponse response = new ApiErrorResponse(HttpStatus.BAD_GATEWAY, "TEST_CODE", "Test message");
-        response.addFieldError(new ApiFieldError("FIELD_ERROR_CODE", "testField", "Test Field Message", "bad", "path"));
+        ApiErrorResponse response = ApiErrorResponse.builder(HttpStatus.BAD_GATEWAY, "TEST_CODE").message("Test message")
+                                                    .fieldError(new ApiFieldError("FIELD_ERROR_CODE", "testField", "Test Field Message", "bad", "path"))
+                                                    .build();
         JsonContent<ApiErrorResponse> content = tester.write(response);
         assertThat(content).extractingJsonPathStringValue("$.code").isEqualTo("TEST_CODE");
         assertThat(content).extractingJsonPathStringValue("$.message").isEqualTo("Test message");
@@ -50,8 +51,9 @@ class ApiErrorResponseSerializationTest {
 
     @Test
     void testSerializationWithFieldErrorWithNullRejectedValue() throws IOException {
-        ApiErrorResponse response = new ApiErrorResponse(HttpStatus.BAD_GATEWAY, "TEST_CODE", "Test message");
-        response.addFieldError(new ApiFieldError("FIELD_ERROR_CODE", "testField", "Test Field Message", null, "path"));
+        ApiErrorResponse response = ApiErrorResponse.builder(HttpStatus.BAD_GATEWAY, "TEST_CODE").message("Test message")
+                                                    .fieldError(new ApiFieldError("FIELD_ERROR_CODE", "testField", "Test Field Message", null, "path"))
+                                                    .build();
         JsonContent<ApiErrorResponse> content = tester.write(response);
         assertThat(content).extractingJsonPathStringValue("$.code").isEqualTo("TEST_CODE");
         assertThat(content).extractingJsonPathStringValue("$.message").isEqualTo("Test message");
@@ -67,22 +69,25 @@ class ApiErrorResponseSerializationTest {
     @DirtiesContext
     void testSerializationLeavesOutPathWhenDisabled() throws IOException {
         properties.setAddPathToError(false);
-        ApiErrorResponse response = new ApiErrorResponse(HttpStatus.BAD_GATEWAY, "TEST_CODE", "Test message");
-        response.addFieldError(new ApiFieldError("FIELD_ERROR_CODE", "testField", "Test Field Message", null, null));
+        ApiErrorResponse response = ApiErrorResponse.builder(HttpStatus.BAD_GATEWAY, "TEST_CODE").message("Test message")
+                                                    .fieldError(new ApiFieldError("FIELD_ERROR_CODE", "testField", "Test Field Message", null, null))
+                                                    .build();
         assertThat(tester.write(response).getJson()).doesNotContain("\"path\"");
     }
 
     @Test
     void testSerializationWithPropertyThatHasTheNameOfAStandardField() throws IOException {
-        ApiErrorResponse response = new ApiErrorResponse(HttpStatus.BAD_GATEWAY, "TEST_CODE", "Test message");
-        response.addErrorProperty("message", "Message from property");
+        ApiErrorResponse response = ApiErrorResponse.builder(HttpStatus.BAD_GATEWAY, "TEST_CODE").message("Test message")
+                                                    .property("message", "Message from property")
+                                                    .build();
         assertThat(tester.write(response).getJson()).isEqualTo("{\"code\":\"TEST_CODE\",\"message\":\"Message from property\"}");
     }
 
     @Test
     void testSerializationWithGlobalError() throws IOException {
-        ApiErrorResponse response = new ApiErrorResponse(HttpStatus.BAD_GATEWAY, "TEST_CODE", "Test message");
-        response.addGlobalError(new ApiGlobalError("GLOBAL_ERROR_CODE", "Test Global Message"));
+        ApiErrorResponse response = ApiErrorResponse.builder(HttpStatus.BAD_GATEWAY, "TEST_CODE").message("Test message")
+                                                    .globalError(new ApiGlobalError("GLOBAL_ERROR_CODE", "Test Global Message"))
+                                                    .build();
         JsonContent<ApiErrorResponse> content = tester.write(response);
         assertThat(content).extractingJsonPathStringValue("$.code").isEqualTo("TEST_CODE");
         assertThat(content).extractingJsonPathStringValue("$.message").isEqualTo("Test message");
@@ -93,9 +98,10 @@ class ApiErrorResponseSerializationTest {
 
     @Test
     void testSerializationWithErrorProperty() throws IOException {
-        ApiErrorResponse response = new ApiErrorResponse(HttpStatus.BAD_GATEWAY, "TEST_CODE", "Test message");
-        response.addErrorProperty("property1", "stringValue");
-        response.addErrorProperty("property2", 15);
+        ApiErrorResponse response = ApiErrorResponse.builder(HttpStatus.BAD_GATEWAY, "TEST_CODE").message("Test message")
+                                                    .property("property1", "stringValue")
+                                                    .property("property2", 15)
+                                                    .build();
         JsonContent<ApiErrorResponse> content = tester.write(response);
         assertThat(content).extractingJsonPathStringValue("$.code").isEqualTo("TEST_CODE");
         assertThat(content).extractingJsonPathStringValue("$.message").isEqualTo("Test message");
@@ -106,8 +112,9 @@ class ApiErrorResponseSerializationTest {
 
     @Test
     void testSerializationWithErrorPropertyThatIsNull() throws IOException {
-        ApiErrorResponse response = new ApiErrorResponse(HttpStatus.BAD_GATEWAY, "TEST_CODE", "Test message");
-        response.addErrorProperty("property1", null);
+        ApiErrorResponse response = ApiErrorResponse.builder(HttpStatus.BAD_GATEWAY, "TEST_CODE").message("Test message")
+                                                    .property("property1", null)
+                                                    .build();
         JsonContent<ApiErrorResponse> content = tester.write(response);
         assertThat(content).extractingJsonPathStringValue("$.code").isEqualTo("TEST_CODE");
         assertThat(content).extractingJsonPathStringValue("$.message").isEqualTo("Test message");
@@ -119,7 +126,7 @@ class ApiErrorResponseSerializationTest {
     @DirtiesContext(methodMode = DirtiesContext.MethodMode.AFTER_METHOD)
     void testHttpStatusInJsonResponse() throws IOException {
         properties.setHttpStatusInJsonResponse(true);
-        ApiErrorResponse response = new ApiErrorResponse(HttpStatus.BAD_REQUEST, "TEST_CODE", "Test message");
+        ApiErrorResponse response = ApiErrorResponse.builder(HttpStatus.BAD_REQUEST, "TEST_CODE").message("Test message").build();
 
         JsonContent<ApiErrorResponse> content = tester.write(response);
         assertThat(content).extractingJsonPathNumberValue("$.status").isEqualTo(400);
@@ -127,7 +134,7 @@ class ApiErrorResponseSerializationTest {
 
     @Test
     void testHttpStatusInJsonResponseDisabledByDefault() throws IOException {
-        ApiErrorResponse response = new ApiErrorResponse(HttpStatus.BAD_REQUEST, "TEST_CODE", "Test message");
+        ApiErrorResponse response = ApiErrorResponse.builder(HttpStatus.BAD_REQUEST, "TEST_CODE").message("Test message").build();
 
         JsonContent<ApiErrorResponse> content = tester.write(response);
         assertThat(content).doesNotHaveJsonPath("$.status");
@@ -153,7 +160,7 @@ class ApiErrorResponseSerializationTest {
 
         @Test
         void testSerializationWithCustomMessageFieldName() throws IOException {
-            JsonContent<ApiErrorResponse> content = tester.write(new ApiErrorResponse(HttpStatus.BAD_GATEWAY, "TEST_CODE", "Test message"));
+            JsonContent<ApiErrorResponse> content = tester.write(ApiErrorResponse.builder(HttpStatus.BAD_GATEWAY, "TEST_CODE").message("Test message").build());
             assertThat(content).extractingJsonPathStringValue("$.errorCode").isEqualTo("TEST_CODE");
             assertThat(content).extractingJsonPathStringValue("$.description").isEqualTo("Test message");
             assertThat(content).doesNotHaveJsonPath("$.httpStatus");
@@ -161,8 +168,9 @@ class ApiErrorResponseSerializationTest {
 
         @Test
         void testSerializationWithFieldError() throws IOException {
-            ApiErrorResponse response = new ApiErrorResponse(HttpStatus.BAD_GATEWAY, "TEST_CODE", "Test message");
-            response.addFieldError(new ApiFieldError("FIELD_ERROR_CODE", "testField", "Test Field Message", "bad", "path"));
+            ApiErrorResponse response = ApiErrorResponse.builder(HttpStatus.BAD_GATEWAY, "TEST_CODE").message("Test message")
+                                                        .fieldError(new ApiFieldError("FIELD_ERROR_CODE", "testField", "Test Field Message", "bad", "path"))
+                                                        .build();
             JsonContent<ApiErrorResponse> content = tester.write(response);
             assertThat(content).extractingJsonPathStringValue("$.errorCode").isEqualTo("TEST_CODE");
             assertThat(content).extractingJsonPathStringValue("$.description").isEqualTo("Test message");
@@ -176,8 +184,9 @@ class ApiErrorResponseSerializationTest {
 
         @Test
         void testSerializationWithGlobalError() throws IOException {
-            ApiErrorResponse response = new ApiErrorResponse(HttpStatus.BAD_GATEWAY, "TEST_CODE", "Test message");
-            response.addGlobalError(new ApiGlobalError("GLOBAL_ERROR_CODE", "Test Global Message"));
+            ApiErrorResponse response = ApiErrorResponse.builder(HttpStatus.BAD_GATEWAY, "TEST_CODE").message("Test message")
+                                                        .globalError(new ApiGlobalError("GLOBAL_ERROR_CODE", "Test Global Message"))
+                                                        .build();
             JsonContent<ApiErrorResponse> content = tester.write(response);
             assertThat(content).extractingJsonPathStringValue("$.errorCode").isEqualTo("TEST_CODE");
             assertThat(content).extractingJsonPathStringValue("$.description").isEqualTo("Test message");

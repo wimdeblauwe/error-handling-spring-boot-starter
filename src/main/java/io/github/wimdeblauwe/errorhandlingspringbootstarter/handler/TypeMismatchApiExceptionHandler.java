@@ -28,14 +28,13 @@ public class TypeMismatchApiExceptionHandler extends AbstractApiExceptionHandler
     @Override
     public ApiErrorResponse handle(ErrorContext context) {
         Throwable exception = context.exception();
-        ApiErrorResponse response = new ApiErrorResponse(getHttpStatus(exception, HttpStatus.BAD_REQUEST),
-                                                         getErrorCode(exception),
-                                                         getErrorMessage(exception));
+        ApiErrorResponse.Builder response = ApiErrorResponse.builder(getHttpStatus(exception, HttpStatus.BAD_REQUEST), getErrorCode(exception))
+                                                            .message(getErrorMessage(exception));
         TypeMismatchException ex = (TypeMismatchException) exception;
-        response.addErrorProperty("property", getPropertyName(ex));
-        response.addErrorProperty("rejectedValue", ex.getValue());
-        response.addErrorProperty("expectedType", ex.getRequiredType() != null ? ex.getRequiredType().getName() : null);
-        return response;
+        response.property("property", getPropertyName(ex));
+        response.property("rejectedValue", ex.getValue());
+        response.property("expectedType", ex.getRequiredType() != null ? ex.getRequiredType().getName() : null);
+        return response.build();
     }
 
     @Nullable

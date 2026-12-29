@@ -64,9 +64,9 @@ public class IntegrationTest {
     @Test
     void testSse() throws Exception {
         MvcResult result = mockMvc.perform(get("/integration-test/sse")
-                                                      .accept(MediaType.TEXT_EVENT_STREAM))
-                                     .andExpect(request().asyncStarted())
-                                     .andReturn();
+                                                   .accept(MediaType.TEXT_EVENT_STREAM))
+                                  .andExpect(request().asyncStarted())
+                                  .andReturn();
 
         mockMvc.perform(asyncDispatch(result))
                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
@@ -84,22 +84,12 @@ public class IntegrationTest {
     static class ResponseCustomizerConfiguration {
         @Bean
         public ApiErrorResponseCustomizer timestampErrorResponseCustomizer() {
-            return new ApiErrorResponseCustomizer() {
-                @Override
-                public void customize(ApiErrorResponse response) {
-                    response.addErrorProperty("instant", Instant.now());
-                }
-            };
+            return (response, context) -> response.property("instant", Instant.now());
         }
 
         @Bean
         public ApiErrorResponseCustomizer applicationErrorResponseCustomizer() {
-            return new ApiErrorResponseCustomizer() {
-                @Override
-                public void customize(ApiErrorResponse response) {
-                    response.addErrorProperty("currentApplication", "test-app");
-                }
-            };
+            return (response, context) -> response.property("currentApplication", "test-app");
         }
     }
 

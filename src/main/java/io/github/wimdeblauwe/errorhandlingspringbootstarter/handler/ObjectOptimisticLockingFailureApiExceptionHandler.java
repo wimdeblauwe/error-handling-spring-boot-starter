@@ -27,12 +27,11 @@ public class ObjectOptimisticLockingFailureApiExceptionHandler extends AbstractA
     @Override
     public ApiErrorResponse handle(ErrorContext context) {
         Throwable exception = context.exception();
-        ApiErrorResponse response = new ApiErrorResponse(getHttpStatus(exception, HttpStatus.CONFLICT),
-                                                         getErrorCode(exception),
-                                                         getErrorMessage(exception));
+        ApiErrorResponse.Builder response = ApiErrorResponse.builder(getHttpStatus(exception, HttpStatus.CONFLICT), getErrorCode(exception))
+                                                            .message(getErrorMessage(exception));
         ObjectOptimisticLockingFailureException ex = (ObjectOptimisticLockingFailureException) exception;
-        response.addErrorProperty("identifier", ex.getIdentifier());
-        response.addErrorProperty("persistentClassName", ex.getPersistentClassName());
-        return response;
+        response.property("identifier", ex.getIdentifier());
+        response.property("persistentClassName", ex.getPersistentClassName());
+        return response.build();
     }
 }

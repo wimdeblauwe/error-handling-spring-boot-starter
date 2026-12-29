@@ -37,7 +37,8 @@ public class HandlerMethodValidationExceptionHandler extends AbstractApiExceptio
         Throwable ex = context.exception();
         // The exception itself has status 500 for an invalid return value, but this handler has always returned 400
         HttpStatusCode httpStatus = httpStatusMapper.getConfiguredHttpStatus(ex).orElse(HttpStatus.BAD_REQUEST);
-        var response = new ApiErrorResponse(httpStatus, getErrorCode(ex), getErrorMessage(ex));
+        ApiErrorResponse.Builder response = ApiErrorResponse.builder(httpStatus, getErrorCode(ex))
+                                                            .message(getErrorMessage(ex));
         var validationException = (HandlerMethodValidationException) ex;
         List<? extends MessageSourceResolvable> errors = validationException.getAllErrors();
 
@@ -49,7 +50,7 @@ public class HandlerMethodValidationExceptionHandler extends AbstractApiExceptio
                         errorMessageMapper.getErrorMessage(fieldError.getCode(), fieldError.getDefaultMessage()),
                         fieldError.getRejectedValue(),
                         null);
-                response.addFieldError(apiFieldError);
+                response.fieldError(apiFieldError);
             } else {
                 var lastCode = Optional.ofNullable(error.getCodes())
                                        .filter(codes -> codes.length > 0)
@@ -59,11 +60,11 @@ public class HandlerMethodValidationExceptionHandler extends AbstractApiExceptio
                     var apiGlobalErrorMessage = new ApiGlobalError(
                             errorCodeMapper.getErrorCode(lastCode),
                             errorMessageMapper.getErrorMessage(lastCode, error.getDefaultMessage()));
-                    response.addGlobalError(apiGlobalErrorMessage);
+                    response.globalError(apiGlobalErrorMessage);
                 }
             }
         });
 
-        return response;
+        return response.build();
     }
 }

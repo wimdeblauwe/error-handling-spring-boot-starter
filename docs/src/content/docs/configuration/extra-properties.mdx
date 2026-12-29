@@ -136,7 +136,7 @@ The resulting response when the method returns `null`:
 ## Customize every response
 
 The previous methods can only be used if you have access to the source code of the exception class.
-If you want to add some property globally for all exceptions, also those from libraries you import, then you can implement an `ApiErrorResponseCustomizer`.
+If you want to change the response for all exceptions, also those from libraries you import, then you can implement an `ApiErrorResponseCustomizer`.
 
 For example, suppose you want to add a timestamp to all error responses.
 You can do so by declaring the following bean:
@@ -144,12 +144,7 @@ You can do so by declaring the following bean:
 ```java
     @Bean
     public ApiErrorResponseCustomizer timestampErrorResponseCustomizer() {
-        return new ApiErrorResponseCustomizer() {
-            @Override
-            public void customize(ApiErrorResponse response) {
-                response.addErrorProperty("instant", Instant.now());
-            }
-        };
+        return (response, context) -> response.property("instant", Instant.now());
     }
 ```
 
@@ -163,5 +158,20 @@ An example resulting response could look like this:
 }
 ```
 
+A customizer can also change or remove the other parts of the response, and use the exception and the request:
+
+```java
+    @Bean
+    public ApiErrorResponseCustomizer serverErrorResponseCustomizer() {
+        return (response, context) -> {
+            if (response.httpStatus().is5xxServerError()) {
+                response.message("Something went wrong on our side")
+                        .property("path", context.path());
+            }
+        };
+    }
+```
+
 You can declare multiple such beans in your application.
-If one of them throws an exception, that exception is logged and the response is returned without the changes of that bean.
+They run in the order of their `@Order` annotation.
+If one of them throws an exception, that exception is logged and the response is returned without any of the changes of that bean.

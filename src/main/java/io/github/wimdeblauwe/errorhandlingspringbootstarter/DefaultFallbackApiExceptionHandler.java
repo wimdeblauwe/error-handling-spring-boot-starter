@@ -18,7 +18,7 @@ import java.beans.PropertyDescriptor;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 
@@ -45,15 +45,15 @@ public class DefaultFallbackApiExceptionHandler implements FallbackApiExceptionH
         String errorCode = errorCodeMapper.getErrorCode(exception);
         String errorMessage = errorMessageMapper.getErrorMessage(exception);
 
-        ApiErrorResponse response = new ApiErrorResponse(statusCode, errorCode, errorMessage);
-        response.addErrorProperties(getMethodResponseErrorProperties(exception));
-        response.addErrorProperties(getFieldResponseErrorProperties(exception));
+        ApiErrorResponse.Builder response = ApiErrorResponse.builder(statusCode, errorCode).message(errorMessage);
+        getMethodResponseErrorProperties(exception).forEach(response::property);
+        getFieldResponseErrorProperties(exception).forEach(response::property);
 
-        return response;
+        return response.build();
     }
 
     private Map<String, @Nullable Object> getFieldResponseErrorProperties(Throwable exception) {
-        Map<String, @Nullable Object> result = new HashMap<>();
+        Map<String, @Nullable Object> result = new LinkedHashMap<>();
         ReflectionUtils.doWithFields(exception.getClass(), field -> {
             if (field.isAnnotationPresent(ResponseErrorProperty.class)) {
                 try {
@@ -71,7 +71,7 @@ public class DefaultFallbackApiExceptionHandler implements FallbackApiExceptionH
     }
 
     private Map<String, @Nullable Object> getMethodResponseErrorProperties(Throwable exception) {
-        Map<String, @Nullable Object> result = new HashMap<>();
+        Map<String, @Nullable Object> result = new LinkedHashMap<>();
         Class<? extends Throwable> exceptionClass = exception.getClass();
         ReflectionUtils.doWithMethods(exceptionClass, method -> {
             if (method.isAnnotationPresent(ResponseErrorProperty.class)

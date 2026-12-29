@@ -34,6 +34,7 @@ import java.util.stream.Stream;
 
 import static io.github.wimdeblauwe.errorhandlingspringbootstarter.ErrorContexts.contextOf;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.entry;
 
 /**
  * Uses only the auto-configuration, like an application does. Tests that scan the package of the library also
@@ -96,16 +97,32 @@ class ServletErrorHandlingConfigurationTest {
 
     @Test
     void failingCustomizerDoesNotHideTheOriginalException(CapturedOutput output) {
-        contextRunner.withBean("failingCustomizer", ApiErrorResponseCustomizer.class, () -> response -> {
+        contextRunner.withBean("failingCustomizer", ApiErrorResponseCustomizer.class, () -> (response, context) -> {
+                         response.message("Half finished").property("halfFinished", true);
                          throw new IllegalStateException("Error in customizer");
                      })
-                     .withBean("workingCustomizer", ApiErrorResponseCustomizer.class, () -> response -> response.addErrorProperty("extra", "value"))
+                     .withBean("workingCustomizer", ApiErrorResponseCustomizer.class, () -> (response, context) -> response.property("extra", "value"))
                      .run(context -> {
                          ApiErrorResponse response = context.getBean(ErrorHandlingFacade.class).handle(contextOf(new RuntimeException("Original error")));
 
                          assertThat(response.getMessage()).isEqualTo("Original error");
-                         assertThat(response.getProperties()).containsEntry("extra", "value");
+                         assertThat(response.getProperties()).containsExactly(entry("extra", "value"));
                          assertThat(output).contains("Error in customizer", "Original error");
+                     });
+    }
+
+    @Test
+    void customizerCanChangeEverything() {
+        contextRunner.withBean(ApiErrorResponseCustomizer.class, () -> (response, context) -> response
+                             .httpStatus(HttpStatus.BAD_GATEWAY)
+                             .code("CHANGED_" + response.code())
+                             .message(context.exception().getMessage() + " on " + context.path()))
+                     .run(context -> {
+                         ApiErrorResponse response = context.getBean(ErrorHandlingFacade.class).handle(contextOf(new RuntimeException("Error")));
+
+                         assertThat(response.getHttpStatus()).isEqualTo(HttpStatus.BAD_GATEWAY);
+                         assertThat(response.getCode()).isEqualTo("CHANGED_RUNTIME");
+                         assertThat(response.getMessage()).isEqualTo("Error on /test");
                      });
     }
 

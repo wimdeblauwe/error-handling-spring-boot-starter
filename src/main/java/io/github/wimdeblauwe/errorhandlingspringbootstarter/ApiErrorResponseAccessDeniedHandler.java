@@ -75,7 +75,7 @@ public class ApiErrorResponseAccessDeniedHandler implements AccessDeniedHandler 
         String code = errorCodeMapper.getErrorCode(exception);
         String message = errorMessageMapper.getErrorMessage(exception);
 
-        return new ApiErrorResponse(httpStatus, code, message);
+        return ApiErrorResponse.builder(httpStatus, code).message(message).build();
     }
 
 }

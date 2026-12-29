@@ -27,7 +27,10 @@ class DefaultErrorHandlingFacade implements ErrorHandlingFacade {
 
         for (ApiErrorResponseCustomizer responseCustomizer : responseCustomizers) {
             try {
-                responseCustomizer.customize(errorResponse);
+                // Each customizer gets its own builder, so the changes of one that fails halfway are not used
+                ApiErrorResponse.Builder builder = errorResponse.toBuilder();
+                responseCustomizer.customize(builder, context);
+                errorResponse = builder.build();
             } catch (RuntimeException e) {
                 // Continue, so the exception we are handling is still logged and the client still gets a response
                 LOGGER.error("Error response customizer {} failed", responseCustomizer.getClass().getName(), e);
