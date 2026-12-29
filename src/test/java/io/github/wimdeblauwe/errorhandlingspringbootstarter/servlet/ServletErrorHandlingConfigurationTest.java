@@ -2,6 +2,7 @@ package io.github.wimdeblauwe.errorhandlingspringbootstarter.servlet;
 
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.*;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.HttpResponseStatusFromExceptionMapper;
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.RestClientResponseExceptionHttpResponseStatusFromExceptionMapper;
 import jakarta.validation.ConstraintViolationException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -22,6 +23,7 @@ import org.springframework.context.support.DefaultMessageSourceResolvable;
 import org.springframework.core.MethodParameter;
 import org.springframework.core.annotation.AliasFor;
 import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -42,6 +44,8 @@ import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
@@ -272,6 +276,16 @@ class ServletErrorHandlingConfigurationTest {
                          }
                      })
                      .run(context -> assertHttpStatus(context, new ResponseStatusException(HttpStatus.GONE), HttpStatus.I_AM_A_TEAPOT));
+    }
+
+    @Test
+    void statusOfAFailedRestClientCallIsNotCopied() {
+        HttpClientErrorException exception = HttpClientErrorException.create(HttpStatus.UNAUTHORIZED, "Unauthorized", HttpHeaders.EMPTY, new byte[0], null);
+        contextRunner.run(context -> assertHttpStatus(context, exception, HttpStatus.INTERNAL_SERVER_ERROR));
+        contextRunner.withPropertyValues("error.handling.http-statuses[" + RestClientResponseException.class.getName() + "]=BAD_GATEWAY")
+                     .run(context -> assertHttpStatus(context, exception, HttpStatus.BAD_GATEWAY));
+        contextRunner.withBean(RestClientResponseExceptionHttpResponseStatusFromExceptionMapper.class)
+                     .run(context -> assertHttpStatus(context, exception, HttpStatus.UNAUTHORIZED));
     }
 
     @Test

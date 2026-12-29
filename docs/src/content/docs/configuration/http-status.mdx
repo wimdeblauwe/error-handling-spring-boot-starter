@@ -47,7 +47,6 @@ The values are the enum values from [`org.springframework.http.HttpStatus`](http
 Exceptions that implement Spring's [`ErrorResponse`](https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/web/ErrorResponse.html) interface contain the wanted response status.
 These are [`ResponseStatusException`](https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/web/server/ResponseStatusException.html), [`ErrorResponseException`](https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/web/ErrorResponseException.html) and almost all exceptions of Spring MVC and Spring WebFlux itself.
 The library will automatically use that response status in the returned response.
-The same goes for a [`RestClientResponseException`](https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/web/client/RestClientResponseException.html).
 
 As an example, when a `MethodNotAllowedException` is thrown, this is the resulting JSON:
 
@@ -84,9 +83,30 @@ class CustomHttpResponseStatusFromExceptionMapper implements HttpResponseStatusF
 ```
 :::
 
+## Failed calls to other services
+
+When a call with `RestClient`, `RestTemplate` or `WebClient` fails, the response is a _500 Internal Server Error_, whatever the status of the failed call was.
+That status says something about the call to the other service, and not about the request of your client.
+For instance, a client that gets a 401 might log its user out, while only the credentials for the other service are wrong.
+
+Set a status with [the properties](#via-properties) if you want another one:
+
+```properties
+error.handling.http-statuses.org.springframework.web.client.RestClientResponseException=bad_gateway
+```
+
+To copy the status of a failed call with `RestClient` or `RestTemplate`, declare this bean:
+
+```java
+    @Bean
+    public RestClientResponseExceptionHttpResponseStatusFromExceptionMapper restClientStatusMapper() {
+        return new RestClientResponseExceptionHttpResponseStatusFromExceptionMapper();
+    }
+```
+
 ## Response headers
 
-The headers that such an exception contains are added to the response.
+The headers that an exception of Spring [contains](#from-the-exception-instance) are added to the response.
 For example, the response for an unsupported method has the `Allow` header, and the one for an unsupported media type has the `Accept` header.
 
 Use an `ApiErrorResponseCustomizer` or a [custom handler](../../exception-handling/custom-handlers/) to set headers for other exceptions:

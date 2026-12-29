@@ -4,14 +4,15 @@ import io.github.wimdeblauwe.errorhandlingspringbootstarter.handler.BindApiExcep
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.handler.HandlerMethodValidationExceptionHandler;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.handler.HttpMessageNotReadableApiExceptionHandler;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.handler.TypeMismatchApiExceptionHandler;
-import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.*;
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.ErrorCodeMapper;
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.ErrorMessageMapper;
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.HttpResponseStatusFromExceptionMapper;
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.HttpStatusMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.core.env.ConfigurableEnvironment;
-import org.springframework.web.client.RestClientResponseException;
 
 import java.util.List;
 
@@ -46,12 +47,6 @@ public abstract class AbstractErrorHandlingConfiguration {
     public HttpStatusMapper httpStatusMapper(ErrorHandlingProperties properties,
                                              List<HttpResponseStatusFromExceptionMapper> httpResponseStatusFromExceptionMapperList) {
         return new HttpStatusMapper(properties, httpResponseStatusFromExceptionMapperList);
-    }
-
-    @Bean
-    @ConditionalOnClass(RestClientResponseException.class)
-    public RestClientResponseExceptionHttpResponseStatusFromExceptionMapper restClientResponseExceptionHttpResponseStatusFromExceptionMapper() {
-        return new RestClientResponseExceptionHttpResponseStatusFromExceptionMapper();
     }
 
     @Bean
