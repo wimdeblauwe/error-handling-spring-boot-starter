@@ -12,8 +12,8 @@ import java.io.IOException;
  * Use this {@link AccessDeniedHandler} implementation if you want to have a consistent response
  * with how this library works when the user is not allowed to access a resource.
  * <p>
- * The library does not configure this automatically. So you need to manually add
- * this to your security configuration. For example:
+ * The library configures this automatically if {@code error.handling.servlet.handle-security-exceptions} is
+ * {@code true}. Without that property, you need to add this to your security configuration. For example:
  *
  * <pre>
  *     public class WebSecurityConfiguration {

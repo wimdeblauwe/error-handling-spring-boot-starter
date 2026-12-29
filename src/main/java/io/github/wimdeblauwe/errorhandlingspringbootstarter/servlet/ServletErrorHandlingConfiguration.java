@@ -5,6 +5,7 @@ import io.github.wimdeblauwe.errorhandlingspringbootstarter.handler.MissingReque
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.ErrorCodeMapper;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.ErrorMessageMapper;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.HttpStatusMapper;
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.security.ServletSecurityErrorHandlingConfiguration;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -23,6 +24,7 @@ import tools.jackson.databind.ObjectMapper;
 @ConditionalOnProperty(value = "error.handling.enabled", matchIfMissing = true)
 @Import({ValidationErrorHandlingConfiguration.class,
         SpringSecurityErrorHandlingConfiguration.class,
+        ServletSecurityErrorHandlingConfiguration.class,
         SpringOrmErrorHandlingConfiguration.class})
 public class ServletErrorHandlingConfiguration extends AbstractErrorHandlingConfiguration {
 

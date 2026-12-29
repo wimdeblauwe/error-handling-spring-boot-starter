@@ -281,12 +281,25 @@ public class ErrorHandlingProperties {
          */
         private boolean handleFilterExceptions = false;
 
+        /**
+         * Whether requests that Spring Security rejects before they reach a controller get a response of this library.
+         */
+        private boolean handleSecurityExceptions = false;
+
         public boolean isHandleFilterExceptions() {
             return handleFilterExceptions;
         }
 
         public void setHandleFilterExceptions(boolean handleFilterExceptions) {
             this.handleFilterExceptions = handleFilterExceptions;
+        }
+
+        public boolean isHandleSecurityExceptions() {
+            return handleSecurityExceptions;
+        }
+
+        public void setHandleSecurityExceptions(boolean handleSecurityExceptions) {
+            this.handleSecurityExceptions = handleSecurityExceptions;
         }
     }
 

@@ -26,12 +26,43 @@ The HTTP status depends on the type of the exception:
 
 You can [configure another status](../../configuration/http-status/) for each of them.
 
-## AuthenticationEntryPoint
+## Requests that Spring Security rejects
 
 By default, the library will not provide a response when Spring Security rejects a request before it reaches a controller.
+Set this property to `true` to change that in a servlet application:
 
-There is however a class `io.github.wimdeblauwe.errorhandlingspringbootstarter.security.UnauthorizedEntryPoint` that you can configure in your own security configuration to get the expected behaviour.
+```properties
+error.handling.servlet.handle-security-exceptions=true
+```
+
 The response is then the same as for an exception from a controller, including your customizers, the logging and the [Problem Detail format](../../guides/problem-detail/).
+
+This sets the `authenticationEntryPoint` and the `accessDeniedHandler` of `exceptionHandling` for every `SecurityFilterChain`.
+If you set one of them in your own security configuration, then yours is used.
+
+:::caution
+Don't use the property if users log in with a form or with OAuth2 in the browser.
+They would get a JSON response instead of the login page.
+:::
+
+Some authentication mechanisms have their own entry point for wrong credentials, which the property does not change.
+For HTTP Basic, set it like this:
+
+```java {4-5}
+    @Bean
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, ServletErrorHandler servletErrorHandler) {
+        http.authorizeHttpRequests(customizer -> customizer.anyRequest().authenticated());
+        http.httpBasic(customizer -> customizer
+                .authenticationEntryPoint(new UnauthorizedEntryPoint(servletErrorHandler)));
+        return http.build();
+    }
+```
+
+The next sections show how to configure the classes yourself, for example to use them in only one `SecurityFilterChain`.
+
+## AuthenticationEntryPoint
+
+The class `io.github.wimdeblauwe.errorhandlingspringbootstarter.security.UnauthorizedEntryPoint` gives the response for a request without valid credentials.
 
 First, define the class as a Spring bean.
 Second, set the bean as the entrypoint.
@@ -132,6 +163,7 @@ You can perfectly combine the `AccessDeniedHandler` with the `UnauthorizedEntryP
 ## WebFlux
 
 `UnauthorizedEntryPoint` and `ApiErrorResponseAccessDeniedHandler` are for servlet applications only.
+The same goes for the `error.handling.servlet.handle-security-exceptions` property.
 In a WebFlux application you don't need a class from the library: return the exception with `Mono.error()`, and the library handles it like any other exception.
 
 ```java {5-12}
