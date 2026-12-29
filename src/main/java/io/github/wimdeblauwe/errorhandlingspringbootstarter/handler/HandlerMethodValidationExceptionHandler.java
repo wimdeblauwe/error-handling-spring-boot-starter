@@ -10,7 +10,6 @@ import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.HttpStatusMap
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.MessageSourceResolvable;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.HttpStatusCode;
 import org.springframework.validation.FieldError;
 import org.springframework.validation.method.ParameterErrors;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
@@ -36,11 +35,14 @@ public class HandlerMethodValidationExceptionHandler extends AbstractApiExceptio
     @Override
     public ApiErrorResponse handle(ErrorContext context) {
         Throwable ex = context.exception();
-        // The exception itself has status 500 for an invalid return value, but this handler has always returned 400
-        HttpStatusCode httpStatus = httpStatusMapper.getConfiguredHttpStatus(ex).orElse(HttpStatus.BAD_REQUEST);
-        ApiErrorResponse.Builder response = ApiErrorResponse.builder(httpStatus, getErrorCode(ex))
+        // The exception itself has status 500 for an invalid return value, and 400 for invalid arguments
+        ApiErrorResponse.Builder response = ApiErrorResponse.builder(getHttpStatus(ex, HttpStatus.BAD_REQUEST), getErrorCode(ex))
                                                             .message(getErrorMessage(ex));
         var validationException = (HandlerMethodValidationException) ex;
+        if (validationException.isForReturnValue()) {
+            // The errors are about data of the server. The client can't do anything about them and should not see that data
+            return response.build();
+        }
         validationException.getParameterValidationResults().forEach(result -> {
             // The errors of ParameterErrors are about the fields or the class of the argument, not about the argument itself
             String parameterName = result instanceof ParameterErrors ? null : result.getMethodParameter().getParameterName();

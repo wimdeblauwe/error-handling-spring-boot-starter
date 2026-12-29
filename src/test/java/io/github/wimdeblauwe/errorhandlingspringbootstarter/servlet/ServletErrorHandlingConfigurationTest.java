@@ -189,7 +189,7 @@ class ServletErrorHandlingConfigurationTest {
         return Stream.of(
                 Arguments.of(new ConstraintViolationException(Set.of()), HttpStatus.BAD_REQUEST),
                 Arguments.of(handlerMethodValidationException(0), HttpStatus.BAD_REQUEST),
-                Arguments.of(handlerMethodValidationException(-1), HttpStatus.BAD_REQUEST),
+                Arguments.of(handlerMethodValidationException(-1), HttpStatus.INTERNAL_SERVER_ERROR),
                 Arguments.of(new MissingServletRequestParameterException("name", "String"), HttpStatus.BAD_REQUEST),
                 Arguments.of(new TypeMismatchException("abc", Integer.class), HttpStatus.BAD_REQUEST),
                 Arguments.of(new ConversionNotSupportedException("abc", Integer.class, null), HttpStatus.INTERNAL_SERVER_ERROR),
@@ -205,6 +205,16 @@ class ServletErrorHandlingConfigurationTest {
                 Arguments.of(new InternalAuthenticationServiceException("test"), HttpStatus.INTERNAL_SERVER_ERROR),
                 Arguments.of(new AccessDeniedException("test"), HttpStatus.FORBIDDEN),
                 Arguments.of(new MissingCsrfTokenException("test"), HttpStatus.FORBIDDEN));
+    }
+
+    @Test
+    void errorsOfAnInvalidReturnValueAreNotInTheResponse() {
+        contextRunner.run(context -> {
+            ErrorHandlingFacade facade = context.getBean(ErrorHandlingFacade.class);
+
+            assertThat(facade.handle(contextOf(handlerMethodValidationException(0))).getGlobalErrors()).hasSize(1);
+            assertThat(facade.handle(contextOf(handlerMethodValidationException(-1))).getGlobalErrors()).isEmpty();
+        });
     }
 
     @Test

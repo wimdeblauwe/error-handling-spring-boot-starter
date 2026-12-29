@@ -60,6 +60,12 @@ public class MyExampleController {
 You need to add the `org.springframework.validation.annotation.Validated` annotation on the _controller_ class, otherwise the validation annotations on the request parameter will not work.
 :::
 
+### Return value
+
+The return value of a controller method can have validation annotations too.
+If it is invalid, then the response is a _500 Internal Server Error_, because the server made the mistake and not the client.
+The errors are not in the response, since they are about data of the server.
+
 ## Class mapped to request parameters
 
 When using `@Valid` in the parameter of a controller method for a class that is mapped to request parameters.
