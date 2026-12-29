@@ -27,7 +27,9 @@ public class ErrorMessageMapper {
     }
 
     public Optional<String> getErrorMessageIfConfiguredInProperties(Throwable exception) {
-        return Optional.ofNullable(getErrorMessageFromProperties(exception.getClass()));
+        // An empty value in the properties resets to the default message
+        return Optional.ofNullable(getErrorMessageFromProperties(exception.getClass()))
+                       .filter(message -> hasText(message));
     }
 
     @Nullable

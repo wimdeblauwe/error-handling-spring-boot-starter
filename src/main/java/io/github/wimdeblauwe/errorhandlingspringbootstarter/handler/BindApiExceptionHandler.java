@@ -48,7 +48,7 @@ public class BindApiExceptionHandler extends AbstractApiExceptionHandler {
         BindingResult bindingResult = (BindingResult) exception;
         ApiErrorResponse response = new ApiErrorResponse(getHttpStatus(exception, HttpStatus.BAD_REQUEST),
                                                          getErrorCode(exception),
-                                                         getMessage(bindingResult));
+                                                         getMessage(exception, bindingResult));
         if (bindingResult.hasFieldErrors()) {
             bindingResult.getFieldErrors().stream()
                          .map(fieldError -> new ApiFieldError(getCode(fieldError),
@@ -82,8 +82,9 @@ public class BindApiExceptionHandler extends AbstractApiExceptionHandler {
         return errorMessageMapper.getErrorMessage(fieldSpecificCode, Objects.requireNonNull(code), fieldError.getDefaultMessage());
     }
 
-    private String getMessage(BindingResult bindingResult) {
-        return "Validation failed for object='" + bindingResult.getObjectName() + "'. Error count: " + bindingResult.getErrorCount();
+    private String getMessage(Throwable exception, BindingResult bindingResult) {
+        return errorMessageMapper.getErrorMessageIfConfiguredInProperties(exception)
+                                 .orElseGet(() -> "Validation failed for object='" + bindingResult.getObjectName() + "'. Error count: " + bindingResult.getErrorCount());
     }
 
     @Nullable

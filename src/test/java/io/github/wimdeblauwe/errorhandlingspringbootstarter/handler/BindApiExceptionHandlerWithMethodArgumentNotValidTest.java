@@ -62,6 +62,20 @@ class BindApiExceptionHandlerWithMethodArgumentNotValidTest {
 
     @Test
     @WithMockUser
+    void testTopLevelErrorMessageOverride(@Autowired ErrorHandlingProperties properties) throws Exception {
+        properties.getMessages().put("org.springframework.web.bind.MethodArgumentNotValidException", "The request is not valid");
+        mockMvc.perform(post("/test/validation")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"value2\": \"\"}")
+                                .with(csrf()))
+               .andExpect(status().isBadRequest())
+               .andExpect(jsonPath("message").value("The request is not valid"))
+               .andExpect(jsonPath("fieldErrors", hasSize(2)))
+        ;
+    }
+
+    @Test
+    @WithMockUser
     void testErrorCodeOverride(@Autowired ErrorHandlingProperties properties) throws Exception {
         properties.getCodes().put("org.springframework.web.bind.MethodArgumentNotValidException", "ARG_NOT_VALID");
         mockMvc.perform(post("/test/validation")
