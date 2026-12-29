@@ -6,6 +6,19 @@ description: Choose which exceptions are logged, with or without stack trace, an
 The library will log a single line to the configured logging output for each Exception that is handled.
 This behaviour can be changed to log either nothing at all (`NO_LOGGING`), or to log full stack traces (`WITH_STACKTRACE`) via the `error.handling.exception-logging` property.
 
+For validation errors on a request body or model attribute, the line shows which fields are invalid and why:
+
+```text
+Validation failed for object='createUserRequest'. Error count: 2 [name: size must be between 10 and 2147483647 (Size), email: must not be blank (NotBlank)]
+```
+
+The rejected values are left out, because they can contain passwords or personal data.
+
+:::caution
+A full stack trace starts with the original exception message, and that message does contain the rejected values.
+Keep this in mind if you enable stack traces for validation exceptions.
+:::
+
 ## Stack traces for some exceptions
 
 If you want to keep logging minimal, but still have a full stacktrace for some exceptions, then you can use the `error.handling.full-stacktrace-classes` property like this:

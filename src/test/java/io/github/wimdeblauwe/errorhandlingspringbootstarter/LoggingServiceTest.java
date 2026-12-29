@@ -8,6 +8,9 @@ import org.springframework.boot.logging.LogLevel;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.HttpStatus;
+import org.springframework.validation.BindException;
+import org.springframework.validation.FieldError;
+import org.springframework.validation.ObjectError;
 
 import java.util.List;
 import java.util.Map;
@@ -216,6 +219,25 @@ class LoggingServiceTest {
 
             assertThat(output.getAll()).contains("Stacktrace test");
             assertThat(output.getAll()).contains("java.lang.RuntimeException");
+        }
+
+        @Test
+        void shouldNotLogRejectedValuesOfValidationErrors(CapturedOutput output) {
+            BindException exception = new BindException(new Object(), "user");
+            exception.addError(new FieldError("user", "password", "s3cret", false, new String[]{"Pattern"}, null, "must match \".{8,}\""));
+            exception.addError(new FieldError("user", "age", "abc", true, new String[]{"typeMismatch"}, null, "For input string: \"abc\""));
+            exception.addError(new FieldError("user", "tags[a\nb]", "x", false, new String[]{"Size"}, null, "too short"));
+            exception.addError(new ObjectError("user", new String[]{"ValidUser"}, null, "Invalid user"));
+
+            loggingService.logException(new ApiErrorResponse(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "Test message"), exception);
+
+            assertThat(output.getAll())
+                    .contains("Validation failed for object='user'. Error count: 4 ["
+                                      + "password: must match \".{8,}\" (Pattern), "
+                                      + "age: could not be converted to the required type (typeMismatch), "
+                                      + "tags[a b]: too short (Size), "
+                                      + "Invalid user (ValidUser)]")
+                    .doesNotContain("s3cret", "abc");
         }
 
         @Test

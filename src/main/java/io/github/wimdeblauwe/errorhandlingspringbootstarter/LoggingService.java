@@ -1,11 +1,16 @@
 package io.github.wimdeblauwe.errorhandlingspringbootstarter;
 
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.logging.LogLevel;
 import org.springframework.http.HttpStatusCode;
+import org.springframework.validation.BindingResult;
+import org.springframework.validation.FieldError;
+import org.springframework.validation.ObjectError;
 
 import java.util.Map;
+import java.util.stream.Collectors;
 
 public class LoggingService {
     private static final Logger LOGGER = LoggerFactory.getLogger(LoggingService.class);
@@ -64,17 +69,44 @@ public class LoggingService {
                 }
             }
         } else {
+            String message = getLogMessage(exception);
             switch (logLevel) {
-                case TRACE -> LOGGER.trace(exception.getMessage());
-                case DEBUG -> LOGGER.debug(exception.getMessage());
-                case INFO -> LOGGER.info(exception.getMessage());
-                case WARN -> LOGGER.warn(exception.getMessage());
-                case ERROR, FATAL -> LOGGER.error(exception.getMessage());
+                case TRACE -> LOGGER.trace(message);
+                case DEBUG -> LOGGER.debug(message);
+                case INFO -> LOGGER.info(message);
+                case WARN -> LOGGER.warn(message);
+                case ERROR, FATAL -> LOGGER.error(message);
                 case OFF -> {
                     // no-op
                 }
             }
         }
+    }
+
+    /**
+     * The message of a binding exception contains the rejected values. Those can be passwords or personal data, so
+     * they should not end up in the logging.
+     */
+    @Nullable
+    private static String getLogMessage(Throwable exception) {
+        if (exception instanceof BindingResult bindingResult) {
+            String errors = bindingResult.getAllErrors().stream()
+                                         .map(LoggingService::describeError)
+                                         .collect(Collectors.joining(", "));
+            return "Validation failed for object='%s'. Error count: %d [%s]"
+                    .formatted(bindingResult.getObjectName(), bindingResult.getErrorCount(), errors)
+                    .replaceAll("\\R", " ");
+        }
+        return exception.getMessage();
+    }
+
+    private static String describeError(ObjectError error) {
+        if (error instanceof FieldError fieldError) {
+            // The default message of a binding failure contains the value that could not be converted
+            String message = fieldError.isBindingFailure() ? "could not be converted to the required type" : fieldError.getDefaultMessage();
+            return "%s: %s (%s)".formatted(fieldError.getField(), message, fieldError.getCode());
+        }
+        return "%s (%s)".formatted(error.getDefaultMessage(), error.getCode());
     }
 
     private void doStandardFallbackLogging(HttpStatusCode httpStatus, Throwable exception) {
