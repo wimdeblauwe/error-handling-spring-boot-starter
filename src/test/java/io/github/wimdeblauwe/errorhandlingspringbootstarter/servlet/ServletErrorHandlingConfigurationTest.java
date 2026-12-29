@@ -239,6 +239,44 @@ class ServletErrorHandlingConfigurationTest {
         assertThat(context.getBean(ErrorHandlingFacade.class).handle(contextOf(exception)).getHttpStatus()).isEqualTo(httpStatus);
     }
 
+    @Test
+    void generatedCodesAreReadable() {
+        contextRunner.run(context -> {
+            assertCode(context, new SQLGrammarException(), "SQL_GRAMMAR");
+            assertCode(context, new OAuth2LoginException(), "OAUTH2_LOGIN");
+            assertCode(context, new Http404Exception(), "HTTP404");
+            assertCode(context, new IOException(), "IO");
+            assertCode(context, new Exception(), "EXCEPTION");
+            assertCode(context, new IllegalStateException() {
+            }, "ILLEGAL_STATE");
+        });
+        contextRunner.withPropertyValues("error.handling.default-code-strategy=fully-qualified-name")
+                     .run(context -> assertCode(context, new IllegalStateException() {
+                     }, "java.lang.IllegalStateException"));
+    }
+
+    static class SQLGrammarException extends RuntimeException {
+    }
+
+    static class OAuth2LoginException extends RuntimeException {
+    }
+
+    static class Http404Exception extends RuntimeException {
+    }
+
+    @Test
+    void problemDetailTypeHasTheSameWordsAsTheCode() {
+        Map.of("SQL_GRAMMAR", "sql-grammar",
+               "OAUTH2_LOGIN", "oauth2-login",
+               "OAuth2Login", "oauth2-login",
+               "SQLGrammar", "sql-grammar",
+               "HTTP2ERROR", "http2error",
+               "my code", "my-code")
+           .forEach((code, type) -> contextRunner.run(context -> assertThat(
+                   context.getBean(ProblemDetailFactory.class).build(ApiErrorResponse.builder(HttpStatus.BAD_REQUEST, code).build()).getType())
+                   .hasToString(type)));
+    }
+
     @ResponseStatus(HttpStatus.NOT_FOUND)
     @ResponseErrorCode("NOT_FOUND_CODE")
     static class NotFoundException extends RuntimeException {

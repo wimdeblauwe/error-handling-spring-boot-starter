@@ -6,6 +6,7 @@ description: Choose the code in the response, for exceptions and for validation 
 ## Error code style
 
 By default, the name of the `Exception` class, without its package and the `Exception` suffix, is converted to ALL_CAPS to be used as the `code` in the response.
+An acronym is one word, so `SQLGrammarException` becomes `SQL_GRAMMAR` and `OAuth2LoginException` becomes `OAUTH2_LOGIN`.
 
 If you like to use the plain full qualified name style for the codes, then specify this property:
 

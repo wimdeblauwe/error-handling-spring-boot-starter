@@ -1,5 +1,6 @@
 package io.github.wimdeblauwe.errorhandlingspringbootstarter;
 
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.CodeWords;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.ProblemDetail;
 import org.springframework.stereotype.Component;
@@ -114,9 +115,7 @@ public class ProblemDetailFactory {
             return input;
         }
 
-        return input
-                .replaceAll("([a-z])([A-Z])", "$1-$2")  // camelCase boundaries
-                .replaceAll("([A-Z])([A-Z][a-z])", "$1-$2")  // handle acronyms
+        return CodeWords.separate(input, "-")
                 .replaceAll("\\s+", "-")  // spaces to hyphens
                 .replace("_", "-")  // underscores to hyphens
                 .toLowerCase(Locale.ROOT);

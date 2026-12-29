@@ -25,9 +25,10 @@ public class ErrorCodeMapper {
         if (code != null) {
             return code;
         }
+        Class<?> namedClass = getNamedClass(exception);
         return switch (properties.getDefaultCodeStrategy()) {
-            case FULLY_QUALIFIED_NAME -> exception.getClass().getName();
-            case ALL_CAPS -> convertToAllCaps(exception.getClass().getSimpleName());
+            case FULLY_QUALIFIED_NAME -> namedClass.getName();
+            case ALL_CAPS -> convertToAllCaps(namedClass.getSimpleName());
         };
     }
 
@@ -81,9 +82,17 @@ public class ErrorCodeMapper {
     }
 
     private String convertToAllCaps(String exceptionClassName) {
-        String result = exceptionClassName.replaceFirst("Exception$", "");
-        result = result.replaceAll("([a-z])([A-Z]+)", "$1_$2").toUpperCase(Locale.ENGLISH);
-        return result;
+        // The suffix stays when there is nothing else, for java.lang.Exception itself
+        String result = exceptionClassName.replaceFirst("(?<=.)Exception$", "");
+        return CodeWords.separate(result, "_").toUpperCase(Locale.ENGLISH);
+    }
+
+    /**
+     * An anonymous class has no name that means something to a client, so the code comes from its superclass.
+     */
+    private static Class<?> getNamedClass(Throwable exception) {
+        Class<?> result = exception.getClass();
+        return result.isAnonymousClass() ? result.getSuperclass() : result;
     }
 
     @Nullable
