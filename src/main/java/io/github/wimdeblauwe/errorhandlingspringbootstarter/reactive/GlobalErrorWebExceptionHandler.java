@@ -62,6 +62,15 @@ public class GlobalErrorWebExceptionHandler extends DefaultErrorWebExceptionHand
     }
 
     /**
+     * Does nothing. Spring Boot logs each 500 here, but the {@link ErrorHandlingFacade} already logged it according to the
+     * logging properties.
+     */
+    @Override
+    protected void logError(ServerRequest request, ServerResponse response, Throwable throwable) {
+        // no-op
+    }
+
+    /**
      * This is not up to the {@link ReactiveResponseFactory}, so a factory of the application can't forget the headers.
      */
     private static void addHeaders(HttpHeaders headers, ServerResponse response, ServerHttpResponse httpResponse) {

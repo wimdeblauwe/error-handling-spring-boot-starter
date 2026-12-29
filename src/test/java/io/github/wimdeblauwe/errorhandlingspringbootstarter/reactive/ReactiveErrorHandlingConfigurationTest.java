@@ -1,5 +1,8 @@
 package io.github.wimdeblauwe.errorhandlingspringbootstarter.reactive;
 
+import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.junit.jupiter.api.extension.ExtendWith;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.ApiErrorResponse;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.ApiErrorResponseCustomizer;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.ApiExceptionHandler;
@@ -28,6 +31,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Uses only the auto-configuration, like an application does. Tests that scan the package of the library also
  * find classes that the auto-configuration forgets to register.
  */
+@ExtendWith(OutputCaptureExtension.class)
 class ReactiveErrorHandlingConfigurationTest {
 
     private final ReactiveWebApplicationContextRunner contextRunner = new ReactiveWebApplicationContextRunner()
@@ -96,5 +100,26 @@ class ReactiveErrorHandlingConfigurationTest {
             assertThat(context.exception()).isSameAs(exception);
             assertThat(context.path()).isEqualTo("/users/42");
         });
+    }
+
+    @Test
+    void serverErrorIsLoggedOnce(CapturedOutput output) {
+        RuntimeException exception = new RuntimeException("Error in controller");
+        contextRunner.run(context -> context.getBean(GlobalErrorWebExceptionHandler.class)
+                                            .handle(MockServerWebExchange.from(MockServerHttpRequest.get("/users/42")), exception)
+                                            .block());
+
+        assertThat(output).containsOnlyOnce("java.lang.RuntimeException: Error in controller")
+                          .contains("GET /users/42 failed with 500 RUNTIME (RuntimeException)");
+    }
+
+    @Test
+    void loggingPropertiesAlsoApplyToServerErrors(CapturedOutput output) {
+        contextRunner.withPropertyValues("error.handling.logging.detail=none")
+                     .run(context -> context.getBean(GlobalErrorWebExceptionHandler.class)
+                                            .handle(MockServerWebExchange.from(MockServerHttpRequest.get("/users/42")), new RuntimeException("Not logged"))
+                                            .block());
+
+        assertThat(output).doesNotContain("Not logged");
     }
 }
