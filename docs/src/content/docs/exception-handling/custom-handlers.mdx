@@ -46,6 +46,10 @@ It is the same for servlet and WebFlux applications:
 There is also the `io.github.wimdeblauwe.errorhandlingspringbootstarter.handler.AbstractApiExceptionHandler` implementation that you can use as a base class.
 :::
 
+If several handlers can handle an exception, the first one is used.
+Set the order with `@Order`, on the class or on the `@Bean` method.
+Without it, your own handlers come before the ones of the library.
+
 ## Example
 
 As an example, imagine you want to add the first-level cause of an Exception.

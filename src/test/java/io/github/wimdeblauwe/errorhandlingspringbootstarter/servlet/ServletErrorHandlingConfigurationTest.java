@@ -12,8 +12,11 @@ import org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration;
 import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
 import org.springframework.core.MethodParameter;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -182,6 +185,52 @@ class ServletErrorHandlingConfigurationTest {
                          assertThat(response.getCode()).isEqualTo("CHANGED_RUNTIME");
                          assertThat(response.getMessage()).isEqualTo("Error on /test");
                      });
+    }
+
+    @Test
+    void handlersRunInOrder() {
+        contextRunner.withUserConfiguration(OrderedHandlers.class)
+                     .run(context -> assertThat(context.getBean(ErrorHandlingFacade.class).handle(contextOf(new RuntimeException("Error"))).getCode())
+                             .isEqualTo("ORDER_ON_BEAN_METHOD"));
+    }
+
+    @Configuration
+    static class OrderedHandlers {
+        @Bean
+        ApiExceptionHandler orderOnClass() {
+            return new HandlerWithOrder();
+        }
+
+        @Bean
+        @Order(1)
+        ApiExceptionHandler orderOnBeanMethod() {
+            return new HandlerWithoutOrder("ORDER_ON_BEAN_METHOD");
+        }
+    }
+
+    @Order(2)
+    static class HandlerWithOrder extends HandlerWithoutOrder {
+        HandlerWithOrder() {
+            super("ORDER_ON_CLASS");
+        }
+    }
+
+    static class HandlerWithoutOrder implements ApiExceptionHandler {
+        private final String code;
+
+        HandlerWithoutOrder(String code) {
+            this.code = code;
+        }
+
+        @Override
+        public boolean canHandle(ErrorContext context) {
+            return true;
+        }
+
+        @Override
+        public ApiErrorResponse handle(ErrorContext context) {
+            return ApiErrorResponse.builder(HttpStatus.BAD_REQUEST, code).build();
+        }
     }
 
     @Test

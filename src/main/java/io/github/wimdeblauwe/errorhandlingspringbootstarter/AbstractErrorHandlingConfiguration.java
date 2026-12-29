@@ -10,7 +10,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
-import org.springframework.core.annotation.AnnotationAwareOrderComparator;
 import org.springframework.web.client.RestClientResponseException;
 
 import java.util.List;
@@ -26,7 +25,6 @@ public abstract class AbstractErrorHandlingConfiguration {
                                                    List<LoggingServiceFilter> loggingServiceFilters,
                                                    List<ApiErrorResponseCustomizer> responseCustomizers,
                                                    List<ExceptionReporter> reporters) {
-        handlers.sort(AnnotationAwareOrderComparator.INSTANCE);
         LOGGER.info("Error Handling Spring Boot Starter active with {} handlers", handlers.size());
         LOGGER.debug("Handlers: {}", handlers);
 
