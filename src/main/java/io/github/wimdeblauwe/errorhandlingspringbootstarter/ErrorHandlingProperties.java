@@ -1,13 +1,12 @@
 package io.github.wimdeblauwe.errorhandlingspringbootstarter;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.logging.LogLevel;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 @ConfigurationProperties("error.handling")
@@ -19,26 +18,6 @@ public class ErrorHandlingProperties {
     private boolean enabled = true;
 
     private JsonFieldNames jsonFieldNames = new JsonFieldNames();
-
-    /**
-     * How exceptions are logged.
-     */
-    private ExceptionLogging exceptionLogging = ExceptionLogging.MESSAGE_ONLY;
-
-    /**
-     * Exception classes that are always logged with a stack trace.
-     */
-    private List<Class<? extends Throwable>> fullStacktraceClasses = new ArrayList<>();
-
-    /**
-     * HTTP statuses that are always logged with a stack trace, such as 500, 50x or 5xx.
-     */
-    private List<String> fullStacktraceHttpStatuses = new ArrayList<>();
-
-    /**
-     * Log level by HTTP status, such as 500, 50x or 5xx.
-     */
-    private Map<String, LogLevel> logLevels = new HashMap<>();
 
     /**
      * How the code in the response is derived from the name of the exception class, for exceptions without a
@@ -93,6 +72,8 @@ public class ErrorHandlingProperties {
      */
     private boolean problemDetailConvertToKebabCase = true;
 
+    private Logging logging = new Logging();
+
     private Servlet servlet = new Servlet();
 
     public boolean isEnabled() {
@@ -109,38 +90,6 @@ public class ErrorHandlingProperties {
 
     public void setJsonFieldNames(JsonFieldNames jsonFieldNames) {
         this.jsonFieldNames = jsonFieldNames;
-    }
-
-    public ExceptionLogging getExceptionLogging() {
-        return exceptionLogging;
-    }
-
-    public void setExceptionLogging(ExceptionLogging exceptionLogging) {
-        this.exceptionLogging = exceptionLogging;
-    }
-
-    public List<Class<? extends Throwable>> getFullStacktraceClasses() {
-        return fullStacktraceClasses;
-    }
-
-    public void setFullStacktraceClasses(List<Class<? extends Throwable>> fullStacktraceClasses) {
-        this.fullStacktraceClasses = fullStacktraceClasses;
-    }
-
-    public List<String> getFullStacktraceHttpStatuses() {
-        return fullStacktraceHttpStatuses;
-    }
-
-    public void setFullStacktraceHttpStatuses(List<String> fullStacktraceHttpStatuses) {
-        this.fullStacktraceHttpStatuses = fullStacktraceHttpStatuses;
-    }
-
-    public Map<String, LogLevel> getLogLevels() {
-        return logLevels;
-    }
-
-    public void setLogLevels(Map<String, LogLevel> logLevels) {
-        this.logLevels = logLevels;
     }
 
     public DefaultCodeStrategy getDefaultCodeStrategy() {
@@ -199,6 +148,14 @@ public class ErrorHandlingProperties {
         this.addPathToError = addPathToError;
     }
 
+    public Logging getLogging() {
+        return logging;
+    }
+
+    public void setLogging(Logging logging) {
+        this.logging = logging;
+    }
+
     public Servlet getServlet() {
         return servlet;
     }
@@ -231,12 +188,6 @@ public class ErrorHandlingProperties {
         this.problemDetailConvertToKebabCase = problemDetailConvertToKebabCase;
     }
 
-    public enum ExceptionLogging {
-        NO_LOGGING,
-        MESSAGE_ONLY,
-        WITH_STACKTRACE
-    }
-
     public enum DefaultCodeStrategy {
         /**
          * The name of the class with its package, such as com.example.UserNotFoundException.
@@ -246,6 +197,109 @@ public class ErrorHandlingProperties {
          * The name of the class in capitals without the Exception suffix, such as USER_NOT_FOUND.
          */
         ALL_CAPS
+    }
+
+    public enum LogDetail {
+        /**
+         * Log the message and the stack trace.
+         */
+        STACKTRACE,
+        /**
+         * Log one line with the message.
+         */
+        MESSAGE,
+        /**
+         * Log nothing.
+         */
+        NONE
+    }
+
+    public static class Logging {
+        /**
+         * How much to log for an exception. When not set, only the message is logged.
+         */
+        @Nullable
+        private LogDetail detail;
+
+        /**
+         * How much to log by HTTP status. The key is a status such as 404, or a range such as 40x or 4xx. Wins over
+         * logging.detail.
+         */
+        private Map<String, LogDetail> detailByHttpStatus = new HashMap<>();
+
+        /**
+         * How much to log by exception class. The key is the fully qualified name of the class. Wins over
+         * logging.detail-by-http-status.
+         */
+        private Map<String, LogDetail> detailByException = new HashMap<>();
+
+        /**
+         * The log level. When not set, everything is logged on ERROR.
+         */
+        @Nullable
+        private LogLevel level;
+
+        /**
+         * Log level by HTTP status. The key is a status such as 404, or a range such as 40x or 4xx. Wins over
+         * logging.level.
+         */
+        private Map<String, LogLevel> levelByHttpStatus = new HashMap<>();
+
+        /**
+         * Log level by exception class. The key is the fully qualified name of the class. Wins over
+         * logging.level-by-http-status.
+         */
+        private Map<String, LogLevel> levelByException = new HashMap<>();
+
+        @Nullable
+        public LogDetail getDetail() {
+            return detail;
+        }
+
+        public void setDetail(@Nullable LogDetail detail) {
+            this.detail = detail;
+        }
+
+        public Map<String, LogDetail> getDetailByHttpStatus() {
+            return detailByHttpStatus;
+        }
+
+        public void setDetailByHttpStatus(Map<String, LogDetail> detailByHttpStatus) {
+            this.detailByHttpStatus = detailByHttpStatus;
+        }
+
+        public Map<String, LogDetail> getDetailByException() {
+            return detailByException;
+        }
+
+        public void setDetailByException(Map<String, LogDetail> detailByException) {
+            this.detailByException = detailByException;
+        }
+
+        @Nullable
+        public LogLevel getLevel() {
+            return level;
+        }
+
+        public void setLevel(@Nullable LogLevel level) {
+            this.level = level;
+        }
+
+        public Map<String, LogLevel> getLevelByHttpStatus() {
+            return levelByHttpStatus;
+        }
+
+        public void setLevelByHttpStatus(Map<String, LogLevel> levelByHttpStatus) {
+            this.levelByHttpStatus = levelByHttpStatus;
+        }
+
+        public Map<String, LogLevel> getLevelByException() {
+            return levelByException;
+        }
+
+        public void setLevelByException(Map<String, LogLevel> levelByException) {
+            this.levelByException = levelByException;
+        }
     }
 
     public static class Servlet {

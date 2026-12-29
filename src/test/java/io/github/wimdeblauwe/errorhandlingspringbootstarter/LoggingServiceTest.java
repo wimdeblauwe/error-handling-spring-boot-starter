@@ -1,5 +1,6 @@
 package io.github.wimdeblauwe.errorhandlingspringbootstarter;
 
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.ErrorHandlingProperties.LogDetail;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -101,7 +102,7 @@ class LoggingServiceTest {
 
         @Test
         void shouldLogWithFullStacktraceForConfiguredClass(CapturedOutput output) {
-            properties.setFullStacktraceClasses(List.of(IllegalArgumentException.class));
+            properties.getLogging().setDetailByException(Map.of("java.lang.IllegalArgumentException", LogDetail.STACKTRACE));
             ApiErrorResponse errorResponse = ApiErrorResponse.builder(HttpStatus.INTERNAL_SERVER_ERROR, "TEST").message("Test message").build();
             IllegalArgumentException exception = new IllegalArgumentException("Test exception for configured class");
 
@@ -113,7 +114,7 @@ class LoggingServiceTest {
 
         @Test
         void shouldLogWithFullStacktraceForConfiguredHttpStatus(CapturedOutput output) {
-            properties.setFullStacktraceHttpStatuses(List.of("500"));
+            properties.getLogging().setDetailByHttpStatus(Map.of("500", LogDetail.STACKTRACE));
             ApiErrorResponse errorResponse = ApiErrorResponse.builder(HttpStatus.INTERNAL_SERVER_ERROR, "TEST").message("Test message").build();
             RuntimeException exception = new RuntimeException("Test exception for 500 status");
 
@@ -125,7 +126,7 @@ class LoggingServiceTest {
 
         @Test
         void shouldLogWithFullStacktraceForWildcardHttpStatus(CapturedOutput output) {
-            properties.setFullStacktraceHttpStatuses(List.of("40x"));
+            properties.getLogging().setDetailByHttpStatus(Map.of("40x", LogDetail.STACKTRACE));
             ApiErrorResponse errorResponse = ApiErrorResponse.builder(HttpStatus.NOT_FOUND, "TEST").message("Test message").build();
             RuntimeException exception = new RuntimeException("Test exception for 40x wildcard");
 
@@ -137,7 +138,7 @@ class LoggingServiceTest {
 
         @Test
         void shouldLogWithFullStacktraceForDoubleWildcardHttpStatus(CapturedOutput output) {
-            properties.setFullStacktraceHttpStatuses(List.of("4xx"));
+            properties.getLogging().setDetailByHttpStatus(Map.of("4xx", LogDetail.STACKTRACE));
             ApiErrorResponse errorResponse = ApiErrorResponse.builder(HttpStatus.BAD_REQUEST, "TEST").message("Test message").build();
             RuntimeException exception = new RuntimeException("Test exception for 4xx wildcard");
 
@@ -149,8 +150,8 @@ class LoggingServiceTest {
 
         @Test
         void shouldLogAtWarnLevelForConfiguredHttpStatus(CapturedOutput output) {
-            properties.setExceptionLogging(ErrorHandlingProperties.ExceptionLogging.MESSAGE_ONLY);
-            properties.setLogLevels(Map.of("400", LogLevel.WARN));
+            properties.getLogging().setDetail(LogDetail.MESSAGE);
+            properties.getLogging().setLevelByHttpStatus(Map.of("400", LogLevel.WARN));
             ApiErrorResponse errorResponse = ApiErrorResponse.builder(HttpStatus.BAD_REQUEST, "TEST").message("Test message").build();
             RuntimeException exception = new RuntimeException("Warn level message");
 
@@ -162,8 +163,8 @@ class LoggingServiceTest {
 
         @Test
         void shouldLogAtInfoLevelForWildcardHttpStatus(CapturedOutput output) {
-            properties.setExceptionLogging(ErrorHandlingProperties.ExceptionLogging.MESSAGE_ONLY);
-            properties.setLogLevels(Map.of("40x", LogLevel.INFO));
+            properties.getLogging().setDetail(LogDetail.MESSAGE);
+            properties.getLogging().setLevelByHttpStatus(Map.of("40x", LogLevel.INFO));
             ApiErrorResponse errorResponse = ApiErrorResponse.builder(HttpStatus.NOT_FOUND, "TEST").message("Test message").build();
             RuntimeException exception = new RuntimeException("Info level message");
 
@@ -175,8 +176,8 @@ class LoggingServiceTest {
 
         @Test
         void shouldLogAtDebugLevelForDoubleWildcardHttpStatus(CapturedOutput output) {
-            properties.setExceptionLogging(ErrorHandlingProperties.ExceptionLogging.MESSAGE_ONLY);
-            properties.setLogLevels(Map.of("4xx", LogLevel.DEBUG));
+            properties.getLogging().setDetail(LogDetail.MESSAGE);
+            properties.getLogging().setLevelByHttpStatus(Map.of("4xx", LogLevel.DEBUG));
             ApiErrorResponse errorResponse = ApiErrorResponse.builder(HttpStatus.CONFLICT, "TEST").message("Test message").build();
             RuntimeException exception = new RuntimeException("Debug level message");
 
@@ -187,8 +188,8 @@ class LoggingServiceTest {
         }
 
         @Test
-        void shouldNotLogWhenExceptionLoggingIsNoLogging(CapturedOutput output) {
-            properties.setExceptionLogging(ErrorHandlingProperties.ExceptionLogging.NO_LOGGING);
+        void shouldNotLogWhenDetailIsNone(CapturedOutput output) {
+            properties.getLogging().setDetail(LogDetail.NONE);
             ApiErrorResponse errorResponse = ApiErrorResponse.builder(HttpStatus.BAD_REQUEST, "TEST").message("Test message").build();
             RuntimeException exception = new RuntimeException("Should not be logged");
 
@@ -199,7 +200,7 @@ class LoggingServiceTest {
 
         @Test
         void shouldLogMessageOnlyWithoutStacktrace(CapturedOutput output) {
-            properties.setExceptionLogging(ErrorHandlingProperties.ExceptionLogging.MESSAGE_ONLY);
+            properties.getLogging().setDetail(LogDetail.MESSAGE);
             ApiErrorResponse errorResponse = ApiErrorResponse.builder(HttpStatus.BAD_REQUEST, "TEST").message("Test message").build();
             RuntimeException exception = new RuntimeException("Message only test");
 
@@ -211,7 +212,7 @@ class LoggingServiceTest {
 
         @Test
         void shouldLogWithStacktraceWhenConfigured(CapturedOutput output) {
-            properties.setExceptionLogging(ErrorHandlingProperties.ExceptionLogging.WITH_STACKTRACE);
+            properties.getLogging().setDetail(LogDetail.STACKTRACE);
             ApiErrorResponse errorResponse = ApiErrorResponse.builder(HttpStatus.BAD_REQUEST, "TEST").message("Test message").build();
             RuntimeException exception = new RuntimeException("Stacktrace test");
 
@@ -242,7 +243,6 @@ class LoggingServiceTest {
 
         @Test
         void shouldDefaultToErrorLevelWhenNoLogLevelConfigured(CapturedOutput output) {
-            properties.setExceptionLogging(ErrorHandlingProperties.ExceptionLogging.MESSAGE_ONLY);
             ApiErrorResponse errorResponse = ApiErrorResponse.builder(HttpStatus.BAD_REQUEST, "TEST").message("Test message").build();
             RuntimeException exception = new RuntimeException("Default error level");
 
@@ -250,12 +250,13 @@ class LoggingServiceTest {
 
             assertThat(output.getAll()).contains("ERROR");
             assertThat(output.getAll()).contains("Default error level");
+            assertThat(output.getAll()).doesNotContain("at io.github.wimdeblauwe");
         }
 
         @Test
         void shouldUseExactStatusMatchBeforeWildcard(CapturedOutput output) {
-            properties.setExceptionLogging(ErrorHandlingProperties.ExceptionLogging.MESSAGE_ONLY);
-            properties.setLogLevels(Map.of("400", LogLevel.WARN, "4xx", LogLevel.DEBUG));
+            properties.getLogging().setDetail(LogDetail.MESSAGE);
+            properties.getLogging().setLevelByHttpStatus(Map.of("400", LogLevel.WARN, "4xx", LogLevel.DEBUG));
             ApiErrorResponse errorResponse = ApiErrorResponse.builder(HttpStatus.BAD_REQUEST, "TEST").message("Test message").build();
             RuntimeException exception = new RuntimeException("Exact match test");
 
@@ -263,6 +264,43 @@ class LoggingServiceTest {
 
             assertThat(output.getAll()).contains("WARN");
             assertThat(output.getAll()).doesNotContain("DEBUG");
+        }
+
+        @Test
+        void exceptionClassWinsOverHttpStatus(CapturedOutput output) {
+            properties.getLogging().setDetail(LogDetail.NONE);
+            properties.getLogging().setDetailByHttpStatus(Map.of("400", LogDetail.STACKTRACE));
+            properties.getLogging().setDetailByException(Map.of("java.lang.IllegalStateException", LogDetail.MESSAGE));
+            properties.getLogging().setLevel(LogLevel.INFO);
+            properties.getLogging().setLevelByHttpStatus(Map.of("400", LogLevel.DEBUG));
+            properties.getLogging().setLevelByException(Map.of("java.lang.IllegalStateException", LogLevel.WARN));
+
+            loggingService.logException(ApiErrorResponse.builder(HttpStatus.BAD_REQUEST, "TEST").build(), new IllegalStateException("By exception"));
+
+            assertThat(output.getAll()).contains("WARN", "By exception")
+                                       .doesNotContain("at io.github.wimdeblauwe");
+        }
+
+        @Test
+        void generalLevelIsUsedForAllExceptions(CapturedOutput output) {
+            properties.getLogging().setLevel(LogLevel.INFO);
+
+            loggingService.logException(ApiErrorResponse.builder(HttpStatus.BAD_REQUEST, "TEST").build(), new RuntimeException("General level"));
+
+            assertThat(output.getAll()).contains("INFO", "General level");
+        }
+
+        @Test
+        void superclassesAreOnlyUsedWhenTheyAreMatched(CapturedOutput output) {
+            properties.getLogging().setDetailByException(Map.of("java.lang.RuntimeException", LogDetail.NONE));
+            ApiErrorResponse errorResponse = ApiErrorResponse.builder(HttpStatus.BAD_REQUEST, "TEST").build();
+
+            loggingService.logException(errorResponse, new IllegalStateException("Exact match"));
+            properties.setMatchSuperclasses(true);
+            loggingService.logException(errorResponse, new IllegalStateException("Superclass match"));
+
+            assertThat(output.getAll()).contains("Exact match")
+                                       .doesNotContain("Superclass match");
         }
     }
 }

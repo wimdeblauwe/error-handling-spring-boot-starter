@@ -21,7 +21,7 @@ import static org.springframework.security.test.web.reactive.server.SecurityMock
         properties = {
                 "spring.main.web-application-type=reactive",
                 "spring.main.allow-bean-definition-overriding=true",
-                "error.handling.full-stacktrace-http-statuses[0]=500"
+                "error.handling.logging.detail-by-http-status.500=stacktrace"
         },
         controllers = ReactiveIntegrationTestRestController.class
 )

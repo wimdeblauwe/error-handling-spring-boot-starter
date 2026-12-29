@@ -3,28 +3,47 @@ package io.github.wimdeblauwe.errorhandlingspringbootstarter;
 import org.jspecify.annotations.Nullable;
 import org.springframework.boot.context.properties.source.ConfigurationPropertyName;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.UnaryOperator;
+import java.util.stream.Collectors;
 
 /**
  * A property of version 5 that no longer exists. The names must match the ones in
  * {@code additional-spring-configuration-metadata.json}.
  *
- * @param name        the name of the property, or the name of a map
+ * @param name        the name of the property, or the name of a map or list
  * @param replacement the name of the new property
+ * @param conversion  converts the old value to what comes after the name of the new property, or null if only the name
+ *                    is different
  */
-record RemovedProperty(ConfigurationPropertyName name, ConfigurationPropertyName replacement) {
+record RemovedProperty(ConfigurationPropertyName name, ConfigurationPropertyName replacement,
+                       @Nullable UnaryOperator<String> conversion) {
 
     static final ConfigurationPropertyName DEFAULT_CODE_STRATEGY = ConfigurationPropertyName.of("error.handling.default-code-strategy");
 
     static final List<RemovedProperty> ALL = List.of(
             renamed("default-error-code-strategy", "default-code-strategy"),
             renamed("search-super-class-hierarchy", "match-superclasses"),
-            renamed("handle-filter-chain-exceptions", "servlet.handle-filter-exceptions"));
+            renamed("handle-filter-chain-exceptions", "servlet.handle-filter-exceptions"),
+            replaced("exception-logging", "logging.detail", value -> switch (normalize(value)) {
+                case "nologging" -> "=none";
+                case "withstacktrace" -> "=stacktrace";
+                default -> "=message";
+            }),
+            replaced("full-stacktrace-classes", "logging.detail-by-exception", value -> "." + value + "=stacktrace"),
+            replaced("full-stacktrace-http-statuses", "logging.detail-by-http-status", value -> "." + value + "=stacktrace"),
+            renamed("log-levels", "logging.level-by-http-status"));
 
     private static RemovedProperty renamed(String name, String replacement) {
+        return replaced(name, replacement, null);
+    }
+
+    private static RemovedProperty replaced(String name, String replacement, @Nullable UnaryOperator<String> conversion) {
         return new RemovedProperty(ConfigurationPropertyName.of("error.handling." + name),
-                                   ConfigurationPropertyName.of("error.handling." + replacement));
+                                   ConfigurationPropertyName.of("error.handling." + replacement),
+                                   conversion);
     }
 
     boolean matches(ConfigurationPropertyName candidate) {
@@ -39,20 +58,23 @@ record RemovedProperty(ConfigurationPropertyName name, ConfigurationPropertyName
     }
 
     /**
-     * Whether the value is one that no longer exists, so that only changing the name is not enough.
+     * Whether changing the name of the property is enough.
      */
-    boolean hasRemovedValue(@Nullable Object value) {
-        return replacement.equals(DEFAULT_CODE_STRATEGY) && isFullQualifiedName(value);
+    boolean isOnlyRenamed(@Nullable Object value) {
+        return conversion == null && !(replacement.equals(DEFAULT_CODE_STRATEGY) && isFullQualifiedName(value));
     }
 
     /**
      * Explains how to configure the same thing now.
      */
     String advice(ConfigurationPropertyName match, @Nullable Object value) {
-        if (hasRemovedValue(value)) {
-            return fullyQualifiedNameAdvice();
+        if (conversion != null) {
+            // A list can also be configured as one value with commas
+            return Arrays.stream(String.valueOf(value).split(","))
+                         .map(element -> replacement + conversion.apply(element.trim()))
+                         .collect(Collectors.joining(" and ", "Use ", ""));
         }
-        return "Use %s=%s".formatted(newName(match), value);
+        return isOnlyRenamed(value) ? "Use %s=%s".formatted(newName(match), value) : fullyQualifiedNameAdvice();
     }
 
     static String fullyQualifiedNameAdvice() {
@@ -60,10 +82,14 @@ record RemovedProperty(ConfigurationPropertyName name, ConfigurationPropertyName
                 .formatted(DEFAULT_CODE_STRATEGY);
     }
 
-    /**
-     * Spring Boot also accepts other notations for the value of an enum, such as full-qualified-name.
-     */
     static boolean isFullQualifiedName(@Nullable Object value) {
-        return value != null && value.toString().replaceAll("[^A-Za-z]", "").toLowerCase(Locale.ROOT).equals("fullqualifiedname");
+        return value != null && normalize(value.toString()).equals("fullqualifiedname");
+    }
+
+    /**
+     * Spring Boot accepts several notations for the value of an enum, such as NO_LOGGING and no-logging.
+     */
+    private static String normalize(String value) {
+        return value.replaceAll("[^A-Za-z]", "").toLowerCase(Locale.ROOT);
     }
 }

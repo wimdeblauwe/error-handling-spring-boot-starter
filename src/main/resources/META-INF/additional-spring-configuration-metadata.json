@@ -30,6 +30,49 @@
         "replacement": "error.handling.servlet.handle-filter-exceptions",
         "since": "6.0.0"
       }
+    },
+    {
+      "name": "error.handling.exception-logging",
+      "type": "java.lang.String",
+      "description": "How exceptions are logged.",
+      "deprecation": {
+        "level": "error",
+        "replacement": "error.handling.logging.detail",
+        "reason": "The values are now none, message and stacktrace.",
+        "since": "6.0.0"
+      }
+    },
+    {
+      "name": "error.handling.full-stacktrace-classes",
+      "type": "java.util.List<java.lang.String>",
+      "description": "Exception classes that are always logged with a stack trace.",
+      "deprecation": {
+        "level": "error",
+        "replacement": "error.handling.logging.detail-by-exception",
+        "reason": "Use the class as the key and stacktrace as the value.",
+        "since": "6.0.0"
+      }
+    },
+    {
+      "name": "error.handling.full-stacktrace-http-statuses",
+      "type": "java.util.List<java.lang.String>",
+      "description": "HTTP statuses that are always logged with a stack trace.",
+      "deprecation": {
+        "level": "error",
+        "replacement": "error.handling.logging.detail-by-http-status",
+        "reason": "Use the status as the key and stacktrace as the value.",
+        "since": "6.0.0"
+      }
+    },
+    {
+      "name": "error.handling.log-levels",
+      "type": "java.util.Map<java.lang.String,org.springframework.boot.logging.LogLevel>",
+      "description": "Log level by HTTP status.",
+      "deprecation": {
+        "level": "error",
+        "replacement": "error.handling.logging.level-by-http-status",
+        "since": "6.0.0"
+      }
     }
   ]
 }

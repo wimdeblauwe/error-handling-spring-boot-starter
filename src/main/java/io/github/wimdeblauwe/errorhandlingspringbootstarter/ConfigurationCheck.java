@@ -48,7 +48,7 @@ class ConfigurationCheck implements BeanFactoryPostProcessor {
                                       List<RemovedPropertiesException.Problem> problems) {
         find(removedProperty, source).forEach((name, property) -> {
             Object value = property.getValue();
-            if (removedProperty.hasRemovedValue(value) || !isMigrated(removedProperty.newName(name), source)) {
+            if (!removedProperty.isOnlyRenamed(value) || !isMigrated(removedProperty.newName(name), source)) {
                 problems.add(new RemovedPropertiesException.Problem(property, removedProperty.advice(name, value)));
             }
         });

@@ -1,5 +1,7 @@
 package io.github.wimdeblauwe.errorhandlingspringbootstarter;
 
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.ErrorHandlingProperties.LogDetail;
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.ErrorHandlingProperties.Logging;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -32,15 +34,17 @@ class LoggingService {
         }
 
         HttpStatusCode httpStatus = errorResponse.getHttpStatus();
-        if (properties.getFullStacktraceClasses().contains(exception.getClass())) {
-            logAccordingToRequestedLogLevel(httpStatus, exception, true);
-        } else if (!properties.getFullStacktraceHttpStatuses().isEmpty()) {
-            boolean alreadyLogged = logFullStacktraceIfNeeded(httpStatus, exception);
-            if (!alreadyLogged) {
-                doStandardFallbackLogging(httpStatus, exception);
+        Logging logging = properties.getLogging();
+        LogDetail detail = findMostSpecific(logging.getDetailByException(), logging.getDetailByHttpStatus(), logging.getDetail(),
+                                            LogDetail.MESSAGE, exception, httpStatus);
+        LogLevel level = findMostSpecific(logging.getLevelByException(), logging.getLevelByHttpStatus(), logging.getLevel(),
+                                          LogLevel.ERROR, exception, httpStatus);
+        switch (detail) {
+            case STACKTRACE -> doLogOnLogLevel(level, exception, true);
+            case MESSAGE -> doLogOnLogLevel(level, exception, false);
+            case NONE -> {
+                // no-op
             }
-        } else {
-            doStandardFallbackLogging(httpStatus, exception);
         }
     }
 
@@ -53,19 +57,26 @@ class LoggingService {
         }
     }
 
-    @SuppressWarnings("NullAway")
-    private void logAccordingToRequestedLogLevel(HttpStatusCode httpStatus, Throwable exception, boolean includeStacktrace) {
-        String httpStatusValue = String.valueOf(httpStatus.value());
-        Map<String, LogLevel> logLevels = properties.getLogLevels();
-        if (logLevels.get(httpStatusValue) != null) {
-            doLogOnLogLevel(logLevels.get(httpStatusValue), exception, includeStacktrace);
-        } else if (logLevels.get(getStatusWithLastNumberAsWildcard(httpStatusValue)) != null) {
-            doLogOnLogLevel(logLevels.get(getStatusWithLastNumberAsWildcard(httpStatusValue)), exception, includeStacktrace);
-        } else if (logLevels.get(getStatusWithLastTwoNumbersAsWildcard(httpStatusValue)) != null) {
-            doLogOnLogLevel(logLevels.get(getStatusWithLastTwoNumbersAsWildcard(httpStatusValue)), exception, includeStacktrace);
-        } else {
-            doLogOnLogLevel(LogLevel.ERROR, exception, includeStacktrace);
+    /**
+     * The order is: exception class, its superclasses if they are matched, 404, 40x, 4xx, the general setting and finally
+     * the default of the library.
+     */
+    private <T> T findMostSpecific(Map<String, T> byException, Map<String, T> byHttpStatus, @Nullable T general, T defaultValue,
+                                   Throwable exception, HttpStatusCode httpStatus) {
+        for (Class<?> type = exception.getClass(); type != null; type = properties.isMatchSuperclasses() ? type.getSuperclass() : null) {
+            T value = byException.get(type.getName());
+            if (value != null) {
+                return value;
+            }
         }
+        String status = String.valueOf(httpStatus.value());
+        for (String key : List.of(status, status.replaceFirst("\\d$", "x"), status.replaceFirst("\\d\\d$", "xx"))) {
+            T value = byHttpStatus.get(key);
+            if (value != null) {
+                return value;
+            }
+        }
+        return general != null ? general : defaultValue;
     }
 
     private void doLogOnLogLevel(LogLevel logLevel, Throwable exception, boolean includeStacktrace) {
@@ -119,38 +130,5 @@ class LoggingService {
             return "%s: %s (%s)".formatted(fieldError.getField(), message, fieldError.getCode());
         }
         return "%s (%s)".formatted(error.getDefaultMessage(), error.getCode());
-    }
-
-    private void doStandardFallbackLogging(HttpStatusCode httpStatus, Throwable exception) {
-        switch (properties.getExceptionLogging()) {
-            case WITH_STACKTRACE -> logAccordingToRequestedLogLevel(httpStatus, exception, true);
-            case MESSAGE_ONLY -> logAccordingToRequestedLogLevel(httpStatus, exception, false);
-            case NO_LOGGING -> {
-            }
-        }
-    }
-
-    private boolean logFullStacktraceIfNeeded(HttpStatusCode httpStatus, Throwable exception) {
-        String httpStatusValue = String.valueOf(httpStatus.value());
-        if (properties.getFullStacktraceHttpStatuses().contains(httpStatusValue)) {
-            logAccordingToRequestedLogLevel(httpStatus, exception, true);
-            return true;
-        } else if (properties.getFullStacktraceHttpStatuses().contains(getStatusWithLastNumberAsWildcard(httpStatusValue))) {
-            logAccordingToRequestedLogLevel(httpStatus, exception, true);
-            return true;
-        } else if (properties.getFullStacktraceHttpStatuses().contains(getStatusWithLastTwoNumbersAsWildcard(httpStatusValue))) {
-            logAccordingToRequestedLogLevel(httpStatus, exception, true);
-            return true;
-        }
-
-        return false;
-    }
-
-    private static String getStatusWithLastTwoNumbersAsWildcard(String httpStatusValue) {
-        return httpStatusValue.replaceFirst("\\d\\d$", "xx");
-    }
-
-    private static String getStatusWithLastNumberAsWildcard(String httpStatusValue) {
-        return httpStatusValue.replaceFirst("\\d$", "x");
     }
 }

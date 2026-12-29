@@ -86,7 +86,7 @@ class ExceptionReporterTest {
 
     @Test
     void reportsExceptionsThatAreNotLogged(CapturedOutput output) {
-        contextRunner.withPropertyValues("error.handling.exception-logging=NO_LOGGING")
+        contextRunner.withPropertyValues("error.handling.logging.detail=none")
                      .run(context -> context.getBean(ErrorHandlingFacade.class).handle(contextOf(new RuntimeException("Logging is off"))));
         contextRunner.withBean(LoggingServiceFilter.class, () -> (response, exception) -> false)
                      .run(context -> context.getBean(ErrorHandlingFacade.class).handle(contextOf(new RuntimeException("Filtered"))));

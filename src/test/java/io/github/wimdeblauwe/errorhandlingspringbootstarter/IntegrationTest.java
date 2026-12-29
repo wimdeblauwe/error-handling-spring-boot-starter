@@ -24,7 +24,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(value = IntegrationTestRestController.class,
         properties = {"spring.main.allow-bean-definition-overriding=true",
-                "error.handling.full-stacktrace-http-statuses[0]=500"})
+                "error.handling.logging.detail-by-http-status.500=stacktrace"})
 @Import({
     IntegrationTest.WebSecurityConfig.class,
     IntegrationTest.ResponseCustomizerConfiguration.class,

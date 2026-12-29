@@ -1,14 +1,17 @@
 package io.github.wimdeblauwe.errorhandlingspringbootstarter;
 
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.ErrorHandlingProperties.LogDetail;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.logging.LogLevel;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.entry;
 
 @ExtendWith(SpringExtension.class)
 @EnableConfigurationProperties(value = ErrorHandlingProperties.class)
@@ -26,7 +29,12 @@ class ErrorHandlingPropertiesTest {
         assertThat(properties.getJsonFieldNames().getMessage()).isEqualTo("description");
         assertThat(properties.getJsonFieldNames().getFieldErrors()).isEqualTo("veldFouten");
         assertThat(properties.getJsonFieldNames().getGlobalErrors()).isEqualTo("globaleFouten");
-        assertThat(properties.getExceptionLogging()).isEqualTo(ErrorHandlingProperties.ExceptionLogging.WITH_STACKTRACE);
+        assertThat(properties.getLogging().getDetail()).isEqualTo(LogDetail.STACKTRACE);
+        assertThat(properties.getLogging().getDetailByHttpStatus()).containsExactly(entry("40x", LogDetail.NONE));
+        assertThat(properties.getLogging().getDetailByException()).containsExactly(entry("java.lang.IllegalArgumentException", LogDetail.MESSAGE));
+        assertThat(properties.getLogging().getLevel()).isEqualTo(LogLevel.INFO);
+        assertThat(properties.getLogging().getLevelByHttpStatus()).containsExactly(entry("500", LogLevel.ERROR));
+        assertThat(properties.getLogging().getLevelByException()).containsExactly(entry("java.lang.IllegalArgumentException", LogLevel.OFF));
         assertThat(properties.getDefaultCodeStrategy()).isEqualTo(ErrorHandlingProperties.DefaultCodeStrategy.FULLY_QUALIFIED_NAME);
         assertThat(properties.isMatchSuperclasses()).isTrue();
         assertThat(properties.getServlet().isHandleFilterExceptions()).isTrue();
@@ -39,9 +47,6 @@ class ErrorHandlingPropertiesTest {
         assertThat(properties.getMessages())
                 .hasSize(1)
                 .hasEntrySatisfying("java.lang.NullPointerException", message -> assertThat(message).isEqualTo("A null pointer was thrown!"));
-        assertThat(properties.getFullStacktraceHttpStatuses())
-                .hasSize(3)
-                .containsExactly("500", "40x", "2xx");
     }
 
 }

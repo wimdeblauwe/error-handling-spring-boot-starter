@@ -15,6 +15,7 @@ import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
 import org.springframework.boot.http.codec.autoconfigure.CodecsAutoConfiguration;
 import org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration;
+import org.springframework.boot.logging.LogLevel;
 import org.springframework.boot.test.context.runner.ReactiveWebApplicationContextRunner;
 import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
 import org.springframework.boot.test.system.CapturedOutput;
@@ -35,8 +36,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.*;
 
 /**
  * Uses only the auto-configuration, like an application does.
@@ -53,6 +53,12 @@ class ConfigurationCheckTest {
             searchSuperClassHierarchy=true         | match-superclasses=true
             handle-filter-chain-exceptions=true    | servlet.handle-filter-exceptions=true
             default-error-code-strategy=ALL_CAPS   | default-code-strategy=ALL_CAPS
+            exception-logging=NO_LOGGING           | logging.detail=none
+            exception-logging=message-only         | logging.detail=message
+            exception-logging=with_stacktrace      | logging.detail=stacktrace
+            full-stacktrace-classes[0]=com.Ex      | logging.detail-by-exception.com.Ex=stacktrace
+            full-stacktrace-http-statuses=5xx, 403 | logging.detail-by-http-status.5xx=stacktrace and error.handling.logging.detail-by-http-status.403=stacktrace
+            log-levels.4xx=WARN                    | logging.level-by-http-status.4xx=WARN
             """)
     void stopsOnRemovedProperty(String removed, String replacement) {
         contextRunner.withPropertyValues("error.handling." + removed)
@@ -108,12 +114,22 @@ class ConfigurationCheckTest {
     void migratorKeepsRenamedPropertiesWorking() {
         try (ConfigurableApplicationContext context = runWithMigrator("--error.handling.search-super-class-hierarchy=true",
                                                                       "--error.handling.handle-filter-chain-exceptions=true",
+                                                                      "--error.handling.log-levels.4xx=WARN",
                                                                       "--error.handling.default-error-code-strategy=ALL_CAPS")) {
             ErrorHandlingProperties properties = context.getBean(ErrorHandlingProperties.class);
             assertThat(properties.isMatchSuperclasses()).isTrue();
             assertThat(properties.getServlet().isHandleFilterExceptions()).isTrue();
+            assertThat(properties.getLogging().getLevelByHttpStatus()).containsExactly(entry("4xx", LogLevel.WARN));
             assertThat(context.containsBean("filterChainExceptionHandlerFilter")).isTrue();
         }
+    }
+
+    @Test
+    void migratorCanNotReplaceOtherProperties() {
+        assertThatThrownBy(() -> runWithMigrator("--error.handling.exception-logging=NO_LOGGING", "--error.handling.log-levels.4xx=WARN"))
+                .isInstanceOf(RemovedPropertiesException.class)
+                .hasMessageContaining("Use error.handling.logging.detail=none")
+                .hasMessageNotContaining("level-by-http-status");
     }
 
     @Test
