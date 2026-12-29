@@ -1,0 +1,55 @@
+---
+title: Report exceptions
+description: Send exceptions to an error tracker, a metrics registry or another external system.
+---
+
+Declare a bean of type `io.github.wimdeblauwe.errorhandlingspringbootstarter.ExceptionReporter` to send exceptions to another system, such as an error tracker:
+
+```java
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.ApiErrorResponse;
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.ErrorContext;
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.ExceptionReporter;
+import org.springframework.stereotype.Component;
+
+@Component
+public class ErrorTrackerReporter implements ExceptionReporter {
+
+    private final ErrorTracker errorTracker;
+
+    public ErrorTrackerReporter(ErrorTracker errorTracker) {
+        this.errorTracker = errorTracker;
+    }
+
+    @Override
+    public void report(ErrorContext context, ApiErrorResponse response) {
+        if (response.getHttpStatus().is5xxServerError()) {
+            errorTracker.send(context.exception());
+        }
+    }
+}
+```
+
+The `ErrorContext` contains the exception, and the method, path and locale of the request.
+The `ApiErrorResponse` is the response for the client, with the changes of all [customizers](../../configuration/extra-properties/#customize-every-response).
+
+## Rules
+
+- You can declare multiple reporters.
+  They run in the order of their `@Order` annotation.
+- A reporter that fails has no effect on the response.
+  The failure is logged and the next reporter is called.
+- The [logging](../../configuration/logging/) settings have no effect on reporters.
+  An exception that is not logged is still reported.
+- Reporters run on the thread that handles the exception, before the response is sent, so the logging context (MDC) is still available.
+  Use your own executor for slow calls.
+  In a WebFlux application, a reporter must not block.
+
+## Which exceptions are reported
+
+Reporters are called for every exception that the library handles:
+
+- Exceptions from classes with `@RestController`, and from [other controllers](../non-rest-controllers/) if you configured that.
+- Exceptions from [servlet filters](../filters/), if `error.handling.handle-filter-chain-exceptions` is `true`.
+- Exceptions from [Spring Security](../spring-security/), if you configured the classes for it.
+- All exceptions in a WebFlux application, unless a part of the response was already sent or the client closed the connection.
+  Spring Boot doesn't pass those to the library.

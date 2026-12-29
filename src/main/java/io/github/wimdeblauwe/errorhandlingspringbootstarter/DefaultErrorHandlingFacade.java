@@ -12,13 +12,15 @@ class DefaultErrorHandlingFacade implements ErrorHandlingFacade {
     private final FallbackApiExceptionHandler fallbackHandler;
     private final LoggingService loggingService;
     private final List<ApiErrorResponseCustomizer> responseCustomizers;
+    private final List<ExceptionReporter> reporters;
 
     DefaultErrorHandlingFacade(List<ApiExceptionHandler> handlers, FallbackApiExceptionHandler fallbackHandler, LoggingService loggingService,
-                               List<ApiErrorResponseCustomizer> responseCustomizers) {
+                               List<ApiErrorResponseCustomizer> responseCustomizers, List<ExceptionReporter> reporters) {
         this.handlers = handlers;
         this.fallbackHandler = fallbackHandler;
         this.loggingService = loggingService;
         this.responseCustomizers = responseCustomizers;
+        this.reporters = reporters;
     }
 
     @Override
@@ -38,8 +40,20 @@ class DefaultErrorHandlingFacade implements ErrorHandlingFacade {
         }
 
         loggingService.logException(errorResponse, context.exception());
+        report(context, errorResponse);
 
         return errorResponse;
+    }
+
+    private void report(ErrorContext context, ApiErrorResponse errorResponse) {
+        for (ExceptionReporter reporter : reporters) {
+            try {
+                reporter.report(context, errorResponse);
+            } catch (Throwable e) {
+                // Also errors, such as a missing class in the library of an error tracker. The client still gets a response
+                LOGGER.error("Exception reporter {} failed", reporter.getClass().getName(), e);
+            }
+        }
     }
 
     private ApiErrorResponse createResponse(ErrorContext context) {

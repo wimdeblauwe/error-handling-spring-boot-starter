@@ -1,7 +1,7 @@
 package io.github.wimdeblauwe.errorhandlingspringbootstarter;
 
 /**
- * The path that every error follows: find the handler, run the customizers and log the exception.
+ * The path that every error follows: find the handler, run the customizers, log the exception and call the reporters.
  */
 public interface ErrorHandlingFacade {
 

@@ -23,6 +23,7 @@ export const sidebar = [
       'exception-handling/non-rest-controllers',
       'exception-handling/filters',
       'exception-handling/custom-handlers',
+      'exception-handling/reporting',
     ],
   },
   {label: 'Guides', items: ['guides/problem-detail', 'guides/openapi']},

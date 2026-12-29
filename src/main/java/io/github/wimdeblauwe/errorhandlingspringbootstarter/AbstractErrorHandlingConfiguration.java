@@ -23,12 +23,13 @@ public abstract class AbstractErrorHandlingConfiguration {
     public ErrorHandlingFacade errorHandlingFacade(List<ApiExceptionHandler> handlers,
                                                    FallbackApiExceptionHandler fallbackHandler,
                                                    LoggingService loggingService,
-                                                   List<ApiErrorResponseCustomizer> responseCustomizers) {
+                                                   List<ApiErrorResponseCustomizer> responseCustomizers,
+                                                   List<ExceptionReporter> reporters) {
         handlers.sort(AnnotationAwareOrderComparator.INSTANCE);
         LOGGER.info("Error Handling Spring Boot Starter active with {} handlers", handlers.size());
         LOGGER.debug("Handlers: {}", handlers);
 
-        return new DefaultErrorHandlingFacade(handlers, fallbackHandler, loggingService, responseCustomizers);
+        return new DefaultErrorHandlingFacade(handlers, fallbackHandler, loggingService, responseCustomizers, reporters);
     }
 
     @Bean

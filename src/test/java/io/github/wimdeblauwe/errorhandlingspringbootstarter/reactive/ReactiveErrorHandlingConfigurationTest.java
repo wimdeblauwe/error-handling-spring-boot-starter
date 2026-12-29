@@ -3,6 +3,7 @@ package io.github.wimdeblauwe.errorhandlingspringbootstarter.reactive;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.ApiErrorResponse;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.ApiExceptionHandler;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.ErrorContext;
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.ExceptionReporter;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.http.codec.autoconfigure.CodecsAutoConfiguration;
@@ -59,6 +60,24 @@ class ReactiveErrorHandlingConfigurationTest {
             assertThat(context.method()).isEqualTo(HttpMethod.PUT);
             assertThat(context.path()).isEqualTo("/users/42");
             assertThat(context.locale()).isEqualTo(Locale.FRENCH);
+        });
+    }
+
+    @Test
+    void reporterIsCalled() {
+        List<ErrorContext> contexts = new ArrayList<>();
+        RuntimeException exception = new RuntimeException("Error in controller");
+        MockServerWebExchange exchange = MockServerWebExchange.from(MockServerHttpRequest.get("/users/42"));
+        contextRunner.withBean("failingReporter", ExceptionReporter.class, () -> (context, response) -> {
+                         throw new IllegalStateException("Error in reporter");
+                     })
+                     .withBean("recorder", ExceptionReporter.class, () -> (context, response) -> contexts.add(context))
+                     .run(context -> context.getBean(GlobalErrorWebExceptionHandler.class).handle(exchange, exception).block());
+
+        assertThat(exchange.getResponse().getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+        assertThat(contexts).singleElement().satisfies(context -> {
+            assertThat(context.exception()).isSameAs(exception);
+            assertThat(context.path()).isEqualTo("/users/42");
         });
     }
 }
