@@ -23,3 +23,16 @@ pnpm run check     # links, headings and Markdown copies of the built site
   that has the section now. When a heading listed there changes, update it; `pnpm run check` tells you.
 - **For coding agents**, every page is also published as Markdown (`configuration/logging.md`), indexed by `llms.txt`
   and collected in `llms-full.txt`.
+
+## Publishing
+
+GitHub Pages serves the site from the `gh-pages` branch, written by `.github/workflows/publish-docs.yml`:
+
+| Path | What |
+|---|---|
+| `/<version>/` | The docs of every release, and the SNAPSHOT of every push to `main` |
+| `/current/` | The newest final release |
+| `/` | Redirects to `/current/` |
+
+It runs from the Build workflow on `main`, from the Release workflow, and by hand with a `ref` to rebuild the docs of a
+tag. Versions up to 5.2.0 and the 4.x versions are the old AsciiDoc docs; they stay as they are.

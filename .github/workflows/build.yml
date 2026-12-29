@@ -1,55 +1,112 @@
 name: Build
 
 on:
+  # main only: a branch with a pull request is built by the pull_request event, which would otherwise run it twice.
   push:
-    branches:
-      - '**'
+    branches: [ main ]
   pull_request:
-    branches:
-      - '**'
+  # The release workflow runs it on main after setting the next development version.
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build:
-    name: "Build with ${{ matrix.java }}"
-    strategy:
-      matrix:
-        java: [ 21 ]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v7
 
-      - name: Setup java ${{ matrix.java }}
-        uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
-          java-version: ${{ matrix.java }}
-          distribution: 'temurin'
+          distribution: temurin
+          java-version: '21'
           cache: maven
 
       - name: Build with Maven
         run: ./mvnw -B -ntp clean verify
 
-      - name: Set Release version env variable
+  docs:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: docs
+    env:
+      # As published, so the check covers the base path in every link.
+      DOCS_BASE: /error-handling-spring-boot-starter/current
+    steps:
+      - uses: actions/checkout@v7
+
+      # pnpm (the version in docs/package.json), Node.js and `pnpm install --frozen-lockfile` in docs/, with the pnpm
+      # store cached on the lockfile.
+      - uses: pnpm/setup@v3
+        with:
+          runtime: node@24
+          working-directory: docs
+          require-lockfile: true
+          cache: true
+          cache-dependency-path: docs/pnpm-lock.yaml
+
+      - name: Build the docs site
+        run: pnpm run build
+
+      - name: Check links, headings and Markdown copies
+        run: pnpm run check
+
+  # Every push to main publishes the docs of its SNAPSHOT to gh-pages (/<version>/). Releases also move /current/
+  # (release.yml calls publish-docs.yml too).
+  publish-docs:
+    needs: [ build, docs ]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+    uses: ./.github/workflows/publish-docs.yml
+
+  # Every build of main recreates the snapshot pre-release on the GitHub releases page: its tag (the pom's version, e.g.
+  # 5.3.0-SNAPSHOT) moves to this commit and the notes list every conventional commit since the last release, i.e. what
+  # the next release would contain. No versions change and nothing goes to Maven Central.
+  early-access:
+    needs: [ build, docs ]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: early-access
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      # JReleaser only makes a pre-release of a SNAPSHOT; a release version would be released for real.
+      - name: Check for a SNAPSHOT version
+        id: version
         run: |
-          echo "RELEASE_VERSION=$(mvn help:evaluate -Dexpression=project.version -q -DforceStdout)" >> $GITHUB_ENV
+          version=$(./mvnw -B -ntp -q help:evaluate -Dexpression=project.version -DforceStdout)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          [[ "$version" == *-SNAPSHOT ]] || echo "::notice::$version is not a SNAPSHOT: no snapshot pre-release"
 
-      - name: GitHub Pages action
-        if: |
-          github.ref == 'refs/heads/master' &&
-           matrix.java == 21
-        uses: peaceiris/actions-gh-pages@v3
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: ./target/generated-docs
-          destination_dir: current
-          exclude_assets: 'img/banner-logo.svg,img/doc-background.svg,img/doc-background-dark.svg'
+      - name: Update the snapshot pre-release
+        if: endsWith(steps.version.outputs.version, '-SNAPSHOT')
+        env:
+          JRELEASER_GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./mvnw -B -ntp jreleaser:release
 
-      - name: GitHub Pages action (versioned dir)
-        if: |
-          github.ref == 'refs/heads/master' &&
-           matrix.java == 21
-        uses: peaceiris/actions-gh-pages@v3
+      - name: Keep the JReleaser output
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
         with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: ./target/generated-docs
-          destination_dir: ${{ env.RELEASE_VERSION }}
-          exclude_assets: 'img/banner-logo.svg,img/doc-background.svg,img/doc-background-dark.svg'
+          name: jreleaser-early-access
+          path: |
+            target/jreleaser/trace.log
+            target/jreleaser/output.properties
+            target/jreleaser/release/CHANGELOG.md
+          if-no-files-found: ignore
+          retention-days: 7

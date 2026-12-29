@@ -1,36 +1,180 @@
 name: Release
+run-name: Release ${{ inputs.release-version }}
 
+# Started by hand from the Actions tab, on main:
+#   1. sets the release version, commits and tags it (e.g. 5.3.0)
+#   2. builds and tests the library and the docs, then pushes the commit and the tag
+#   3. deploys to Maven Central (central-publishing-maven-plugin, waits until published)
+#   4. creates the GitHub release with JReleaser's notes from the conventional commits since the previous release
+#   5. publishes the docs (/<version>/ and /current/)
+#   6. sets the next development version, commits it and runs the Build workflow for the next snapshot pre-release
+# Secrets: OSSRH_USERNAME and OSSRH_PASSWORD (a Central Portal user token), GPG_PRIVATE_KEY (ASCII-armored secret key:
+# gpg --armor --export-secret-keys <id>) and GPG_PASSPHRASE. The release workflow of the 4.x branch uses them too.
+# See the README for what to do when a release fails halfway.
 on:
-  release:
-    types: [ published ]
+  workflow_dispatch:
+    inputs:
+      release-version:
+        description: Release version (e.g. 5.3.0)
+        required: true
+        type: string
+      next-version:
+        description: Next development version (e.g. 5.4.0-SNAPSHOT)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  RELEASE_VERSION: ${{ inputs.release-version }}
+  NEXT_VERSION: ${{ inputs.next-version }}
 
 jobs:
   release:
-    name: Release on Sonatype OSS
     runs-on: ubuntu-latest
-
+    permissions:
+      contents: write
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Set up Apache Maven Central
-        uses: actions/setup-java@v4
-        with: # running setup-java again overwrites the settings.xml
-          distribution: 'temurin'
-          java-version: 21
-          cache: 'maven'
-          server-id: central
-          server-username: OSSRH_USERNAME
-          server-password: OSSRH_PASSWORD
-          gpg-private-key: ${{ secrets.GPG_PRIVATE_KEY }}
-          gpg-passphrase: MAVEN_GPG_PASSPHRASE
-
-      - name: Publish to Apache Maven Central
+      - name: Check the inputs
         run: |
-          mvn -Prelease \
-            --no-transfer-progress \
-            --batch-mode \
-            deploy
+          [[ "$GITHUB_REF" == refs/heads/main ]] || { echo "::error::Releases are made from main, not $GITHUB_REF"; exit 1; }
+          [[ "$RELEASE_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ && "$RELEASE_VERSION" != *-SNAPSHOT ]] \
+            || { echo "::error::Release version '$RELEASE_VERSION' is not a release version such as 5.3.0"; exit 1; }
+          [[ "$NEXT_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+-SNAPSHOT$ ]] \
+            || { echo "::error::Next version '$NEXT_VERSION' is not a SNAPSHOT version such as 5.4.0-SNAPSHOT"; exit 1; }
+
+      # Full history: JReleaser's release notes span every commit since the previous release tag.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Check that the tag is new
+        run: |
+          if git rev-parse -q --verify "refs/tags/$RELEASE_VERSION" > /dev/null; then
+            echo "::error::Tag $RELEASE_VERSION already exists"
+            exit 1
+          fi
+
+      # Writes the `central` server into settings.xml, with the credentials read from the environment at deploy time.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          server-id: central
+          server-username-env-var: MAVEN_CENTRAL_USERNAME
+          server-password-env-var: MAVEN_CENTRAL_PASSWORD
+
+      # The pnpm version comes from docs/package.json (devEngines.packageManager).
+      - uses: pnpm/setup@v3
+        with:
+          runtime: node@24
+          working-directory: docs
+          require-lockfile: true
+          cache: true
+          cache-dependency-path: docs/pnpm-lock.yaml
+
+      - name: Configure git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      # Local only: nothing is pushed before the library and the docs were built.
+      - name: Set the release version, commit and tag
+        run: |
+          .github/scripts/set-version.sh "$RELEASE_VERSION"
+          git commit -am "chore(release): $RELEASE_VERSION"
+          git tag -a "$RELEASE_VERSION" -m "Release $RELEASE_VERSION"
+
+      - name: Build with Maven
+        run: ./mvnw -B -ntp clean verify
+
+      # Built again by publish-docs.yml; here only to find a problem before anything is published.
+      - name: Build and check the docs site
+        working-directory: docs
         env:
-          OSSRH_USERNAME: ${{ secrets.OSSRH_USERNAME }}
-          OSSRH_PASSWORD: ${{ secrets.OSSRH_PASSWORD }}
+          DOCS_BASE: /error-handling-spring-boot-starter/current
+        run: pnpm run build && pnpm run check
+
+      # Atomic: the commit and the tag land together, or not at all (e.g. when main moved in the meantime).
+      - name: Push the release commit and tag
+        run: git push --atomic origin HEAD:main "refs/tags/$RELEASE_VERSION"
+
+      # The tests already ran above.
+      - name: Deploy to Maven Central
+        env:
+          MAVEN_CENTRAL_USERNAME: ${{ secrets.OSSRH_USERNAME }}
+          MAVEN_CENTRAL_PASSWORD: ${{ secrets.OSSRH_PASSWORD }}
+          MAVEN_GPG_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
           MAVEN_GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+        run: ./mvnw -B -ntp -Prelease deploy -DskipTests
+
+      # The tag exists already, so JReleaser only creates the release (with the notes) on it. The notes start at the
+      # previous release, not at the snapshot tag on the commit before this one. A final release skips its own release
+      # candidates, so its notes are complete.
+      - name: Create the GitHub release
+        env:
+          JRELEASER_GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          exclude='*-SNAPSHOT'
+          [[ "$RELEASE_VERSION" == *-* ]] || exclude='*-*'
+          PREVIOUS_TAG=$(git describe --tags --abbrev=0 --exclude="$exclude" "$RELEASE_VERSION^")
+          echo "Release notes from $PREVIOUS_TAG to $RELEASE_VERSION"
+          ./mvnw -B -ntp jreleaser:release -Drelease.skip-tag=true "-Drelease.previous-tag=$PREVIOUS_TAG"
+
+      - name: Keep the JReleaser output
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: jreleaser-release
+          path: |
+            target/jreleaser/trace.log
+            target/jreleaser/output.properties
+            target/jreleaser/release/CHANGELOG.md
+          if-no-files-found: ignore
+          retention-days: 14
+
+  publish-docs:
+    needs: release
+    permissions:
+      contents: write
+    uses: ./.github/workflows/publish-docs.yml
+    with:
+      ref: ${{ inputs.release-version }}
+
+  next-version:
+    needs: [ release, publish-docs ]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      # To start the Build workflow: pushes with the GITHUB_TOKEN never trigger workflows, a dispatch does.
+      actions: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Set the next development version, commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          .github/scripts/set-version.sh "$NEXT_VERSION"
+          git commit -am "chore(release): prepare for next development iteration $NEXT_VERSION"
+          git push origin HEAD:main
+
+      # Rebuilds main on the new SNAPSHOT: its snapshot pre-release then starts from this release.
+      - name: Run the Build workflow on main
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run build.yml --ref main
