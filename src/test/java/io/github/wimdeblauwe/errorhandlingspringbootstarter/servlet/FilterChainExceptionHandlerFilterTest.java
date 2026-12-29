@@ -9,6 +9,7 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Bean;
+import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.TestPropertySource;
@@ -18,9 +19,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.filter.OncePerRequestFilter;
 
+import java.nio.charset.StandardCharsets;
+
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest
 @ContextConfiguration(classes = {
@@ -38,7 +40,9 @@ public class FilterChainExceptionHandlerFilterTest {
         mockMvc.perform(get("/test/filter-chain"))
                .andExpect(status().is5xxServerError())
                .andExpect(jsonPath("code").value("RUNTIME"))
-               .andExpect(jsonPath("message").value("Error in filter"));
+               .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+               .andExpect(content().encoding(StandardCharsets.UTF_8))
+               .andExpect(jsonPath("message").value("Error in filter: €"));
 
     }
 
@@ -69,7 +73,7 @@ public class FilterChainExceptionHandlerFilterTest {
 
         @Override
         protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) {
-            throw new RuntimeException("Error in filter");
+            throw new RuntimeException("Error in filter: €");
         }
     }
 }

@@ -5,10 +5,12 @@ import io.github.wimdeblauwe.errorhandlingspringbootstarter.ErrorHandlingFacade;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.http.MediaType;
 import org.springframework.web.filter.OncePerRequestFilter;
 import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 
 public class FilterChainExceptionHandlerFilter extends OncePerRequestFilter {
 
@@ -29,6 +31,8 @@ public class FilterChainExceptionHandlerFilter extends OncePerRequestFilter {
         } catch (Exception ex) {
             ApiErrorResponse errorResponse = errorHandlingFacade.handle(ex);
             response.setStatus(errorResponse.getHttpStatus().value());
+            response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+            response.setCharacterEncoding(StandardCharsets.UTF_8.name());
             var jsonResponseBody = objectMapper.writeValueAsString(errorResponse);
             response.getWriter().write(jsonResponseBody);
         }
