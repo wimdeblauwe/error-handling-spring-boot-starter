@@ -100,24 +100,24 @@ The causes of Spring Security exceptions are not used, because they could tell t
 
 ## Failed calls to other services
 
-When a call with `RestClient`, `RestTemplate` or `WebClient` fails, the response is a _500 Internal Server Error_, whatever the status of the failed call was.
-That status says something about the call to the other service, and not about the request of your client.
-For instance, a client that gets a 401 might log its user out, while only the credentials for the other service are wrong.
+When a call to another service with `RestClient`, `RestTemplate` or `WebClient` fails, the response is a _500 Internal Server Error_, whatever the other service returned.
 
-Set a status with [the properties](#via-properties) if you want another one:
+Use this property to set another status for all failed calls:
 
 ```properties
-error.handling.http-statuses.org.springframework.web.client.RestClientResponseException=bad_gateway
+error.handling.remote-calls.http-status=bad_gateway
 ```
 
-To copy the status of a failed call with `RestClient` or `RestTemplate`, declare this bean:
+To copy the status of the other service, declare this bean:
 
 ```java
-    @Bean
-    public RestClientResponseExceptionHttpResponseStatusFromExceptionMapper restClientStatusMapper() {
-        return new RestClientResponseExceptionHttpResponseStatusFromExceptionMapper();
-    }
+@Bean
+RemoteErrorCustomizer copyRemoteStatus() {
+    return (response, remoteError) -> response.httpStatus(remoteError.httpStatus());
+}
 ```
+
+See [Calling other services](../../guides/calling-other-services/) for why this is not the default, and for how to choose the code and the message.
 
 ## Response headers
 

@@ -26,6 +26,6 @@ export const sidebar = [
       'exception-handling/reporting',
     ],
   },
-  {label: 'Guides', items: ['guides/problem-detail', 'guides/openapi']},
+  {label: 'Guides', items: ['guides/calling-other-services', 'guides/problem-detail', 'guides/openapi']},
   {label: 'Reference', items: ['reference/properties']},
 ];

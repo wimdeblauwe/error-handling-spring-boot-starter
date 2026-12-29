@@ -57,6 +57,10 @@ public class HttpStatusMapper {
             return Optional.of(errorResponse.getStatusCode());
         }
 
+        if (RemoteCalls.isFailedCall(exception)) {
+            return Optional.of(properties.getRemoteCalls().getHttpStatus());
+        }
+
         return Optional.empty();
     }
 

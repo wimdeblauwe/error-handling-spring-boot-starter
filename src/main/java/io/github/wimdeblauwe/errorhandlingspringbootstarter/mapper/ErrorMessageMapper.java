@@ -27,8 +27,9 @@ public class ErrorMessageMapper {
      * Returns the message for a response with the given status. Depending on {@code error.handling.response.include-message},
      * this is the message of the exception or the standard text of the status. A message from the properties is always used.
      * <p>
-     * An unreadable request body and a value of the wrong type have a neutral message, and a message that was generated from
-     * the cause is replaced by the one of the cause, unless the property is <code>always</code>.
+     * An unreadable request body, a value of the wrong type and a failed call to another service have a neutral message, and
+     * a message that was generated from the cause is replaced by the one of the cause, unless the property is
+     * <code>always</code>.
      */
     @Nullable
     public String getErrorMessage(Throwable exception, HttpStatusCode httpStatus) {
@@ -57,17 +58,29 @@ public class ErrorMessageMapper {
     }
 
     /**
-     * The messages of these exceptions contain the text of the JSON parser, or the names of Java classes.
+     * The messages of these exceptions contain the text of the JSON parser, the names of Java classes, or the URL or the
+     * response of another service.
      */
     @Nullable
-    private static String getNeutralMessage(Throwable exception) {
+    private String getNeutralMessage(Throwable exception) {
         if (exception instanceof HttpMessageNotReadableException) {
             return "The request body could not be read";
         }
         if (exception instanceof TypeMismatchException) {
             return "The value could not be converted to the required type";
         }
+        if (RemoteCalls.isFailedCall(exception)) {
+            return getRemoteCallMessage(exception).orElse("The call to another service failed");
+        }
         return null;
+    }
+
+    /**
+     * Returns the message from the properties for all failed calls to other services. A message for the exception class wins.
+     */
+    private Optional<String> getRemoteCallMessage(Throwable exception) {
+        return Optional.ofNullable(properties.getRemoteCalls().getMessage())
+                       .filter(message -> hasText(message) && RemoteCalls.isFailedCall(exception));
     }
 
     /**
@@ -76,6 +89,7 @@ public class ErrorMessageMapper {
     @Nullable
     public String getErrorMessage(Throwable exception, HttpStatusCode httpStatus, @Nullable String defaultMessage) {
         return getErrorMessageIfConfiguredInProperties(exception)
+                .or(() -> getRemoteCallMessage(exception))
                 .orElseGet(() -> isMessageIncluded(httpStatus) ? defaultMessage : getStandardText(httpStatus));
     }
 
@@ -103,7 +117,7 @@ public class ErrorMessageMapper {
         if (hasText(message)) {
             return message;
         }
-        return exception.getMessage();
+        return getRemoteCallMessage(exception).orElseGet(exception::getMessage);
     }
 
     /**

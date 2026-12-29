@@ -25,6 +25,10 @@ public class ErrorCodeMapper {
         if (code != null) {
             return code;
         }
+        if (RemoteCalls.isFailedCall(exception)) {
+            // The name of the exception is about the status of the other service, such as NotFound
+            return properties.getRemoteCalls().getCode();
+        }
         Class<?> namedClass = getNamedClass(exception);
         return switch (properties.getDefaultCodeStrategy()) {
             case FULLY_QUALIFIED_NAME -> namedClass.getName();

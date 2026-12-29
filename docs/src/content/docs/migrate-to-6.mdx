@@ -310,6 +310,7 @@ There is no default bean anymore, and `AlwaysLogLoggingServiceFilter` is removed
 | `errorHandlingFacade.handle(exception)` | `handle(ErrorContext.of(exception, method, path, locale))` |
 | `new FilterChainExceptionHandlerFilter(facade, objectMapper)` | `new FilterChainExceptionHandlerFilter(servletErrorHandler)` |
 | `ResponseStatusExceptionHttpResponseStatusFromExceptionMapper` | Removed. The library does this itself |
+| `RestClientResponseExceptionHttpResponseStatusFromExceptionMapper` | Removed. Use a [`RemoteErrorCustomizer`](../configuration/http-status/#failed-calls-to-other-services) to copy the status of a failed call |
 | `getCodes()` and `getMessages()` of `ErrorHandlingProperties` contain the values of the library | They only contain your own values. Use `ErrorCodeMapper` and `ErrorMessageMapper` to get the result |
 | The other getters and setters of `ErrorHandlingProperties` | They follow the new properties, such as `getResponse().getFieldNames()` |
 | The methods of `ErrorCodeMapper` and `ErrorMessageMapper` with a `String` also find exception classes | They only find validation annotations. Use the methods with the exception |
@@ -320,6 +321,7 @@ There is no default bean anymore, and `AlwaysLogLoggingServiceFilter` is removed
 These changes are visible in the JSON:
 
 - **Generated codes keep acronyms and digits apart.** `SQLGRAMMAR` is now `SQL_GRAMMAR`, and `OAUTH2LOGIN` is now `OAUTH2_LOGIN`. The `type` in Problem Detail responses changes in the same way.
+- **Failed calls to other services have one code.** With `RestClient`, `RestTemplate` and `WebClient` it is now `REMOTE_CALL_FAILED`, instead of a code from the status of the other service such as `NOT_FOUND`. See [Calling other services](../guides/calling-other-services/).
 - **An invalid `@RequestParam` is in `parameterErrors`**, with its name and the rejected value. It was in `globalErrors` if the class has no `@Validated`.
 - **There is no `message` field if there is no message.** It was `"message": null`.
 - **Errors of several parameters together are in `globalErrors`.** They were missing.
@@ -342,6 +344,12 @@ Spring Boot 4.2 changes some responses by itself:
 - **Request parameters that are nested more than 5 levels deep give a 400** with the code `SERVLET_REQUEST_BINDING`, for example `a.b.c.d.e.f.g`. You can raise the limit with `setMaxNestedPathDepth()` in an `@InitBinder` method.
 
 ## Go back to the old defaults
+
+:::tip[Try the new defaults first]
+We changed the defaults because we think the new ones are better.
+For example, your clients no longer see the internal details in the message of an unexpected exception, and mistakes of a client are no longer logged as errors of your application.
+Only go back if something depends on the old behaviour, and preferably only for that one thing.
+:::
 
 This restores the old defaults for the superclasses, the logging and the messages:
 
@@ -373,7 +381,7 @@ You can also restore one thing at a time:
 | Only match the exact class | `error.handling.match-superclasses=false` |
 | A generated code | Set it with `error.handling.codes` |
 | A status | Set it with `error.handling.http-statuses` |
-| The status of a failed `RestClient` or `RestTemplate` call | Declare a [`RestClientResponseExceptionHttpResponseStatusFromExceptionMapper` bean](../configuration/http-status/#failed-calls-to-other-services) |
+| The status of a failed `RestClient` or `RestTemplate` call | Declare a [`RemoteErrorCustomizer` bean](../configuration/http-status/#failed-calls-to-other-services) that copies it |
 | No log lines for requests that Spring Security rejects | A [`LoggingServiceFilter`](../configuration/logging/#filter-logging) that returns `false` for them |
 
 For example, to keep the status of bad credentials and the code of an exception:

@@ -58,6 +58,7 @@ Use the `error.handling.response.include-message` property to change this:
 
 An unreadable request body and a value of the wrong type have a [neutral message](../../exception-handling/built-in-handlers/), unless you use `always`.
 The original message contains the text of the JSON parser or the names of Java classes.
+The same is true for a [failed call to another service](../../guides/calling-other-services/), because the original message can contain the response of that service.
 
 An exception that is created with only a cause, such as `new RuntimeException(cause)`, has a generated message that starts with the class name of the cause.
 The response has the message of the cause itself instead, unless you use `always`.
@@ -71,7 +72,7 @@ error.handling.response.include-message=always
 
 These messages are always in the response, because someone chose them:
 
-- A message from the [properties](#general-override).
+- A message from the [properties](#general-override), including the one for [failed calls to other services](../../guides/calling-other-services/#use-another-status-code-or-message).
 - A message that a [custom handler](../../exception-handling/custom-handlers/) or a [customizer](../extra-properties/#customize-every-response) sets.
 - The messages of validation errors in `fieldErrors`, `globalErrors` and `parameterErrors`.
 

@@ -1,0 +1,203 @@
+---
+title: Calling other services
+description: Choose the response when a call to another service fails, and show the error of that service during development.
+---
+
+In a microservices landscape, your application might expose a REST API and also call the REST APIs of other applications.
+You could use `RestClient`, `RestTemplate` or `WebClient`, or [HTTP interfaces](https://docs.spring.io/spring-framework/reference/integration/rest-clients.html#rest-http-service-client) for this.
+
+If the service you are calling returns an error, you need to decide what to tell the users of your own application.
+The library supports this out of the box, and you can configure it.
+
+## The default response
+
+When the other service returns a 4xx or 5xx status, your client gets a _500 Internal Server Error_ by default, whatever that status was.
+The response body is exactly this:
+
+```json
+{
+  "code": "REMOTE_CALL_FAILED",
+  "message": "Internal Server Error"
+}
+```
+
+The status of the other service is about your request to that service, and not about the request of your client.
+If your application receives a 401 from the service it calls, your own client should not get a 401 as well.
+Otherwise, the client would wrongly assume that there is something wrong with its own credentials.
+In reality, the credentials that your application uses for the other service are wrong.
+
+The response is the same if there was no response at all, for example because the connection was refused.
+
+All of this also works for HTTP interfaces.
+Spring does the actual call with one of the three clients, so a failed call throws the exception of that client.
+For example, an HTTP interface that uses `RestClient` throws an `HttpClientErrorException.NotFound` when the other service returns a 404.
+
+## Use another status, code or message
+
+It is possible to globally override the status, the code and the message to use via these properties:
+
+```properties
+error.handling.remote-calls.http-status=bad_gateway
+error.handling.remote-calls.code=BACKEND_ERROR
+error.handling.remote-calls.message=The backend is not available
+```
+
+If you don't set a message via `error.handling.remote-calls.message`, then the returned message depends on the status that your application returns, not on that of the other service.
+For a 5xx status it is the standard text, such as _Bad Gateway_, and for a 4xx status it is _The call to another service failed_.
+The original message is not used, because it can contain the URL or the response of the other service.
+Set [`error.handling.response.include-message=always`](../../configuration/error-messages/#hide-or-show-the-message-of-the-exception) to show it anyway.
+
+### Use another response for one kind of failure
+
+The properties above are for all failed calls.
+To deviate from that global rule for one kind of failure, use the properties for the [exception class](../../configuration/http-status/#via-properties), which win.
+For example, to return a 504 if the other service can't be reached:
+
+```properties
+error.handling.http-statuses.org.springframework.web.client.ResourceAccessException=gateway_timeout
+error.handling.codes.org.springframework.web.client.ResourceAccessException=BACKEND_UNREACHABLE
+```
+
+These are the exceptions that Spring throws.
+A setting also applies to the exceptions below it, unless those have their own setting.
+
+For `RestClient` and `RestTemplate`, in the package `org.springframework.web.client`:
+
+```text
+RestClientException                   every failed call
+├── ResourceAccessException           no response
+└── RestClientResponseException       a 4xx or 5xx response
+    ├── HttpClientErrorException      a 4xx response
+    └── HttpServerErrorException      a 5xx response
+```
+
+For `WebClient`, in the package `org.springframework.web.reactive.function.client`:
+
+```text
+WebClientException                    every failed call
+├── WebClientRequestException         no response
+└── WebClientResponseException        a 4xx or 5xx response
+```
+
+The [logging](../../configuration/logging/) also shows the exception of a failed call.
+
+## Throw your own exception
+
+If an error of the other service means something to your client, catch the exception where you do the call and throw your own:
+
+```java
+try {
+    return customerClient.getCustomer(customerId);
+} catch (HttpClientErrorException.NotFound e) {
+    throw new CustomerNotFoundException(customerId, e);
+}
+```
+
+Pass the original exception as the cause, like `e` in this example.
+You can then still [show the error of the other service](#show-the-error-of-the-other-service) in the response during development.
+
+Throwing your own exception is the best option in most cases, because only the code that does the call knows what the error means.
+The [annotations and properties](../../configuration/http-status/) for the status, code and message work as for any other exception.
+
+## Decide with the error of the other service
+
+For advanced customizations, declare a `RemoteErrorCustomizer` bean to choose the status, the code or the message for the error that the other service returned:
+
+```java
+@Bean
+RemoteErrorCustomizer unknownCustomer() {
+    return (response, remoteError) -> remoteError.errorResponse()
+            .filter(error -> error.getCode().equals("USER_NOT_FOUND"))
+            .ifPresent(error -> response.httpStatus(HttpStatus.NOT_FOUND)
+                                        .code("CUSTOMER_NOT_FOUND")
+                                        .message("The customer does not exist"));
+}
+```
+
+The `RemoteError` contains:
+
+| Method | Returns | Works for |
+|---|---|---|
+| `httpStatus()`, `headers()`, `body()` | What the other service returned | Every service |
+| `errorResponse()` | The body as an `ApiErrorResponse`, with the code, the message, the errors and the extra properties | Services that use this library, with the standard or the [Problem Detail](../problem-detail/) format. They must use the same [field names](../../configuration/json-field-names/) as your application |
+| `bodyAs(Class)` | The JSON body as an object of your own class | Every service that returns JSON |
+| `exception()` | The exception of the client | Every service |
+
+`errorResponse()` and `bodyAs()` are empty if the body is something else, such as the HTML page of a proxy.
+
+You can declare more than one bean.
+They run in the order of their `@Order`.
+If one of them throws an exception, it is logged and your client gets the default response.
+
+A `RemoteErrorCustomizer` is not used if:
+
+- there was no response
+- you wrapped the exception in one of your own
+- you have a [custom handler](../../exception-handling/custom-handlers/) for the exception
+
+The properties for the exception class, such as `error.handling.http-statuses`, win over what the customizer sets.
+The `error.handling.remote-calls` properties don't.
+
+### Forward the error
+
+If you want to forward the error of the remote service your application is calling, you can create a `RemoteErrorCustomizer` as follows.
+Just copy what you need:
+
+```java
+@Bean
+RemoteErrorCustomizer forwardClientErrors() {
+    return (response, remoteError) -> {
+        if (remoteError.httpStatus().is4xxClientError() && remoteError.httpStatus() != HttpStatus.UNAUTHORIZED) {
+            remoteError.errorResponse()
+                       .ifPresent(error -> response.httpStatus(error.getHttpStatus())
+                                                   .code(error.getCode())
+                                                   .message(error.getMessage())
+                                                   .fieldErrors(error.getFieldErrors()));
+        }
+    };
+}
+```
+
+:::caution
+Only do this for services that you trust, and if their errors make sense to your client.
+The `fieldErrors` are about the fields of your request to the other service, which your client might not know.
+:::
+
+## Show the error of the other service
+
+During development, it can be useful to see what the other service returned.
+You can turn that on in a local profile, for example in `application-local.properties`:
+
+```properties
+error.handling.response.include-remote-error=true
+```
+
+The response then contains the status and the body:
+
+```json {4-10}
+{
+  "code": "REMOTE_CALL_FAILED",
+  "message": "Internal Server Error",
+  "remoteError": {
+    "status": 404,
+    "body": {
+      "code": "USER_NOT_FOUND",
+      "message": "Could not find user with id 123"
+    }
+  }
+}
+```
+
+- The other service does not need this library. A body that is not JSON is added as text.
+- It also works if you wrapped the exception in one of your own.
+- A body of more than 10,000 characters is added as text and cut off.
+- Use `error.handling.response.field-names.remote-error` to change the name of the field.
+
+:::caution
+Don't turn this on in production.
+The body can contain internal details of the other service, or personal data.
+:::
+
+In production, look in the [logging](../../configuration/logging/).
+The stack trace of a failed call with `RestClient` starts with the body that the other service returned.
+For `WebClient`, it only has the status and the URL.

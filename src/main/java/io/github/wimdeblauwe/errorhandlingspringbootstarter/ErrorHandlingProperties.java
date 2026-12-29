@@ -52,6 +52,8 @@ public class ErrorHandlingProperties {
 
     private Servlet servlet = new Servlet();
 
+    private RemoteCalls remoteCalls = new RemoteCalls();
+
     public boolean isEnabled() {
         return enabled;
     }
@@ -130,6 +132,14 @@ public class ErrorHandlingProperties {
 
     public void setServlet(Servlet servlet) {
         this.servlet = servlet;
+    }
+
+    public RemoteCalls getRemoteCalls() {
+        return remoteCalls;
+    }
+
+    public void setRemoteCalls(RemoteCalls remoteCalls) {
+        this.remoteCalls = remoteCalls;
     }
 
     public enum DefaultCodeStrategy {
@@ -361,8 +371,8 @@ public class ErrorHandlingProperties {
         ALWAYS,
         /**
          * Use the message of the exception for all responses, except for those with a 5xx status. An unreadable request
-         * body and a value of the wrong type have a neutral message, and a message that was generated from the cause is
-         * replaced by the one of the cause.
+         * body, a value of the wrong type and a failed call to another service have a neutral message, and a message that
+         * was generated from the cause is replaced by the one of the cause.
          */
         CLIENT_ERRORS,
         /**
@@ -398,6 +408,12 @@ public class ErrorHandlingProperties {
          * data.
          */
         private boolean includeRejectedValue = true;
+
+        /**
+         * Whether the response contains the status and the body that another service returned, when a call to it failed.
+         * Meant for development, because it can contain internal details of that service.
+         */
+        private boolean includeRemoteError = false;
 
         private FieldNames fieldNames = new FieldNames();
 
@@ -443,6 +459,14 @@ public class ErrorHandlingProperties {
             this.includeRejectedValue = includeRejectedValue;
         }
 
+        public boolean isIncludeRemoteError() {
+            return includeRemoteError;
+        }
+
+        public void setIncludeRemoteError(boolean includeRemoteError) {
+            this.includeRemoteError = includeRemoteError;
+        }
+
         public FieldNames getFieldNames() {
             return fieldNames;
         }
@@ -457,6 +481,52 @@ public class ErrorHandlingProperties {
 
         public void setProblemDetail(ProblemDetail problemDetail) {
             this.problemDetail = problemDetail;
+        }
+    }
+
+    public static class RemoteCalls {
+        /**
+         * HTTP status of the response when a call to another service with RestClient, RestTemplate or WebClient failed. A
+         * status for the exception class in error.handling.http-statuses wins.
+         */
+        private HttpStatus httpStatus = HttpStatus.INTERNAL_SERVER_ERROR;
+
+        /**
+         * Code in the response when a call to another service with RestClient, RestTemplate or WebClient failed. A code for
+         * the exception class in error.handling.codes wins.
+         */
+        private String code = "REMOTE_CALL_FAILED";
+
+        /**
+         * Message in the response when a call to another service with RestClient, RestTemplate or WebClient failed. It is
+         * used for every HTTP status. A message for the exception class in error.handling.messages wins.
+         */
+        @Nullable
+        private String message;
+
+        public HttpStatus getHttpStatus() {
+            return httpStatus;
+        }
+
+        public void setHttpStatus(HttpStatus httpStatus) {
+            this.httpStatus = httpStatus;
+        }
+
+        public String getCode() {
+            return code;
+        }
+
+        public void setCode(String code) {
+            this.code = code;
+        }
+
+        @Nullable
+        public String getMessage() {
+            return message;
+        }
+
+        public void setMessage(@Nullable String message) {
+            this.message = message;
         }
     }
 
@@ -530,6 +600,10 @@ public class ErrorHandlingProperties {
          * Name of the field with the name of the invalid parameter, in a parameter error.
          */
         private String parameter = "parameter";
+        /**
+         * Name of the field with what another service returned, if include-remote-error is on.
+         */
+        private String remoteError = "remoteError";
 
         public String getCode() {
             return code;
@@ -609,6 +683,14 @@ public class ErrorHandlingProperties {
 
         public void setParameter(String parameter) {
             this.parameter = parameter;
+        }
+
+        public String getRemoteError() {
+            return remoteError;
+        }
+
+        public void setRemoteError(String remoteError) {
+            this.remoteError = remoteError;
         }
     }
 }

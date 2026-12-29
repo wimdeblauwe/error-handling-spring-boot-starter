@@ -10,9 +10,13 @@ import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.HttpResponseS
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.HttpStatusMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.core.env.ConfigurableEnvironment;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.util.List;
 
@@ -112,6 +116,25 @@ public abstract class AbstractErrorHandlingConfiguration {
     @ConditionalOnMissingBean
     public ApiErrorResponseSerializer apiErrorResponseSerializer(ErrorHandlingProperties properties) {
         return new ApiErrorResponseSerializer(properties);
+    }
+
+    @Bean
+    static RemoteErrorReader remoteErrorReader(ErrorHandlingProperties properties,
+                                               ApiErrorResponseDeserializer deserializer,
+                                               ObjectProvider<JsonMapper> jsonMapper) {
+        return new RemoteErrorReader(properties, deserializer, jsonMapper.getIfUnique());
+    }
+
+    @Bean
+    static RemoteErrorApiExceptionHandler remoteErrorApiExceptionHandler(RemoteErrorReader reader,
+                                                                         List<RemoteErrorCustomizer> customizers) {
+        return new RemoteErrorApiExceptionHandler(reader, customizers);
+    }
+
+    @Bean
+    @Order(Ordered.HIGHEST_PRECEDENCE) // So the customizers of the application can change or remove it
+    static IncludeRemoteErrorCustomizer includeRemoteErrorCustomizer(ErrorHandlingProperties properties, RemoteErrorReader reader) {
+        return new IncludeRemoteErrorCustomizer(properties, reader);
     }
 
     @Bean

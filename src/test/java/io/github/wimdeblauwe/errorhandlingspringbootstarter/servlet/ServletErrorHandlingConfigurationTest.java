@@ -2,7 +2,6 @@ package io.github.wimdeblauwe.errorhandlingspringbootstarter.servlet;
 
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.*;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.HttpResponseStatusFromExceptionMapper;
-import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.RestClientResponseExceptionHttpResponseStatusFromExceptionMapper;
 import jakarta.validation.ConstraintViolationException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -294,7 +293,7 @@ class ServletErrorHandlingConfigurationTest {
         contextRunner.run(context -> assertHttpStatus(context, exception, HttpStatus.INTERNAL_SERVER_ERROR));
         contextRunner.withPropertyValues("error.handling.http-statuses[" + RestClientResponseException.class.getName() + "]=BAD_GATEWAY")
                      .run(context -> assertHttpStatus(context, exception, HttpStatus.BAD_GATEWAY));
-        contextRunner.withBean(RestClientResponseExceptionHttpResponseStatusFromExceptionMapper.class)
+        contextRunner.withBean(RemoteErrorCustomizer.class, () -> (response, remoteError) -> response.httpStatus(remoteError.httpStatus()))
                      .run(context -> assertHttpStatus(context, exception, HttpStatus.UNAUTHORIZED));
     }
 
