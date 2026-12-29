@@ -163,7 +163,12 @@ Fix the problem and run the workflow again.
 
 After the push, before Maven Central (the deploy failed)::
 The commit and the tag are on `main`.
-First check on the https://central.sonatype.com/publishing/deployments[Central Portal] that the version was not published after all.
+When the cause is outside this repository, such as the https://central.sonatype.org/publish/maven-central-publishing-limits/[monthly publishing limits], solve it there.
+Then use "Re-run failed jobs" on the failed run, within 30 days.
+It deploys the same tag and continues with the remaining steps.
+Don't push to `main` in the meantime.
++
+When the code has to change, first check on the https://central.sonatype.com/publishing/deployments[Central Portal] that the version was not published after all.
 If it was not, delete the tag, revert the version commit on `main` and run the workflow again:
 +
 [source,shell]
@@ -174,7 +179,7 @@ git revert <version commit> && git push origin main
 
 After Maven Central (the GitHub release, the docs or the next version failed)::
 The version is published and cannot be published again.
-Finish the remaining steps by hand:
+Use "Re-run failed jobs" here too, or finish the remaining steps by hand:
 +
 [source,shell]
 ----
