@@ -128,3 +128,29 @@ You can perfectly combine the `AccessDeniedHandler` with the `UnauthorizedEntryP
     }
 ```
 :::
+
+## WebFlux
+
+`UnauthorizedEntryPoint` and `ApiErrorResponseAccessDeniedHandler` are for servlet applications only.
+In a WebFlux application you don't need a class from the library: return the exception with `Mono.error()`, and the library handles it like any other exception.
+
+```java {5-12}
+    @Bean
+    public SecurityWebFilterChain securityWebFilterChain(ServerHttpSecurity http) {
+        return http
+                .authorizeExchange(customizer -> customizer.anyExchange().authenticated())
+                .httpBasic(customizer -> customizer
+                        .authenticationEntryPoint((exchange, exception) -> Mono.error(exception)))
+                .csrf(customizer -> customizer
+                        .accessDeniedHandler((exchange, exception) -> Mono.error(exception)))
+                .exceptionHandling(customizer -> customizer
+                        .authenticationEntryPoint((exchange, exception) -> Mono.error(exception))
+                        .accessDeniedHandler((exchange, exception) -> Mono.error(exception)))
+                .build();
+    }
+```
+
+HTTP Basic uses its own entry point for a wrong username or password, and the CSRF protection uses its own access denied handler.
+That is why they are configured separately from `exceptionHandling`.
+
+The response has no `WWW-Authenticate` header with this configuration, so browsers don't show their login dialog.
