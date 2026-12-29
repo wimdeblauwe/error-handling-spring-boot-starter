@@ -47,8 +47,8 @@ error.handling.full-stacktrace-http-statuses[1]=403
 This configuration will print a full stack trace for all errors in the 5xx range and for the exact 403 error code.
 
 :::note
-The logging that is done on the response codes is _additional_ to the logging done on the exception type.
-You might want to only enable one of the two to avoid double stack traces.
+You can combine this with `error.handling.full-stacktrace-classes`.
+An exception that matches both is logged only once.
 :::
 
 ## Log levels
