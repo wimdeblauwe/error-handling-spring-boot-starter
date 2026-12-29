@@ -1,0 +1,47 @@
+# Error Handling Spring Boot Starter
+
+> Spring Boot starter that gives REST APIs consistent, configurable JSON error responses. Works with Spring MVC and
+> Spring WebFlux.
+
+These docs describe version 5.3.0-SNAPSHOT. The docs of other versions live next to this one, at /<version>/.
+
+Adding the dependency is enough to activate the library. Prefer the `error.handling.*` properties and the
+`@ResponseErrorCode` and `@ResponseErrorProperty` annotations over writing an `ApiExceptionHandler`.
+
+## Start here
+
+- [Introduction](https://wimdeblauwe.github.io/error-handling-spring-boot-starter/5.3.0-SNAPSHOT/index.md): Consistent, configurable error responses for Spring Boot REST APIs.
+- [Getting started](https://wimdeblauwe.github.io/error-handling-spring-boot-starter/5.3.0-SNAPSHOT/getting-started.md): Add the library to a Spring Boot project and see what it does by default.
+- [Testing](https://wimdeblauwe.github.io/error-handling-spring-boot-starter/5.3.0-SNAPSHOT/testing.md): Use the library in tests with @SpringBootTest, @WebMvcTest and @WebFluxTest.
+
+## Configuration
+
+- [HTTP response status](https://wimdeblauwe.github.io/error-handling-spring-boot-starter/5.3.0-SNAPSHOT/configuration/http-status.md): Set the HTTP status of the response with an annotation, a property or from the exception itself.
+- [Error codes](https://wimdeblauwe.github.io/error-handling-spring-boot-starter/5.3.0-SNAPSHOT/configuration/error-codes.md): Choose the code in the response, for exceptions and for validation errors.
+- [Error messages](https://wimdeblauwe.github.io/error-handling-spring-boot-starter/5.3.0-SNAPSHOT/configuration/error-messages.md): Override the message in the response, for exceptions and for validation errors.
+- [Super class hierarchy search](https://wimdeblauwe.github.io/error-handling-spring-boot-starter/5.3.0-SNAPSHOT/configuration/super-class-hierarchy.md): Configure a group of exceptions at once through their common superclass.
+- [Extra properties in the response](https://wimdeblauwe.github.io/error-handling-spring-boot-starter/5.3.0-SNAPSHOT/configuration/extra-properties.md): Add properties of an exception, or properties of your own, to the JSON response.
+- [JSON field names](https://wimdeblauwe.github.io/error-handling-spring-boot-starter/5.3.0-SNAPSHOT/configuration/json-field-names.md): Rename the code, message and errors fields of the JSON response.
+- [Logging](https://wimdeblauwe.github.io/error-handling-spring-boot-starter/5.3.0-SNAPSHOT/configuration/logging.md): Choose which exceptions are logged, with or without stack trace, and on what level.
+
+## Exception handling
+
+- [Validation](https://wimdeblauwe.github.io/error-handling-spring-boot-starter/5.3.0-SNAPSHOT/exception-handling/validation.md): The response for validation errors on request bodies, parameters and Spring components.
+- [Common Spring exceptions](https://wimdeblauwe.github.io/error-handling-spring-boot-starter/5.3.0-SNAPSHOT/exception-handling/built-in-handlers.md): The response for unreadable messages, type conversion problems and optimistic locking failures.
+- [Spring Security](https://wimdeblauwe.github.io/error-handling-spring-boot-starter/5.3.0-SNAPSHOT/exception-handling/spring-security.md): Handle Spring Security exceptions, and return the same responses for unauthorized and denied requests.
+- [Exceptions outside REST controllers](https://wimdeblauwe.github.io/error-handling-spring-boot-starter/5.3.0-SNAPSHOT/exception-handling/non-rest-controllers.md): Handle exceptions that never reach a @RestController.
+- [Filter exceptions](https://wimdeblauwe.github.io/error-handling-spring-boot-starter/5.3.0-SNAPSHOT/exception-handling/filters.md): Return the same error responses for exceptions thrown from servlet filters.
+- [Custom exception handler](https://wimdeblauwe.github.io/error-handling-spring-boot-starter/5.3.0-SNAPSHOT/exception-handling/custom-handlers.md): Write your own ApiExceptionHandler when the configuration options are not enough.
+
+## Guides
+
+- [Problem Detail format (RFC 9457)](https://wimdeblauwe.github.io/error-handling-spring-boot-starter/5.3.0-SNAPSHOT/guides/problem-detail.md): Return error responses in the standard Problem Detail format.
+- [OpenAPI documentation](https://wimdeblauwe.github.io/error-handling-spring-boot-starter/5.3.0-SNAPSHOT/guides/openapi.md): Document the error responses of your endpoints in OpenAPI (Swagger).
+
+## Reference
+
+- [Properties](https://wimdeblauwe.github.io/error-handling-spring-boot-starter/5.3.0-SNAPSHOT/reference/properties.md): All error.handling.* configuration properties with their defaults.
+
+## Optional
+
+- [All docs in one file](https://wimdeblauwe.github.io/error-handling-spring-boot-starter/5.3.0-SNAPSHOT/llms-full.txt): every page above, in this order.
