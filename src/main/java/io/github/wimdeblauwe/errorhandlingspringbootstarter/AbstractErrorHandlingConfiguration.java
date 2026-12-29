@@ -124,4 +124,10 @@ public abstract class AbstractErrorHandlingConfiguration {
     public ApiErrorResponseSerializer apiErrorResponseSerializer(ErrorHandlingProperties properties) {
         return new ApiErrorResponseSerializer(properties);
     }
+
+    @Bean
+    @ConditionalOnMissingBean
+    public ApiErrorResponseDeserializer apiErrorResponseDeserializer(ErrorHandlingProperties properties) {
+        return new ApiErrorResponseDeserializer(properties);
+    }
 }
