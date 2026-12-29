@@ -21,7 +21,7 @@ public class ErrorCodeMapper {
     }
 
     public String getErrorCode(Throwable exception) {
-        String code = findErrorCode(exception.getClass(), true);
+        String code = getConfiguredErrorCode(exception).orElseGet(() -> BuiltInErrors.CODES.get(exception.getClass().getName()));
         if (code != null) {
             return code;
         }
@@ -36,7 +36,9 @@ public class ErrorCodeMapper {
      * the library are not used.
      */
     public Optional<String> getConfiguredErrorCode(Throwable exception) {
-        return Optional.ofNullable(findErrorCode(exception.getClass(), false));
+        // The built-in code of the class is more specific than what is configured for a superclass
+        boolean matchSuperclasses = properties.isMatchSuperclasses() && !BuiltInErrors.CODES.containsKey(exception.getClass().getName());
+        return Optional.ofNullable(findErrorCode(exception.getClass(), matchSuperclasses));
     }
 
     /**
@@ -85,7 +87,7 @@ public class ErrorCodeMapper {
     }
 
     @Nullable
-    private String findErrorCode(@Nullable Class<?> exceptionClass, boolean includeBuiltIn) {
+    private String findErrorCode(@Nullable Class<?> exceptionClass, boolean matchSuperclasses) {
         if (exceptionClass == null) {
             return null;
         }
@@ -93,20 +95,12 @@ public class ErrorCodeMapper {
         if (properties.getCodes().containsKey(exceptionClassName)) {
             return properties.getCodes().get(exceptionClassName);
         }
-        if (BuiltInErrors.CODES.containsKey(exceptionClassName)) {
-            // Also stop here if it is not wanted, because it is more specific than what is configured for a superclass
-            return includeBuiltIn ? BuiltInErrors.CODES.get(exceptionClassName) : null;
-        }
         ResponseErrorCode errorCodeAnnotation = AnnotationUtils.getAnnotation(exceptionClass, ResponseErrorCode.class);
         if (errorCodeAnnotation != null) {
             return errorCodeAnnotation.value();
         }
 
-        if (properties.isMatchSuperclasses()) {
-            return findErrorCode(exceptionClass.getSuperclass(), includeBuiltIn);
-        } else {
-            return null;
-        }
+        return matchSuperclasses ? findErrorCode(exceptionClass.getSuperclass(), true) : null;
     }
 
 }

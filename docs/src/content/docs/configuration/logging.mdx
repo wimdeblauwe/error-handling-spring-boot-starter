@@ -39,7 +39,7 @@ error.handling.logging.detail-by-exception.com.company.application.user.UserNotF
 With this configuration, all exceptions will have a single log line in the logging output, but `NullPointerException` will have its full stack trace printed and `UserNotFoundException` is not logged at all.
 
 :::note
-Only the exact matches of the listed classes are used, unless you also [match superclasses](../super-class-hierarchy/).
+The settings also apply to the subclasses of the listed classes, unless you [turn that off](../super-class-hierarchy/#only-match-the-exact-class).
 :::
 
 ## Detail for some HTTP statuses
@@ -76,7 +76,7 @@ Everything else is printed on WARN.
 The most specific setting wins, both for the detail and for the level:
 
 1. The class of the exception
-2. Its superclasses, if you [match superclasses](../super-class-hierarchy/)
+2. Its [superclasses](../super-class-hierarchy/), the most specific one first
 3. The exact HTTP status, such as `404`
 4. A range of ten, such as `40x`
 5. A range of hundred, such as `4xx`

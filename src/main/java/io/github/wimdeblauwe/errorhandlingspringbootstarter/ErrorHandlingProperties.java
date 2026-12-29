@@ -39,9 +39,10 @@ public class ErrorHandlingProperties {
     private Map<String, String> messages = new HashMap<>();
 
     /**
-     * Whether the settings for an exception class also apply to its subclasses. The most specific class wins.
+     * Whether the settings and annotations of an exception class also apply to its subclasses. The most specific class
+     * wins.
      */
-    private boolean matchSuperclasses = false;
+    private boolean matchSuperclasses = true;
 
     private Validation validation = new Validation();
 

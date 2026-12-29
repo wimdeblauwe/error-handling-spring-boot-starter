@@ -28,11 +28,13 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.InternalAuthenticationServiceException;
 import org.springframework.security.authentication.LockedException;
+import org.springframework.security.authorization.AuthorizationDeniedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.csrf.MissingCsrfTokenException;
 import org.springframework.validation.method.MethodValidationResult;
 import org.springframework.validation.method.ParameterValidationResult;
 import org.springframework.web.bind.MissingServletRequestParameterException;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.server.ResponseStatusException;
@@ -202,9 +204,58 @@ class ServletErrorHandlingConfigurationTest {
     }
 
     private static void assertCodeAndMessage(ApplicationContext context, Exception exception, String code, String message) {
+        assertCode(context, exception, code);
+        assertThat(context.getBean(ErrorHandlingFacade.class).handle(contextOf(exception)).getMessage()).isEqualTo(message);
+    }
+
+    private static void assertCode(ApplicationContext context, Exception exception, String code) {
         ApiErrorResponse response = context.getBean(ErrorHandlingFacade.class).handle(contextOf(exception));
         assertThat(response.getCode()).isEqualTo(code);
-        assertThat(response.getMessage()).isEqualTo(message);
+    }
+
+    @Test
+    void settingsAndAnnotationsAlsoApplyToSubclasses() {
+        String[] settings = {"error.handling.http-statuses[java.lang.IllegalArgumentException]=I_AM_A_TEAPOT",
+                "error.handling.codes[java.lang.IllegalArgumentException]=CONFIGURED",
+                "error.handling.messages[java.lang.IllegalArgumentException]=Configured message"};
+        contextRunner.withPropertyValues(settings)
+                     .run(context -> {
+                         assertCodeAndMessage(context, new NumberFormatException("Not a number"), "CONFIGURED", "Configured message");
+                         assertHttpStatus(context, new NumberFormatException(), HttpStatus.I_AM_A_TEAPOT);
+                         assertCode(context, new CarNotFoundException(), "NOT_FOUND_CODE");
+                         assertHttpStatus(context, new CarNotFoundException(), HttpStatus.NOT_FOUND);
+                     });
+        contextRunner.withPropertyValues(settings)
+                     .withPropertyValues("error.handling.match-superclasses=false")
+                     .run(context -> {
+                         assertCode(context, new NumberFormatException(), "NUMBER_FORMAT");
+                         assertHttpStatus(context, new NumberFormatException(), HttpStatus.INTERNAL_SERVER_ERROR);
+                         assertCode(context, new CarNotFoundException(), "CAR_NOT_FOUND");
+                         assertHttpStatus(context, new CarNotFoundException(), HttpStatus.INTERNAL_SERVER_ERROR);
+                     });
+    }
+
+    private static void assertHttpStatus(ApplicationContext context, Exception exception, HttpStatus httpStatus) {
+        assertThat(context.getBean(ErrorHandlingFacade.class).handle(contextOf(exception)).getHttpStatus()).isEqualTo(httpStatus);
+    }
+
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    @ResponseErrorCode("NOT_FOUND_CODE")
+    static class NotFoundException extends RuntimeException {
+    }
+
+    static class CarNotFoundException extends NotFoundException {
+    }
+
+    @Test
+    void builtInCodesOnlyApplyToTheExactClass() {
+        contextRunner.run(context -> {
+            assertCode(context, new AccessDeniedException("test"), "ACCESS_DENIED");
+            assertCode(context, new AuthorizationDeniedException("test"), "AUTHORIZATION_DENIED");
+            assertCode(context, new MissingCsrfTokenException("test"), "MISSING_CSRF_TOKEN");
+        });
+        contextRunner.withPropertyValues("error.handling.codes[org.springframework.security.access.AccessDeniedException]=NO_ACCESS")
+                     .run(context -> assertCode(context, new AuthorizationDeniedException("test"), "NO_ACCESS"));
     }
 
     @Test

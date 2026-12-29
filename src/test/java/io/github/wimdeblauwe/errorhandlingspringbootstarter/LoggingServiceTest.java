@@ -295,6 +295,7 @@ class LoggingServiceTest {
             properties.getLogging().setDetailByException(Map.of("java.lang.RuntimeException", LogDetail.NONE));
             ApiErrorResponse errorResponse = ApiErrorResponse.builder(HttpStatus.BAD_REQUEST, "TEST").build();
 
+            properties.setMatchSuperclasses(false);
             loggingService.logException(errorResponse, new IllegalStateException("Exact match"));
             properties.setMatchSuperclasses(true);
             loggingService.logException(errorResponse, new IllegalStateException("Superclass match"));

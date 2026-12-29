@@ -1,17 +1,12 @@
 ---
-title: Super class hierarchy search
+title: Superclasses
 description: Configure a group of exceptions at once through their common superclass.
 ---
 
-By default, the library will only match [HTTP response status](../http-status/), [error codes](../error-codes/) or [error messages](../error-messages/) settings in the properties when there is an exact match with the full qualified name of the `Exception`.
+The settings for the [HTTP response status](../http-status/), [error codes](../error-codes/) and [error messages](../error-messages/) of an exception also apply to its subclasses.
+The same goes for `@ResponseStatus` and `@ResponseErrorCode` on an exception.
 
-If you want to define settings for a group of Exceptions that share a common superclass, then this is possible by enabling the `error.handling.match-superclasses` setting:
-
-```properties
-error.handling.match-superclasses=true
-```
-
-With this in place, we can for instance set the properties for any `RuntimeException` sub-class like this:
+For instance, you can set the properties for all subclasses of `RuntimeException` like this:
 
 ```properties
 error.handling.http-statuses.java.lang.RuntimeException=bad_request
@@ -34,7 +29,17 @@ Then the response will be:
 }
 ```
 
-The setting also applies to the [logging properties](../logging/) that have an exception class as the key.
+If there are settings or annotations for several superclasses, the most specific class wins.
+
+This also applies to the [logging properties](../logging/) that have an exception class as the key.
+
+:::caution
+A setting for a very general class such as `RuntimeException` has a large effect.
+It also wins over the status inside a `ResponseStatusException`, over the default status of the library for exceptions such as `ConstraintViolationException`, and over a [custom handler](../../exception-handling/custom-handlers/) for a subclass.
+:::
+
+The codes that the library has for some exceptions of Spring only apply to that exact class.
+For example, an `AccessDeniedException` has the code `ACCESS_DENIED`, and its subclass `AuthorizationDeniedException` has `AUTHORIZATION_DENIED`.
 
 ## Reset to the default message
 
@@ -48,7 +53,6 @@ but you already have the following configuration:
 
 ```properties
 error.handling.messages.java.lang.RuntimeException=A runtime exception has happened
-error.handling.match-superclasses=true
 ```
 
 You may reset back to default error messaging from a certain point in the class hierarchy (say
@@ -59,3 +63,11 @@ error.handling.messages.my.ApplicationException=
 ```
 
 Now, `ApplicationException` and its subclasses will fall back to default messaging behaviour, rather than always showing "A runtime exception has happened".
+
+## Only match the exact class
+
+Set this property to only use the settings and annotations of the exact class of the exception:
+
+```properties
+error.handling.match-superclasses=false
+```
