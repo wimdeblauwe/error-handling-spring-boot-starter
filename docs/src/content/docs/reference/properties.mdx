@@ -8,6 +8,7 @@ For the properties that take HTTP status codes, a fixed code like `500` can be u
 The application does not start if it still uses a property of version 5 that no longer exists, or if `error.handling.codes` or `error.handling.messages` still contains a validation annotation.
 The message names the property to use instead.
 You can also add [`spring-boot-properties-migrator`](https://docs.spring.io/spring-boot/upgrading.html) for a while: the renamed properties then keep working, with a warning in the log.
+See [Migrate from 5.x to 6.0](../../migrate-to-6/#rename-the-properties) for the old and the new names.
 
 If a property contains the name of an exception class that does not exist, there is a warning in the log at startup.
 Put the name of a nested class in square brackets, because Spring Boot removes the `$` otherwise: `error.handling.codes[com.example.Outer$InnerException]`.

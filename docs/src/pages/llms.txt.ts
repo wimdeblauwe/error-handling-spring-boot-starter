@@ -19,6 +19,9 @@ Adding the dependency is enough to activate the library. Prefer the \`error.hand
 \`@ResponseErrorCode\` and \`@ResponseErrorProperty\` annotations over writing a
 \`TypedApiExceptionHandler\`.
 
+Most property names and the API for customizers and handlers changed in version 6. Examples for version 5 don't work: see
+[Migrate from 5.x to 6.0](${markdownUrl({id: 'migrate-to-6'})}).
+
 ${lists.join('\n\n')}
 
 ## Optional

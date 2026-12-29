@@ -1,7 +1,7 @@
 // The sidebar, and with it the order of the pages in llms.txt (src/lib/markdown.ts). Every page must be listed here:
 // scripts/check.mjs fails on one that is not.
 export const sidebar = [
-  {label: 'Start here', items: ['index', 'getting-started', 'testing']},
+  {label: 'Start here', items: ['index', 'getting-started', 'testing', 'migrate-to-6']},
   {
     label: 'Configuration',
     items: [

@@ -14,9 +14,11 @@
     "Use ApiErrorResponseCustomizer to add properties to every error response.",
     "Set error.handling.servlet.scope=all in a servlet application without HTML pages, to use the same error responses for an unknown URL (404) or an unsupported method (405).",
     "Set error.handling.servlet.handle-security-exceptions=true to use the same error responses for requests that Spring Security rejects in a servlet REST API.",
-    "Implement ExceptionReporter as a Spring bean to send exceptions to an error tracker or another external system."
+    "Implement ExceptionReporter as a Spring bean to send exceptions to an error tracker or another external system.",
+    "In code or configuration for version 5, replace the old property names and the old ApiErrorResponseCustomizer and ApiExceptionHandler methods. The page 'Migrate from 5.x to 6.0' lists all changes."
   ],
   "previousVersions": [
+    { "tag": "5.3.0" },
     { "tag": "5.1.1" },
     { "tag": "4.7.0" }
   ]

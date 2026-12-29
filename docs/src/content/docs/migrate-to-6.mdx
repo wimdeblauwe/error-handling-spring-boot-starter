@@ -1,0 +1,392 @@
+---
+title: Migrate from 5.x to 6.0
+description: What to change in your configuration, your code and your clients when you upgrade from version 5 to version 6.
+---
+
+Version 6 has new names for most properties, safer defaults, and a simpler way to customize the response.
+Java 17 and Spring Boot 4 are still enough.
+
+Most applications only need these steps:
+
+1. Upgrade to the latest 5.x release first, so you get the bug fixes separately.
+2. [Rename the properties](#rename-the-properties). The application does not start with the old names, and the message tells you what to use instead.
+3. [Check the new defaults](#check-the-new-defaults). They change some responses and the logging, without any error.
+4. [Update your code](#update-your-code), if you have a customizer, a custom handler, or beans for Spring Security. The compiler points at most of the places.
+5. [Check your clients and alerts](#check-your-clients-and-alerts), if they use error codes, statuses or the text of the log lines.
+
+You can [go back to the old defaults](#go-back-to-the-old-defaults) for the logging, the messages and the superclasses.
+
+## Rename the properties
+
+Start the application.
+If it still uses an old property, it stops with a list of everything to change:
+
+```text
+The configuration contains properties that error-handling-spring-boot-starter does not support anymore:
+
+    error.handling.exception-logging=message_only (class path resource [application.yaml] - 3:22)
+        Use error.handling.logging.detail=message
+    error.handling.codes.password.Pattern=WEAK_PASSWORD (class path resource [application.yaml] - 13:23)
+        Use error.handling.validation.codes.password.Pattern=WEAK_PASSWORD
+```
+
+It only checks the properties that are active.
+Look at the files of your other profiles as well, and at the environment variables of your servers.
+
+All names come after `error.handling.`:
+
+| 5.x | 6.0 |
+|---|---|
+| `enabled`, `http-statuses` | Not changed |
+| `codes`, `messages` for an exception class | Not changed |
+| `codes`, `messages` for a validation annotation, such as `NotBlank` or `password.Pattern` | `validation.codes`, `validation.messages`, with the same keys |
+| `default-error-code-strategy` | `default-code-strategy`. The value `FULL_QUALIFIED_NAME` is now `FULLY_QUALIFIED_NAME` |
+| `search-super-class-hierarchy` | `match-superclasses`. The default is now `true` |
+| `exception-logging` | `logging.detail`. The values are `none`, `message` and `stacktrace` |
+| `full-stacktrace-classes` | `logging.detail-by-exception`, with the class as key and `stacktrace` as value |
+| `full-stacktrace-http-statuses` | `logging.detail-by-http-status`, with the status as key and `stacktrace` as value |
+| `log-levels` | `logging.level-by-http-status` |
+| `http-status-in-json-response` | `response.include-status` |
+| `add-path-to-error` | `response.include-path` |
+| `json-field-names.*` | `response.field-names.*` |
+| `use-problem-detail-format=true` | `response.format=problem-detail` |
+| `problem-detail-type-prefix` | `response.problem-detail.type-prefix` |
+| `problem-detail-convert-to-kebab-case` | `response.problem-detail.kebab-case-type` |
+| `handle-filter-chain-exceptions` | `servlet.handle-filter-exceptions` |
+
+For example:
+
+```yaml
+# 5.x
+error.handling:
+  exception-logging: message_only
+  full-stacktrace-http-statuses: [ 5xx ]
+  log-levels:
+    4xx: INFO
+  codes:
+    com.example.PaymentException: PAYMENT_REFUSED
+    NotBlank: EMPTY
+```
+
+```yaml
+# 6.0
+error.handling:
+  logging:
+    detail: message
+    detail-by-http-status:
+      5xx: stacktrace
+    level-by-http-status:
+      4xx: INFO
+  codes:
+    com.example.PaymentException: PAYMENT_REFUSED
+  validation:
+    codes:
+      NotBlank: EMPTY
+```
+
+After this, look for warnings in the log at startup.
+They show settings for exception classes that do not exist, which never had any effect.
+
+See [Properties](../reference/properties/) for all properties.
+
+### Use the properties migrator
+
+With Spring Boot's `spring-boot-properties-migrator`, you can upgrade the library first and rename most properties later:
+
+```xml
+<dependency>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-properties-migrator</artifactId>
+    <scope>runtime</scope>
+</dependency>
+```
+
+It gives the new properties the values of the old ones, and logs a warning with the names to change.
+Remove it when you are done.
+
+It can only change a name, not a value or a structure.
+The application still stops if it uses one of these:
+
+- `exception-logging`
+- `full-stacktrace-classes` and `full-stacktrace-http-statuses`
+- `use-problem-detail-format`
+- `default-error-code-strategy=FULL_QUALIFIED_NAME`
+- validation annotations in `codes` and `messages`
+
+The report of the migrator does not mention all of them, but the startup message of this library does.
+The migrator also does not bring back the old defaults.
+
+## Check the new defaults
+
+### Messages of 5xx responses are hidden
+
+A 5xx response now contains the standard text of its status, such as `Internal Server Error`, because the message of an unexpected exception can contain SQL or host names.
+The original message is in the log.
+
+An exception without a status is a 500.
+If clients need the message of such an exception, give it the status that it should have:
+
+```java {1}
+@ResponseStatus(HttpStatus.NOT_FOUND)
+public class UserNotFoundException extends RuntimeException {
+    // ...
+}
+```
+
+A message from `error.handling.messages` is always shown.
+Some other messages changed too:
+
+- `MESSAGE_NOT_READABLE` and type mismatches have a neutral message, without the text of the JSON parser and the names of Java classes.
+- An exception that is created with only a cause, such as `new RuntimeException(cause)`, has the message of the cause, without the class name in front of it.
+
+See [Error messages](../configuration/error-messages/#hide-or-show-the-message-of-the-exception) for the property that changes this.
+
+:::caution
+The message of your own `ApiExceptionHandler` is not hidden, because the library can't know where it comes from.
+[Check your handlers](#custom-exception-handlers) that return a 5xx status.
+:::
+
+### 5xx errors have a stack trace, 4xx errors are a warning
+
+| | 5.x | 6.0 |
+|---|---|---|
+| 5xx | One line on `ERROR` | One line and the stack trace on `ERROR` |
+| All others | One line on `ERROR` | One line on `WARN` |
+
+The text of the line is different too. It was only the message of the exception, and now it is:
+
+```text
+GET /users/123 failed with 404 USER_NOT_FOUND: Could not find user with id 123 (UserNotFoundException)
+```
+
+A stack trace of a validation exception contains the rejected values.
+See [Logging](../configuration/logging/).
+
+### Settings apply to subclasses
+
+The settings of an exception class, and its `@ResponseStatus` and `@ResponseErrorCode` annotations, now also apply to its subclasses.
+For most applications this is what they expected.
+
+Look for settings of a general class, such as `RuntimeException`.
+They now also win over the status in a `ResponseStatusException`, over the 400 of a `ConstraintViolationException` and over a typed custom handler for a subclass.
+See [Superclasses](../configuration/super-class-hierarchy/).
+
+If you already used `search-super-class-hierarchy=true`, these things are different:
+
+- The codes that the library has for exceptions of Spring only apply to that exact class. A subclass has a code from its own name.
+- The logging properties match subclasses too.
+
+### Some exceptions have another status
+
+| Exception | 5.x | 6.0 |
+|---|---|---|
+| Bad credentials, an unknown user, or an expired, locked or disabled account, thrown from a controller | 400 | 401 |
+| Subclasses of `AuthenticationException` that 5.x did not know, such as your own | 500 | 401 |
+| Subclasses of `AccessDeniedException` that 5.x did not know, such as your own or `CsrfException` | 500 | 403 |
+| `AuthenticationServiceException`, handled by `UnauthorizedEntryPoint` | 401 | 500 |
+| Exceptions of Spring that know their status, such as `HttpRequestMethodNotSupportedException` | 500 | The status of Spring, such as 405 |
+| `ConversionNotSupportedException` | 400 | 500 |
+| A failed call with `RestClient` or `RestTemplate` | The status of the other service | 500 |
+| An exception without a status, caused by one with `@ResponseStatus` or by a `ResponseStatusException` | 500, or the default of the library | The status of the cause |
+| An invalid return value of a controller method | 400, with the errors | 500, without the errors. They are in the log |
+
+Responses also have the headers of Spring's exceptions now, such as `Allow` for a 405.
+See [HTTP response status](../configuration/http-status/).
+
+## Update your code
+
+Skip this part if you only use properties and annotations.
+
+### Customizers
+
+An `ApiErrorResponse` can't be changed anymore.
+A customizer gets a builder and the context of the error, so it can also change the status, the code and the message:
+
+```java
+// 5.x
+@Bean
+ApiErrorResponseCustomizer customizer() {
+    return response -> response.addErrorProperty("timestamp", Instant.now());
+}
+```
+
+```java
+// 6.0
+@Bean
+ApiErrorResponseCustomizer customizer() {
+    return (response, context) -> response.property("timestamp", Instant.now());
+}
+```
+
+If a customizer throws an exception, none of its changes are used.
+
+### Custom exception handlers
+
+The methods of `ApiExceptionHandler` have an `ErrorContext` as parameter, and the response is created with a builder:
+
+```java
+// 5.x
+public boolean canHandle(Throwable exception) {
+    return exception instanceof PaymentException;
+}
+
+public ApiErrorResponse handle(Throwable exception) {
+    ApiErrorResponse response = new ApiErrorResponse(HttpStatus.BAD_GATEWAY,
+                                                     errorCodeMapper.getErrorCode(exception),
+                                                     errorMessageMapper.getErrorMessage(exception));
+    response.addErrorProperty("provider", ((PaymentException) exception).getProvider());
+    return response;
+}
+```
+
+```java
+// 6.0
+public boolean canHandle(ErrorContext context) {
+    return context.exception() instanceof PaymentException;
+}
+
+public ApiErrorResponse handle(ErrorContext context) {
+    PaymentException exception = (PaymentException) context.exception();
+    return ApiErrorResponse.builder(HttpStatus.BAD_GATEWAY, errorCodeMapper.getErrorCode(exception))
+                           .message(errorMessageMapper.getErrorMessage(exception, HttpStatus.BAD_GATEWAY))
+                           .property("provider", exception.getProvider())
+                           .build();
+}
+```
+
+:::caution
+Pass the status to `getErrorMessage`.
+The method without the status still compiles, but it always returns the original message, also for a 5xx response.
+:::
+
+For one type of exception, a [`TypedApiExceptionHandler`](../exception-handling/custom-handlers/#handle-one-type-of-exception) is shorter.
+It also replaces `AbstractApiExceptionHandler`, which is internal now.
+
+A `FallbackApiExceptionHandler` gets an `ErrorContext` too.
+
+If a handler throws an exception, that is logged and the client gets the default response.
+`@Order` on a `@Bean` method now counts as well, so check the order if several of your handlers match the same exception.
+
+### Spring Security
+
+The two classes for Spring Security moved to the `io.github.wimdeblauwe.errorhandlingspringbootstarter.security` package, and only need a `ServletErrorHandler`:
+
+```java
+@Bean
+public UnauthorizedEntryPoint unauthorizedEntryPoint(ServletErrorHandler servletErrorHandler) {
+    return new UnauthorizedEntryPoint(servletErrorHandler);
+}
+
+@Bean
+public AccessDeniedHandler accessDeniedHandler(ServletErrorHandler servletErrorHandler) {
+    return new ApiErrorResponseAccessDeniedHandler(servletErrorHandler);
+}
+```
+
+If they are used for all your filter chains, you can replace them with [one property](../exception-handling/spring-security/#requests-that-spring-security-rejects):
+
+```properties
+error.handling.servlet.handle-security-exceptions=true
+```
+
+These errors are now handled like all others: they are logged, and your handlers, your customizers and the Problem Detail format apply to them.
+If you overrode `createResponse`, use a customizer or a custom handler instead.
+
+### Logging and error trackers
+
+`LoggingService` is internal.
+If you extended it to send exceptions to another system, use an [`ExceptionReporter`](../exception-handling/reporting/).
+To change what is logged, use the [logging properties](../configuration/logging/) or a `LoggingServiceFilter`.
+
+You can now have several `LoggingServiceFilter` beans.
+An exception is only logged if all of them agree.
+There is no default bean anymore, and `AlwaysLogLoggingServiceFilter` is removed.
+
+### Other changes in the API
+
+| 5.x | 6.0 |
+|---|---|
+| A subclass of `ErrorHandlingFacade` | Usually a customizer is enough. Otherwise implement `ErrorHandlingFacade`, which is an interface now |
+| `errorHandlingFacade.handle(exception)` | `handle(ErrorContext.of(exception, method, path, locale))` |
+| `new FilterChainExceptionHandlerFilter(facade, objectMapper)` | `new FilterChainExceptionHandlerFilter(servletErrorHandler)` |
+| `ResponseStatusExceptionHttpResponseStatusFromExceptionMapper` | Removed. The library does this itself |
+| `getCodes()` and `getMessages()` of `ErrorHandlingProperties` contain the values of the library | They only contain your own values. Use `ErrorCodeMapper` and `ErrorMessageMapper` to get the result |
+| The other getters and setters of `ErrorHandlingProperties` | They follow the new properties, such as `getResponse().getFieldNames()` |
+| The methods of `ErrorCodeMapper` and `ErrorMessageMapper` with a `String` also find exception classes | They only find validation annotations. Use the methods with the exception |
+| A copy of `FallbackExceptionHandler` from the docs | It keeps working. You can replace it with [`error.handling.servlet.scope=all`](../exception-handling/non-rest-controllers/) |
+
+## Check your clients and alerts
+
+These changes are visible in the JSON:
+
+- **Generated codes keep acronyms and digits apart.** `SQLGRAMMAR` is now `SQL_GRAMMAR`, and `OAUTH2LOGIN` is now `OAUTH2_LOGIN`. The `type` in Problem Detail responses changes in the same way.
+- **An invalid `@RequestParam` is in `parameterErrors`**, with its name and the rejected value. It was in `globalErrors` if the class has no `@Validated`.
+- **There is no `message` field if there is no message.** It was `"message": null`.
+- **Errors of several parameters together are in `globalErrors`.** They were missing.
+- **The path of a violation outside a method is complete**, for example when JPA validates an entity. The first two parts were missing.
+- **A key such as `password.Pattern` also works for validated services.** The codes and messages that you configured for request bodies can now show up there too.
+- **Problem Detail responses have the `code`**, and are also used for errors from filters and Spring Security.
+
+If you search in your logs or have alerts:
+
+- Look for searches that use the [text of the log line](#5xx-errors-have-a-stack-trace-4xx-errors-are-a-warning), and alerts that expect a 4xx on `ERROR`.
+- In WebFlux, a 500 was logged a second time by Spring Boot itself. It is logged once now, so an alert on that other line no longer works.
+
+## Go back to the old defaults
+
+This restores the old defaults for the superclasses, the logging and the messages:
+
+```yaml
+error.handling:
+  match-superclasses: false
+  logging:
+    detail: message
+    level: error
+  response:
+    include-message: always
+```
+
+It does **not** restore:
+
+- the [statuses](#some-exceptions-have-another-status)
+- the generated codes, such as `SQLGRAMMAR`
+- the place of an invalid `@RequestParam` in the response, and the complete paths
+- the `message` field with the value `null`
+- the text of the log lines
+
+You can also restore one thing at a time:
+
+| To restore | Do this |
+|---|---|
+| Messages in 5xx responses, and the original text of the other messages | `error.handling.response.include-message=always` |
+| No stack traces | `error.handling.logging.detail=message` |
+| Everything on `ERROR` | `error.handling.logging.level=error` |
+| Only match the exact class | `error.handling.match-superclasses=false` |
+| A generated code | Set it with `error.handling.codes` |
+| A status | Set it with `error.handling.http-statuses` |
+| The status of a failed `RestClient` or `RestTemplate` call | Declare a [`RestClientResponseExceptionHttpResponseStatusFromExceptionMapper` bean](../configuration/http-status/#failed-calls-to-other-services) |
+| No log lines for requests that Spring Security rejects | A [`LoggingServiceFilter`](../configuration/logging/#filter-logging) that returns `false` for them |
+
+For example, to keep the status of bad credentials and the code of an exception:
+
+```properties
+error.handling.http-statuses.org.springframework.security.authentication.BadCredentialsException=bad_request
+error.handling.codes.org.hibernate.exception.SQLGrammarException=SQLGRAMMAR
+```
+
+If a client can't handle the new place of an invalid `@RequestParam` yet, move the errors back with a customizer:
+
+```java
+@Bean
+ApiErrorResponseCustomizer parameterErrorsAsGlobalErrors() {
+    return (response, context) -> {
+        if (context.exception() instanceof HandlerMethodValidationException) {
+            response.parameterErrors()
+                    .forEach(error -> response.globalError(new ApiGlobalError(error.getCode(), error.getMessage())));
+            response.parameterErrors(List.of());
+        }
+    };
+}
+```
+
+Is something missing in this guide? Please create an [issue on GitHub](https://github.com/wimdeblauwe/error-handling-spring-boot-starter/issues).
