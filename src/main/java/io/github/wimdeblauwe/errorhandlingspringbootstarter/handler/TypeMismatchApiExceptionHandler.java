@@ -7,6 +7,7 @@ import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.ErrorCodeMapp
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.ErrorMessageMapper;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.HttpStatusMapper;
 import org.jspecify.annotations.Nullable;
+import org.springframework.beans.ConversionNotSupportedException;
 import org.springframework.beans.TypeMismatchException;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
@@ -31,7 +32,7 @@ public class TypeMismatchApiExceptionHandler extends AbstractApiExceptionHandler
     @Override
     public ApiErrorResponse handle(ErrorContext context) {
         Throwable exception = context.exception();
-        ApiErrorResponse.Builder response = ApiErrorResponse.builder(getHttpStatus(exception, HttpStatus.BAD_REQUEST), getErrorCode(exception))
+        ApiErrorResponse.Builder response = ApiErrorResponse.builder(getHttpStatus(exception, getDefaultHttpStatus(exception)), getErrorCode(exception))
                                                             .message(getErrorMessage(exception));
         TypeMismatchException ex = (TypeMismatchException) exception;
         ErrorHandlingProperties.FieldNames fieldNames = properties.getResponse().getFieldNames();
@@ -50,5 +51,10 @@ public class TypeMismatchApiExceptionHandler extends AbstractApiExceptionHandler
         } else {
             return exception.getPropertyName();
         }
+    }
+
+    private static HttpStatus getDefaultHttpStatus(Throwable exception) {
+        // There is no converter for the type, so no request can be valid. Spring also uses a 500 for this
+        return exception instanceof ConversionNotSupportedException ? HttpStatus.INTERNAL_SERVER_ERROR : HttpStatus.BAD_REQUEST;
     }
 }

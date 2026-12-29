@@ -2,9 +2,10 @@ package io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper;
 
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.ErrorHandlingProperties;
 import org.jspecify.annotations.Nullable;
-import org.springframework.core.annotation.AnnotationUtils;
+import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
+import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.annotation.ResponseStatus;
 
 import java.util.List;
@@ -39,6 +40,10 @@ public class HttpStatusMapper {
             }
         }
 
+        if (exception instanceof ErrorResponse errorResponse) {
+            return errorResponse.getStatusCode();
+        }
+
         return defaultHttpStatus;
     }
 
@@ -60,7 +65,7 @@ public class HttpStatusMapper {
             return properties.getHttpStatuses().get(exceptionClassName);
         }
 
-        ResponseStatus responseStatus = AnnotationUtils.getAnnotation(exceptionClass, ResponseStatus.class);
+        ResponseStatus responseStatus = AnnotatedElementUtils.getMergedAnnotation(exceptionClass, ResponseStatus.class);
         if (responseStatus != null) {
             return responseStatus.value();
         }

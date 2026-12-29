@@ -49,11 +49,6 @@ public abstract class AbstractErrorHandlingConfiguration {
     }
 
     @Bean
-    public ResponseStatusExceptionHttpResponseStatusFromExceptionMapper responseStatusExceptionHttpResponseStatusFromExceptionMapper() {
-        return new ResponseStatusExceptionHttpResponseStatusFromExceptionMapper();
-    }
-
-    @Bean
     @ConditionalOnClass(RestClientResponseException.class)
     public RestClientResponseExceptionHttpResponseStatusFromExceptionMapper restClientResponseExceptionHttpResponseStatusFromExceptionMapper() {
         return new RestClientResponseExceptionHttpResponseStatusFromExceptionMapper();

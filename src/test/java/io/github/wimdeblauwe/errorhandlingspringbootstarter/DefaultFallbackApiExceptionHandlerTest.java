@@ -4,7 +4,6 @@ import io.github.wimdeblauwe.errorhandlingspringbootstarter.exception.*;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.ErrorCodeMapper;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.ErrorMessageMapper;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.HttpStatusMapper;
-import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.ResponseStatusExceptionHttpResponseStatusFromExceptionMapper;
 import org.assertj.core.api.HamcrestCondition;
 import org.assertj.core.util.Lists;
 import org.hamcrest.Matchers;
@@ -386,8 +385,7 @@ class DefaultFallbackApiExceptionHandlerTest {
     }
 
     private DefaultFallbackApiExceptionHandler createDefaultFallbackApiExceptionHandler(ErrorHandlingProperties properties) {
-        return new DefaultFallbackApiExceptionHandler(new HttpStatusMapper(properties,
-                                                                           List.of(new ResponseStatusExceptionHttpResponseStatusFromExceptionMapper())),
+        return new DefaultFallbackApiExceptionHandler(new HttpStatusMapper(properties, List.of()),
                                                       new ErrorCodeMapper(properties),
                                                       new ErrorMessageMapper(properties));
     }

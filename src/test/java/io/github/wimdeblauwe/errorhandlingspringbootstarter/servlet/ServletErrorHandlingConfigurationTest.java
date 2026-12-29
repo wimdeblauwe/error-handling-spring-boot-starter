@@ -1,12 +1,14 @@
 package io.github.wimdeblauwe.errorhandlingspringbootstarter.servlet;
 
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.*;
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.HttpResponseStatusFromExceptionMapper;
 import jakarta.validation.ConstraintViolationException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.beans.ConversionNotSupportedException;
 import org.springframework.beans.TypeMismatchException;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration;
@@ -18,9 +20,11 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
 import org.springframework.core.MethodParameter;
+import org.springframework.core.annotation.AliasFor;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -33,14 +37,21 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.csrf.MissingCsrfTokenException;
 import org.springframework.validation.method.MethodValidationResult;
 import org.springframework.validation.method.ParameterValidationResult;
+import org.springframework.web.ErrorResponseException;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
 import java.lang.reflect.Method;
 import java.util.*;
 import java.util.stream.Stream;
@@ -176,6 +187,14 @@ class ServletErrorHandlingConfigurationTest {
                 Arguments.of(handlerMethodValidationException(0), HttpStatus.BAD_REQUEST),
                 Arguments.of(handlerMethodValidationException(-1), HttpStatus.BAD_REQUEST),
                 Arguments.of(new MissingServletRequestParameterException("name", "String"), HttpStatus.BAD_REQUEST),
+                Arguments.of(new TypeMismatchException("abc", Integer.class), HttpStatus.BAD_REQUEST),
+                Arguments.of(new ConversionNotSupportedException("abc", Integer.class, null), HttpStatus.INTERNAL_SERVER_ERROR),
+                Arguments.of(new HttpRequestMethodNotSupportedException("POST", List.of("GET")), HttpStatus.METHOD_NOT_ALLOWED),
+                Arguments.of(new HttpMediaTypeNotSupportedException("Not supported"), HttpStatus.UNSUPPORTED_MEDIA_TYPE),
+                Arguments.of(new NoResourceFoundException(HttpMethod.GET, "/unknown", "unknown"), HttpStatus.NOT_FOUND),
+                Arguments.of(new MaxUploadSizeExceededException(100), HttpStatus.CONTENT_TOO_LARGE),
+                Arguments.of(new ErrorResponseException(HttpStatus.CONFLICT), HttpStatus.CONFLICT),
+                Arguments.of(new ResponseStatusException(HttpStatus.GONE), HttpStatus.GONE),
                 Arguments.of(new BadCredentialsException("test"), HttpStatus.UNAUTHORIZED),
                 Arguments.of(new LockedException("test"), HttpStatus.UNAUTHORIZED),
                 Arguments.of(new UserBlockedException("test"), HttpStatus.UNAUTHORIZED),
@@ -237,6 +256,38 @@ class ServletErrorHandlingConfigurationTest {
 
     private static void assertHttpStatus(ApplicationContext context, Exception exception, HttpStatus httpStatus) {
         assertThat(context.getBean(ErrorHandlingFacade.class).handle(contextOf(exception)).getHttpStatus()).isEqualTo(httpStatus);
+    }
+
+    @Test
+    void statusMapperOfTheApplicationWinsOverTheStatusInTheException() {
+        contextRunner.withBean(HttpResponseStatusFromExceptionMapper.class, () -> new HttpResponseStatusFromExceptionMapper() {
+                         @Override
+                         public boolean canExtractResponseStatus(Throwable exception) {
+                             return exception instanceof ResponseStatusException;
+                         }
+
+                         @Override
+                         public HttpStatusCode getResponseStatus(Throwable exception) {
+                             return HttpStatus.I_AM_A_TEAPOT;
+                         }
+                     })
+                     .run(context -> assertHttpStatus(context, new ResponseStatusException(HttpStatus.GONE), HttpStatus.I_AM_A_TEAPOT));
+    }
+
+    @Test
+    void composedResponseStatusAnnotationIsUsed() {
+        contextRunner.run(context -> assertHttpStatus(context, new ComposedAnnotationException(), HttpStatus.PAYMENT_REQUIRED));
+    }
+
+    @Retention(RetentionPolicy.RUNTIME)
+    @ResponseStatus
+    @interface ErrorStatus {
+        @AliasFor(annotation = ResponseStatus.class, attribute = "code")
+        HttpStatus status();
+    }
+
+    @ErrorStatus(status = HttpStatus.PAYMENT_REQUIRED)
+    static class ComposedAnnotationException extends RuntimeException {
     }
 
     @Test
