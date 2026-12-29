@@ -162,7 +162,7 @@ In all cases, the response JSON will be similar to this:
 - The `parameterErrors` array contains all the parameter-level validation problems.
   It shows the name of the parameter that failed the validation and the value that was received in the request.
   The `rejectedValue` of an uploaded file or another object is always `null`.
-- The `globalErrors` array contains the class-level validation problems.
+- The `globalErrors` array contains the class-level validation problems, and those of an annotation on a method that checks several parameters together.
 
 ## Leave out the rejected value
 

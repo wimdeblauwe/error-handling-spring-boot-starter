@@ -43,6 +43,7 @@ public class HandlerMethodValidationExceptionHandler extends AbstractApiExceptio
             return response.build();
         }
         validationException.getParameterValidationResults().forEach(result -> addErrors(response, result));
+        validationException.getCrossParameterValidationResults().forEach(error -> addGlobalError(response, error));
         return response.build();
     }
 

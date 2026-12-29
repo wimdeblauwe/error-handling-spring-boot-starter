@@ -72,7 +72,7 @@ public class ConstraintViolationApiExceptionHandler extends AbstractApiException
                                                   getMessage(constraintViolation),
                                                   constraintViolation.getInvalidValue(),
                                                   getPath(constraintViolation)));
-        } else if (elementKind == ElementKind.BEAN) {
+        } else if (elementKind == ElementKind.BEAN || elementKind == ElementKind.CROSS_PARAMETER) {
             response.globalError(new ApiGlobalError(getCode(constraintViolation),
                                                     getMessage(constraintViolation)));
         } else if (elementKind == ElementKind.PARAMETER) {
