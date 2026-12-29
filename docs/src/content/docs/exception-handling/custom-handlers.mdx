@@ -72,6 +72,7 @@ Without it, your own handlers come before the ones of the library.
 
 Implement `ApiExceptionHandler` if you need more control, for example to handle several types of exceptions in one handler or to use the details of the request.
 The library then fills in nothing: the handler creates the complete response, and the properties and annotations for the status, code and message are not used.
+If you want to use those, inject the `HttpStatusMapper`, `ErrorCodeMapper` and `ErrorMessageMapper` beans in your handler.
 
 The contract that you need to implement is defined in the `io.github.wimdeblauwe.errorhandlingspringbootstarter.ApiExceptionHandler` interface:
 
@@ -109,10 +110,6 @@ It is the same for servlet and WebFlux applications:
 | `method()` | The HTTP method of the request |
 | `path()` | The path of the request as the client sent it, without the query string |
 | `locale()` | The locale of the request |
-
-:::note
-There is also the `io.github.wimdeblauwe.errorhandlingspringbootstarter.handler.AbstractApiExceptionHandler` implementation that you can use as a base class.
-:::
 
 As an example, imagine you want to add the first-level cause of an Exception.
 

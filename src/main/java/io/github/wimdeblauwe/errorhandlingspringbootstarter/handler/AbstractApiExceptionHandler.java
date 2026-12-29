@@ -8,7 +8,11 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 
-public abstract class AbstractApiExceptionHandler implements ApiExceptionHandler {
+/**
+ * Base class for the handlers of the library. Applications use
+ * {@link io.github.wimdeblauwe.errorhandlingspringbootstarter.TypedApiExceptionHandler TypedApiExceptionHandler}.
+ */
+abstract class AbstractApiExceptionHandler implements ApiExceptionHandler {
     protected final HttpStatusMapper httpStatusMapper;
     protected final ErrorCodeMapper errorCodeMapper;
     protected final ErrorMessageMapper errorMessageMapper;
