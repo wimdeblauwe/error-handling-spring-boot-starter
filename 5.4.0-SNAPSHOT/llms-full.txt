@@ -1,0 +1,1853 @@
+# Error Handling Spring Boot Starter
+
+> Consistent, configurable error responses for Spring Boot REST APIs. The complete documentation.
+
+Version 5.4.0-SNAPSHOT.
+
+## Introduction
+
+> Consistent, configurable error responses for Spring Boot REST APIs.
+
+Source: https://wimdeblauwe.github.io/error-handling-spring-boot-starter/5.4.0-SNAPSHOT/
+
+### Goal
+
+The goal of the project is to make it easy to have proper error responses for REST APIs built with Spring Boot.
+Just like Spring Boot itself, it takes an opinionated approach to what the response body should look like in the case of an error.
+
+With the library on the classpath, an exception thrown from a controller becomes a response like this:
+
+```json
+{
+  "code": "USER_NOT_FOUND",
+  "message": "Could not find user with id 123"
+}
+```
+
+[Getting started](https://wimdeblauwe.github.io/error-handling-spring-boot-starter/5.4.0-SNAPSHOT/getting-started.md) shows how to add it to your project.
+
+### What you can do with it
+
+- Set the [HTTP status](https://wimdeblauwe.github.io/error-handling-spring-boot-starter/5.4.0-SNAPSHOT/configuration/http-status.md), [error code](https://wimdeblauwe.github.io/error-handling-spring-boot-starter/5.4.0-SNAPSHOT/configuration/error-codes.md) and
+  [message](https://wimdeblauwe.github.io/error-handling-spring-boot-starter/5.4.0-SNAPSHOT/configuration/error-messages.md) of any exception, with an annotation or a property.
+- Return the details of [validation errors](https://wimdeblauwe.github.io/error-handling-spring-boot-starter/5.4.0-SNAPSHOT/exception-handling/validation.md): each field, its error code and the rejected value.
+- Add [extra properties](https://wimdeblauwe.github.io/error-handling-spring-boot-starter/5.4.0-SNAPSHOT/configuration/extra-properties.md) to the response.
+- Return the standard [Problem Detail format](https://wimdeblauwe.github.io/error-handling-spring-boot-starter/5.4.0-SNAPSHOT/guides/problem-detail.md) (RFC 9457) instead.
+- Write your own [exception handler](https://wimdeblauwe.github.io/error-handling-spring-boot-starter/5.4.0-SNAPSHOT/exception-handling/custom-handlers.md) when the configuration is not enough.
+
+See [Properties](https://wimdeblauwe.github.io/error-handling-spring-boot-starter/5.4.0-SNAPSHOT/reference/properties.md) for a list of all configuration properties.
+
+### Support
+
+If you have problems with the library, or you are missing a feature, feel free to create an
+[issue on GitHub](https://github.com/wimdeblauwe/error-handling-spring-boot-starter/issues).
+
+---
+
+## Getting started
+
+> Add the library to a Spring Boot project and see what it does by default.
+
+Source: https://wimdeblauwe.github.io/error-handling-spring-boot-starter/5.4.0-SNAPSHOT/getting-started/
+
+### Add the library to your project
+
+The library is available on [Maven Central](https://mvnrepository.com/artifact/io.github.wimdeblauwe/error-handling-spring-boot-starter),
+so it is easy to add the dependency to your project.
+
+Maven:
+
+```xml
+<dependency>
+    <groupId>io.github.wimdeblauwe</groupId>
+    <artifactId>error-handling-spring-boot-starter</artifactId>
+    <version>5.4.0-SNAPSHOT</version>
+</dependency>
+```
+
+Gradle:
+
+```groovy
+implementation 'io.github.wimdeblauwe:error-handling-spring-boot-starter:5.4.0-SNAPSHOT'
+```
+
+> **Note**
+>
+> This library is intended to be used with a [Spring Boot](https://spring.io/projects/spring-boot) project.
+> It will not work outside of a Spring Boot project.
+
+### Default exception handling
+
+By adding the library on the classpath, it will become active.
+It registers an `@ControllerAdvice` bean in the context that will act if an exception is thrown from a `@RestController` method.
+
+Suppose there is a custom Exception like this:
+
+```java
+package com.company.application.user;
+
+public class UserNotFoundException extends RuntimeException {
+    public UserNotFoundException(UserId userId) {
+        super("Could not find user with id " + userId);
+    }
+}
+```
+
+When this `UserNotFoundException` is thrown from a controller method, the library will return a JSON response like this:
+
+```json
+{
+  "code": "USER_NOT_FOUND",
+  "message": "Could not find user with id 123"
+}
+```
+
+The HTTP status code will be _500 Internal Server Error_.
+
+Next to this quite simple default behaviour, there is special handling for some of the common Spring exceptions and there is an extensive amount of [customization options](https://wimdeblauwe.github.io/error-handling-spring-boot-starter/5.4.0-SNAPSHOT/configuration/http-status.md) that should make this library a good fit for all of your error handling for REST controllers.
+
+This works for `@RestController` classes that are [servlet based](https://docs.spring.io/spring-framework/docs/current/reference/html/web.html#spring-web) and for those that use [Spring WebFlux](https://docs.spring.io/spring-framework/docs/current/reference/html/web-reactive.html) (reactive).
+
+### Validation exception handling
+
+For some exceptions like [`MethodArgumentNotValidException`](https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/web/bind/MethodArgumentNotValidException.html), [`ConstraintViolationException`](https://docs.oracle.com/javaee/7/api/javax/validation/ConstraintViolationException.html),... there is special handling and extra information is returned in the response.
+
+For example, suppose you have this class:
+
+```java
+public class ExampleRequestBody {
+    @Size(min = 10)
+    private String name;
+    @NotBlank
+    private String favoriteMovie;
+
+    // getters and setters
+}
+```
+
+Which is used as a request body in a controller like this:
+
+```java
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import jakarta.validation.Valid;
+
+@RestController
+@RequestMapping("/example")
+public class MyExampleController {
+
+    @PostMapping
+    public MyResponse doSomething(@Valid @RequestBody ExampleRequestBody requestBody ) {
+        // ...
+    }
+}
+```
+
+When sending a JSON request body like this:
+
+```json
+{
+    "name": "",
+    "favoriteMovie": null
+}
+```
+
+The validation fails, and the following JSON response will be returned:
+
+```json
+{
+  "code": "VALIDATION_FAILED",
+  "message": "Validation failed for object='exampleRequestBody'. Error count: 2",
+  "fieldErrors": [
+    {
+      "code": "INVALID_SIZE",
+      "property": "name",
+      "message": "size must be between 10 and 2147483647",
+      "rejectedValue": "",
+      "path": "name"
+    },
+    {
+      "code": "REQUIRED_NOT_BLANK",
+      "property": "favoriteMovie",
+      "message": "must not be blank",
+      "rejectedValue": null,
+      "path": "favoriteMovie"
+    }
+  ]
+}
+```
+
+> **Note**
+>
+> If there are validation errors on the class level, they will be added in the response as `globalErrors`.
+
+See [Validation](https://wimdeblauwe.github.io/error-handling-spring-boot-starter/5.4.0-SNAPSHOT/exception-handling/validation.md) for all the cases that are supported.
+
+---
+
+## Testing
+
+> Use the library in tests with @SpringBootTest, @WebMvcTest and @WebFluxTest.
+
+Source: https://wimdeblauwe.github.io/error-handling-spring-boot-starter/5.4.0-SNAPSHOT/testing/
+
+### `@SpringBootTest`
+
+There is nothing special to configure for unit tests that use `@SpringBootTest`.
+The library is automatically active when it is on the classpath.
+
+### `@WebMvcTest`
+
+There is nothing special to configure for unit tests that use `@WebMvcTest`.
+The library is automatically active when it is on the classpath.
+
+If you have [custom exception handlers](https://wimdeblauwe.github.io/error-handling-spring-boot-starter/5.4.0-SNAPSHOT/exception-handling/custom-handlers.md), you will need to add them using `@Import` to have them loaded in your `@WebMvcTest`:
+
+```java
+@WebMvcTest(MyController.class)
+@Import(MyCustomExceptionHandler.class)
+class MyControllerTests {
+
+}
+```
+
+### `@WebFluxTest`
+
+There is nothing special to configure for unit tests that use `@WebFluxTest`.
+The library is automatically active when it is on the classpath.
+
+If you have [custom exception handlers](https://wimdeblauwe.github.io/error-handling-spring-boot-starter/5.4.0-SNAPSHOT/exception-handling/custom-handlers.md), you will need to add them using `@Import` to have them loaded in your `@WebFluxTest`:
+
+```java
+@WebFluxTest(MyController.class)
+@Import(MyCustomExceptionHandler.class)
+class MyControllerTests {
+
+}
+```
+
+---
+
+## HTTP response status
+
+> Set the HTTP status of the response with an annotation, a property or from the exception itself.
+
+Source: https://wimdeblauwe.github.io/error-handling-spring-boot-starter/5.4.0-SNAPSHOT/configuration/http-status/
+
+The library uses _500 Internal Server Error_ as HTTP response code by default, just like Spring Boot does.
+
+### Via `@ResponseStatus`
+
+To set a specific status code, you can use `@ResponseStatus`, which is also standard Spring Boot behaviour.
+The library will honor what is set there.
+
+Example:
+
+```java
+package com.company.application.user;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.ResponseStatus;
+
+@ResponseStatus(HttpStatus.NOT_FOUND)
+public class UserNotFoundException extends RuntimeException {
+    public UserNotFoundException(UserId userId) {
+        super("Could not find user with id " + userId);
+    }
+}
+```
+
+The class level annotation specifies the HTTP response status.
+
+### Via properties
+
+Use the `error.handling.http-statuses` property to set the HTTP response status without adding an annotation to the sources of the Exception class itself.
+This is mostly useful if you don't control the sources of the Exception.
+
+For example:
+
+```properties
+error.handling.http-statuses.java.lang.IllegalArgumentException=bad_request
+```
+
+By setting this, any `IllegalArgumentException` that happens will have a _400 Bad Request_ response code.
+The values are the enum values from [`org.springframework.http.HttpStatus`](https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/http/HttpStatus.html).
+
+### From the exception instance
+
+Some exception classes like [`ResponseStatusException`](https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/web/server/ResponseStatusException.html) or [`RestClientResponseException`](https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/web/client/RestClientResponseException.html) contain the wanted response status.
+The library will automatically use that response status in the returned response.
+
+As an example, when a `MethodNotAllowedException` is thrown, this is the resulting JSON:
+
+```json
+{
+  "code": "METHOD_NOT_ALLOWED",
+  "message": "405 METHOD_NOT_ALLOWED \"Request method 'OPTIONS' not supported\""
+}
+```
+
+and the response code will be _405 Method Not Allowed_.
+
+> **Tip**
+>
+> This mechanism is extensible. If you have an exception class that contains the response status, then you can create a bean that implements `io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.HttpResponseStatusFromExceptionMapper` to have the library automatically extract the response status from the exception.
+>
+> ```java
+> import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.HttpResponseStatusFromExceptionMapper;
+> import org.springframework.http.HttpStatusCode;
+> import org.springframework.stereotype.Component;
+>
+> @Component
+> class CustomHttpResponseStatusFromExceptionMapper implements HttpResponseStatusFromExceptionMapper {
+>
+>   @Override
+>   public boolean canExtractResponseStatus(Throwable exception) {
+>     return exception instanceof MyCustomHttpResponseStatusException;
+>   }
+>
+>   @Override
+>   public HttpStatusCode getResponseStatus(Throwable exception) {
+>     return ((MyCustomHttpResponseStatusException) exception).getHttpStatusCode();
+>   }
+> }
+> ```
+
+### Add the status to the JSON response
+
+It is possible to add the HTTP response status in the JSON response payload itself as well.
+This is not the case by default.
+To enable this, set the following property:
+
+```properties
+error.handling.http-status-in-json-response=true
+```
+
+The resulting JSON response will now be:
+
+```json
+{
+  "status": 404,
+  "code": "USER_NOT_FOUND",
+  "message": "Could not find user with id 123"
+}
+```
+
+---
+
+## Error codes
+
+> Choose the code in the response, for exceptions and for validation errors.
+
+Source: https://wimdeblauwe.github.io/error-handling-spring-boot-starter/5.4.0-SNAPSHOT/configuration/error-codes/
+
+### Error code style
+
+By default, the name of the `Exception` class, without its package and the `Exception` suffix, is converted to ALL_CAPS to be used as the `code` in the response.
+
+If you like to use the plain full qualified name style for the codes, then specify this property:
+
+```properties
+error.handling.default-error-code-strategy=FULL_QUALIFIED_NAME
+```
+
+For a class called `UserNotFoundException`, the default style (`ALL_CAPS`) will result in the following JSON:
+
+```json
+{
+  "code": "USER_NOT_FOUND",
+  "message": "Could not find user with id 123"
+}
+```
+
+Using `FULL_QUALIFIED_NAME`, the result will be:
+
+```json
+{
+  "code": "com.company.application.user.UserNotFoundException",
+  "message": "Could not find user with id 123"
+}
+```
+
+### General override
+
+If the default [error code style](#error-code-style) is not enough for what you need, you can set a code via the properties by using the full qualified name under the `error.handling.codes` key:
+
+```properties
+error.handling.codes.java.lang.IllegalArgumentException=ILLEGAL_ARGUMENT
+```
+
+Result:
+
+```json
+{
+  "code": "ILLEGAL_ARGUMENT",
+  "message": "argument was not as expected"
+}
+```
+
+This is mostly useful for `Exception` types that are not under your own control (E.g. they are coming from a library that you use).
+If you do have control, it is probably easier to use the [per class override](#per-class-override).
+
+### Per class override
+
+By adding the `@ResponseErrorCode` annotation as a class level annotation, it is possible to define the `code` that the response will be using.
+
+Example:
+
+```java
+package com.company.application.user;
+
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.ResponseErrorCode;
+
+@ResponseErrorCode("COULD_NOT_FIND_USER")
+public class UserNotFoundException extends RuntimeException {
+    public UserNotFoundException(UserId userId) {
+        super("Could not find user with id " + userId);
+    }
+}
+```
+
+This results in this response:
+
+```json
+{
+  "code": "COULD_NOT_FIND_USER",
+  "message": "Could not find user with id 123"
+}
+```
+
+### Validation error codes
+
+The library has codes defined for all [jakarta.validation.constraints](https://docs.oracle.com/javaee/7/api/javax/validation/constraints/package-summary.html) annotations.
+It is possible to override those via the `application.properties`.
+
+The default `code` for `@Size` is `INVALID_SIZE`, but if you want to change this to `SIZE_REQUIREMENT_NOT_MET`, then define the following property:
+
+```properties
+error.handling.codes.Size=SIZE_REQUIREMENT_NOT_MET
+```
+
+If there is now a validation error for `@Size`, then the response body will have the custom code for the field error:
+
+```json
+{
+  "code": "VALIDATION_FAILED",
+  "message": "Validation failed for object='exampleRequestBody'. Error count: 1",
+  "fieldErrors": [
+    {
+      "code": "SIZE_REQUIREMENT_NOT_MET",
+      "property": "name",
+      "message": "size must be between 10 and 2147483647",
+      "rejectedValue": "",
+      "path": "name"
+    }
+  ]
+}
+```
+
+### Field specific validation error codes
+
+It is possible to configure a specific error code that only will be used for a combination of a field with a validation annotation.
+
+Suppose you add a regex to validate password rules:
+
+```java
+public class CreateUserRequestBody {
+    @Pattern(regexp = ".{8,}")
+    private String password;
+
+    // getters and setters
+}
+```
+
+By default, this error is in the response:
+
+```json
+{
+  "code": "VALIDATION_FAILED",
+  "message": "Validation failed for object='createUserRequestBody'. Error count: 1",
+  "fieldErrors": [
+    {
+      "code": "REGEX_PATTERN_VALIDATION_FAILED",
+      "property": "password",
+      "message": "must match \".{8,}\"",
+      "rejectedValue": "",
+      "path": "password"
+    }
+  ]
+}
+```
+
+If we would use `error.handling.codes.Pattern` for the override, then all `@Pattern` annotations in the whole application would use a different code.
+If we want to only override this for fields that are named `password`, we can use:
+
+```properties
+error.handling.codes.password.Pattern=PASSWORD_COMPLEXITY_REQUIREMENTS_NOT_MET
+```
+
+This results in:
+
+```json
+{
+  "code": "VALIDATION_FAILED",
+  "message": "Validation failed for object='createUserRequestBody'. Error count: 1",
+  "fieldErrors": [
+    {
+      "code": "PASSWORD_COMPLEXITY_REQUIREMENTS_NOT_MET",
+      "property": "password",
+      "message": "must match \".{8,}\"",
+      "rejectedValue": "",
+      "path": "password"
+    }
+  ]
+}
+```
+
+---
+
+## Error messages
+
+> Override the message in the response, for exceptions and for validation errors.
+
+Source: https://wimdeblauwe.github.io/error-handling-spring-boot-starter/5.4.0-SNAPSHOT/configuration/error-messages/
+
+### Default behaviour
+
+The library will output the `message` property of the Exception into the `message` JSON field by default.
+
+For example:
+
+```java
+package com.company.application.user;
+
+public class UserNotFoundException extends RuntimeException {
+    public UserNotFoundException(UserId userId) {
+        super("Could not find user with id " + userId);
+    }
+}
+```
+
+The response JSON has the `message` of the Exception:
+
+```json
+{
+  "code": "USER_NOT_FOUND",
+  "message": "Could not find user with id 123"
+}
+```
+
+### General override
+
+By using the `error.handling.messages` property, it is possible to globally set an error message for a certain exception or a certain validation annotation.
+
+#### Exceptions
+
+Suppose you have this defined:
+
+```properties
+error.handling.messages.com.company.application.user.UserNotFoundException=The user was not found
+```
+
+The response JSON uses the configured override:
+
+```json
+{
+  "code": "USER_NOT_FOUND",
+  "message": "The user was not found"
+}
+```
+
+This can also be used for exception types that are not part of your own application.
+
+For example:
+
+```properties
+error.handling.messages.jakarta.validation.ConstraintViolationException=There was a validation failure.
+```
+
+Will output the following JSON:
+
+```json
+{
+  "code": "VALIDATION_FAILED",
+  "message": "There was a validation failure.",
+  "fieldErrors": [
+    {
+      "code": "INVALID_SIZE",
+      "property": "name",
+      "message": "size must be between 10 and 2147483647",
+      "rejectedValue": "",
+      "path": "name"
+    }
+  ]
+}
+```
+
+#### Validation annotations
+
+Suppose you have this defined:
+
+```properties
+error.handling.messages.NotBlank=The property should not be blank
+```
+
+Then the custom message is used for the field error:
+
+```json
+{
+  "code": "VALIDATION_FAILED",
+  "message": "Validation failed for object='exampleRequestBody'. Error count: 1",
+  "fieldErrors": [
+    {
+      "code": "REQUIRED_NOT_BLANK",
+      "property": "name",
+      "message": "The property should not be blank",
+      "rejectedValue": "",
+      "path": "name"
+    }
+  ]
+}
+```
+
+So you start with `error.handling.messages` and suffix with the name of the validation annotation used (`@NotBlank` in the above example).
+
+### Field specific override
+
+It is possible to configure a specific error message that only will be used for a combination of a field with a validation annotation.
+
+Suppose you add a regex to validate password rules:
+
+```java
+public class CreateUserRequestBody {
+    @Pattern(regexp = ".{8,}")
+    private String password;
+
+    // getters and setters
+}
+```
+
+By default, this error is in the response:
+
+```json
+{
+  "code": "VALIDATION_FAILED",
+  "message": "Validation failed for object='createUserRequestBody'. Error count: 1",
+  "fieldErrors": [
+    {
+      "code": "REGEX_PATTERN_VALIDATION_FAILED",
+      "property": "password",
+      "message": "must match \".{8,}\"",
+      "rejectedValue": "",
+      "path": "password"
+    }
+  ]
+}
+```
+
+If we would use `error.handling.messages.Pattern` for the override, then all `@Pattern` annotations in the whole application would use a different message.
+If we want to only override this for fields that are named `password`, we can use:
+
+```properties
+error.handling.messages.password.Pattern=The password complexity rules are not met. A password must be 8 characters minimum.
+```
+
+This results in the custom error message in the response:
+
+```json
+{
+  "code": "VALIDATION_FAILED",
+  "message": "Validation failed for object='createUserRequestBody'. Error count: 1",
+  "fieldErrors": [
+    {
+      "code": "REGEX_PATTERN_VALIDATION_FAILED",
+      "property": "password",
+      "message": "The password complexity rules are not met. A password must be 8 characters minimum.",
+      "rejectedValue": "",
+      "path": "password"
+    }
+  ]
+}
+```
+
+---
+
+## Super class hierarchy search
+
+> Configure a group of exceptions at once through their common superclass.
+
+Source: https://wimdeblauwe.github.io/error-handling-spring-boot-starter/5.4.0-SNAPSHOT/configuration/super-class-hierarchy/
+
+By default, the library will only match [HTTP response status](https://wimdeblauwe.github.io/error-handling-spring-boot-starter/5.4.0-SNAPSHOT/configuration/http-status.md), [error codes](https://wimdeblauwe.github.io/error-handling-spring-boot-starter/5.4.0-SNAPSHOT/configuration/error-codes.md) or [error messages](https://wimdeblauwe.github.io/error-handling-spring-boot-starter/5.4.0-SNAPSHOT/configuration/error-messages.md) settings in the properties when there is an exact match with the full qualified name of the `Exception`.
+
+If you want to define settings for a group of Exceptions that share a common superclass, then this is possible by enabling the `error.handling.search-super-class-hierarchy` setting:
+
+```properties
+error.handling.search-super-class-hierarchy=true
+```
+
+With this in place, we can for instance set the properties for any `RuntimeException` sub-class like this:
+
+```properties
+error.handling.http-statuses.java.lang.RuntimeException=bad_request
+error.handling.codes.java.lang.RuntimeException=RUNTIME_EXCEPTION
+error.handling.messages.java.lang.RuntimeException=A runtime exception has happened
+```
+
+Assume this exception is thrown:
+
+```java
+public class MyException extends RuntimeException {}
+```
+
+Then the response will be:
+
+```json
+{
+  "code": "RUNTIME_EXCEPTION",
+  "message": "A runtime exception has happened"
+}
+```
+
+### Reset to the default message
+
+Consider the case where you have an exception like:
+
+```java
+public class ApplicationException extends RuntimeException {}
+```
+
+but you already have the following configuration:
+
+```properties
+error.handling.messages.java.lang.RuntimeException=A runtime exception has happened
+error.handling.search-super-class-hierarchy=true
+```
+
+You may reset back to default error messaging from a certain point in the class hierarchy (say
+`my.ApplicationException`) by providing an empty value for that exception.
+
+```properties
+error.handling.messages.my.ApplicationException=
+```
+
+Now, `ApplicationException` and its subclasses will fall back to default messaging behaviour, rather than always showing "A runtime exception has happened".
+
+---
+
+## Extra properties in the response
+
+> Add properties of an exception, or properties of your own, to the JSON response.
+
+Source: https://wimdeblauwe.github.io/error-handling-spring-boot-starter/5.4.0-SNAPSHOT/configuration/extra-properties/
+
+It is possible to add extra properties in the JSON response by using the `@ResponseErrorProperty` annotation in your custom Exception class.
+
+### Annotate a method
+
+This example annotates the `getUserId()` method with `@ResponseErrorProperty` so that the return value of the method is added to the JSON response:
+
+```java
+@ResponseStatus(HttpStatus.NOT_FOUND)
+@ResponseErrorCode("USER_NOT_FOUND")
+public class UserNotFoundException extends RuntimeException {
+
+    private final UserId userId;
+
+    public UserNotFoundException(UserId userId) {
+        super(String.format("Could not find user with id %s", userId));
+        this.userId = userId;
+    }
+
+    @ResponseErrorProperty
+    public String getUserId() {
+        return userId.getValue();
+    }
+}
+```
+
+The resulting response:
+
+```json
+{
+  "code": "USER_NOT_FOUND",
+  "message": "Could not find user with id UserId{id=8c7fb13c-0924-47d4-821a-36f73558c898}",
+  "userId": "8c7fb13c-0924-47d4-821a-36f73558c898"
+}
+```
+
+### Annotate a field
+
+This example annotates the `userId` field with `@ResponseErrorProperty` so that the value of the field is added to the JSON response:
+
+```java
+@ResponseStatus(HttpStatus.NOT_FOUND)
+@ResponseErrorCode("USER_NOT_FOUND")
+public class UserNotFoundException extends RuntimeException {
+
+    @ResponseErrorProperty
+    private final UserId userId;
+
+    public UserNotFoundException(UserId userId) {
+        super(String.format("Could not find user with id %s", userId));
+        this.userId = userId;
+    }
+}
+```
+
+The resulting response:
+
+```json
+{
+  "code": "USER_NOT_FOUND",
+  "message": "Could not find user with id UserId{id=8c7fb13c-0924-47d4-821a-36f73558c898}",
+  "userId": "8c7fb13c-0924-47d4-821a-36f73558c898"
+}
+```
+
+> **Note**
+>
+> The annotated field can be `public` or `private`.
+
+### Override the property name
+
+It is also possible to override the property name that will be used in the response by using the `value` argument of the annotation.
+
+```java
+@ResponseStatus(HttpStatus.NOT_FOUND)
+@ResponseErrorCode("USER_NOT_FOUND")
+public class UserNotFoundException extends RuntimeException {
+
+    ...
+
+    @ResponseErrorProperty("id")
+    public String getUserId() {
+        return userId.asString();
+    }
+}
+```
+
+The resulting response:
+
+```json
+{
+  "code": "USER_NOT_FOUND",
+  "message": "Could not find user with id UserId{id=8c7fb13c-0924-47d4-821a-36f73558c898}",
+  "id": "8c7fb13c-0924-47d4-821a-36f73558c898"
+}
+```
+
+### Null handling
+
+If a property or method that is annotated with `@ResponseErrorProperty` returns `null`, then the JSON output will not contain the property by default.
+If you do want it in the output, set `includeIfNull` to `true` on the annotation:
+
+```java
+@ResponseStatus(HttpStatus.NOT_FOUND)
+@ResponseErrorCode("USER_NOT_FOUND")
+public class UserNotFoundException extends RuntimeException {
+
+    private final UserId userId;
+
+    public UserNotFoundException(UserId userId) {
+        super(String.format("Could not find user with id %s", userId));
+        this.userId = userId;
+    }
+
+    @ResponseErrorProperty(includeIfNull=true)
+    public String getUserId() {
+        return userId.asString();
+    }
+}
+```
+
+The resulting response when the method returns `null`:
+
+```json
+{
+  "code": "USER_NOT_FOUND",
+  "message": "Could not find user with id UserId{id=8c7fb13c-0924-47d4-821a-36f73558c898}",
+  "userId": null
+}
+```
+
+### Customize every response
+
+The previous methods can only be used if you have access to the source code of the exception class.
+If you want to add some property globally for all exceptions, also those from libraries you import, then you can implement an `ApiErrorResponseCustomizer`.
+
+For example, suppose you want to add a timestamp to all error responses.
+You can do so by declaring the following bean:
+
+```java
+    @Bean
+    public ApiErrorResponseCustomizer timestampErrorResponseCustomizer() {
+        return new ApiErrorResponseCustomizer() {
+            @Override
+            public void customize(ApiErrorResponse response) {
+                response.addErrorProperty("instant", Instant.now());
+            }
+        };
+    }
+```
+
+An example resulting response could look like this:
+
+```json
+{
+  "code": "USER_NOT_FOUND",
+  "message": "Could not find user with id UserId{id=8c7fb13c-0924-47d4-821a-36f73558c898}",
+  "instant": "2023-06-14T06:20:12.719357Z"
+}
+```
+
+You can declare multiple such beans in your application.
+If one of them throws an exception, that exception is logged and the response is returned without the changes of that bean.
+
+---
+
+## JSON field names
+
+> Rename the code, message and errors fields of the JSON response.
+
+Source: https://wimdeblauwe.github.io/error-handling-spring-boot-starter/5.4.0-SNAPSHOT/configuration/json-field-names/
+
+If the `code`, `message`, `fieldErrors`, `globalErrors` and/or `parameterErrors` field names are not to your liking, then you can customize those through properties.
+For example:
+
+```properties
+error.handling.json-field-names.code=errorCode
+error.handling.json-field-names.message=description
+error.handling.json-field-names.field-errors=fieldFailures
+error.handling.json-field-names.global-errors=classFailures
+```
+
+With these settings, a response will look similar to this:
+
+```json
+{
+  "errorCode": "VALIDATION_FAILED",
+  "description": "Validation failed for object='exampleRequestBody'. Error count: 4",
+  "fieldFailures": [
+    {
+      "code": "INVALID_SIZE",
+      "property": "name",
+      "message": "size must be between 10 and 2147483647",
+      "rejectedValue": "",
+      "path": "name"
+    }
+  ],
+  "classFailures": [
+    {
+      "code": "ValidCustomer",
+      "message": "UserAlreadyExists"
+    }
+  ]
+}
+```
+
+Use `error.handling.json-field-names.parameter-errors` to rename `parameterErrors`.
+
+---
+
+## Logging
+
+> Choose which exceptions are logged, with or without stack trace, and on what level.
+
+Source: https://wimdeblauwe.github.io/error-handling-spring-boot-starter/5.4.0-SNAPSHOT/configuration/logging/
+
+The library will log a single line to the configured logging output for each Exception that is handled.
+This behaviour can be changed to log either nothing at all (`NO_LOGGING`), or to log full stack traces (`WITH_STACKTRACE`) via the `error.handling.exception-logging` property.
+
+For validation errors on a request body or model attribute, the line shows which fields are invalid and why:
+
+```text
+Validation failed for object='createUserRequest'. Error count: 2 [name: size must be between 10 and 2147483647 (Size), email: must not be blank (NotBlank)]
+```
+
+The rejected values are left out, because they can contain passwords or personal data.
+
+> **Caution**
+>
+> A full stack trace starts with the original exception message, and that message does contain the rejected values.
+> Keep this in mind if you enable stack traces for validation exceptions.
+
+### Stack traces for some exceptions
+
+If you want to keep logging minimal, but still have a full stacktrace for some exceptions, then you can use the `error.handling.full-stacktrace-classes` property like this:
+
+```properties
+error.handling.exception-logging=MESSAGE_ONLY
+error.handling.full-stacktrace-classes[0]=java.lang.NullPointerException
+error.handling.full-stacktrace-classes[1]=org.springframework.http.converter.HttpMessageNotReadableException
+```
+
+With this configuration, all exceptions will have a single log line in the logging output, but `NullPointerException` and `HttpMessageNotReadableException` will have full stack traces printed.
+
+> **Note**
+>
+> Only the exact matches of the listed classes are used, not the subclasses of the specified classes.
+
+### Stack traces for some HTTP statuses
+
+Another way to have additional logging is to specify a list of HTTP return codes that you want full stack traces for:
+
+```properties
+error.handling.full-stacktrace-http-statuses[0]=5xx
+error.handling.full-stacktrace-http-statuses[1]=403
+```
+
+This configuration will print a full stack trace for all errors in the 5xx range and for the exact 403 error code.
+
+> **Note**
+>
+> You can combine this with `error.handling.full-stacktrace-classes`.
+> An exception that matches both is logged only once.
+
+### Log levels
+
+It is also possible to define on what log level the exception message (and the stacktrace if enabled) should be printed.
+By default, everything is printed on ERROR, but using the `error.handling.log-levels` property, this can be changed.
+
+```properties
+error.handling.log-levels.400=DEBUG
+error.handling.log-levels.401=INFO
+error.handling.log-levels.5xx=ERROR
+```
+
+With this configuration, 400 Bad Request will be printed on DEBUG level.
+401 Unauthorized will be printed on INFO.
+Finally, all status codes in the 5xx range will be printed on ERROR.
+
+### Filter logging
+
+If you like to filter certain exceptions from being logged (while you still want the exception handling to happen), then you can declare a bean of type `io.github.wimdeblauwe.errorhandlingspringbootstarter.LoggingServiceFilter`:
+
+```java
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.ApiErrorResponse;
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.LoggingServiceFilter;
+import org.springframework.stereotype.Component;
+
+@Component
+public class MyLoggingServiceFilter implements LoggingServiceFilter {
+    @Override
+    public boolean shouldLogException(ApiErrorResponse errorResponse,
+                                      Throwable exception) {
+        if( exception instanceof SomeException ) {
+            return false;
+        }
+        return true;
+    }
+}
+```
+
+---
+
+## Validation
+
+> The response for validation errors on request bodies, parameters and Spring components.
+
+Source: https://wimdeblauwe.github.io/error-handling-spring-boot-starter/5.4.0-SNAPSHOT/exception-handling/validation/
+
+There are 4 cases where this library will create specific JSON responses when validation errors occur.
+[The response](#the-response) is similar for all of them.
+
+### Request body
+
+When using `@Valid` in the parameter of a controller method for a request body.
+For example:
+
+```java
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import jakarta.validation.Valid;
+
+@RestController
+@RequestMapping("/example")
+public class MyExampleController {
+
+    @PostMapping
+    public MyResponse doSomething(@Valid @RequestBody ExampleRequestBody requestBody ) {
+        // ...
+    }
+}
+```
+
+### Request parameter
+
+When annotating an `@RequestParam` parameter with extra validation annotations.
+For example:
+
+```java
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import jakarta.validation.constraints.NotBlank;
+
+@RestController
+@RequestMapping("/example")
+@Validated
+public class MyExampleController {
+
+    @GetMapping
+    public MyResponse doSomething(@NotBlank @RequestParam("param") String param ) {
+        // ...
+    }
+}
+```
+
+> **Note**
+>
+> You need to add the `org.springframework.validation.annotation.Validated` annotation on the _controller_ class, otherwise the validation annotations on the request parameter will not work.
+
+### Class mapped to request parameters
+
+When using `@Valid` in the parameter of a controller method for a class that is mapped to request parameters.
+For example:
+
+```java
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import jakarta.validation.Valid;
+
+@RestController
+@RequestMapping("/example")
+public class MyExampleController {
+
+    @GetMapping
+    public MyResponse doSomething(@Valid ExampleRequestParameters requestParameters ) {
+        // ...
+    }
+}
+```
+
+Where `ExampleRequestParameters` would have standard or custom validation annotations.
+
+### Spring component
+
+When using validation annotations on Spring components that are themselves annotated with [`@Validated`](https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/validation/annotation/Validated.html).
+For example:
+
+```java
+import org.springframework.stereotype.Service;
+import org.springframework.validation.annotation.Validated;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+
+@Service
+@Validated
+public class TestService {
+    void doSomething(@Valid TestRequestBody requestBody,
+                     @NotNull String extraArg) {
+
+    }
+}
+```
+
+### The response
+
+In all cases, the response JSON will be similar to this:
+
+```json
+{
+  "code": "VALIDATION_FAILED",
+  "message": "Validation failed for object='exampleRequestBody'. Error count: 4",
+  "fieldErrors": [
+    {
+      "code": "INVALID_SIZE",
+      "property": "name",
+      "message": "size must be between 10 and 2147483647",
+      "rejectedValue": "",
+      "path": "name"
+    },
+    {
+      "code": "REQUIRED_NOT_BLANK",
+      "property": "favoriteMovie",
+      "message": "must not be blank",
+      "rejectedValue": null,
+      "path": "favoriteMovie"
+    }
+  ],
+  "globalErrors": [
+    {
+      "code": "ValidCustomer",
+      "message": "Invalid customer"
+    },
+    {
+      "code": "ValidCustomer",
+      "message": "UserAlreadyExists"
+    }
+  ],
+  "parameterErrors": [
+    {
+      "code": "REQUIRED_NOT_NULL",
+      "message": "must not be null",
+      "parameter": "extraArg",
+      "rejectedValue": null
+    }
+  ]
+}
+```
+
+- The `code` is always `VALIDATION_FAILED` (unless there was an [override](https://wimdeblauwe.github.io/error-handling-spring-boot-starter/5.4.0-SNAPSHOT/configuration/error-codes.md) defined).
+- The `message` indicates what object failed the validation and also indicates the amount of validation errors.
+- The `fieldErrors` array contains all field-level validation problems.
+  It shows the name of the property that failed the validation and the value that was received in the request.
+- The `parameterErrors` array contains all the parameter-level validation problems.
+  It shows the name of the parameter that failed the validation and the value that was received in the request.
+- The `globalErrors` array contains the class-level validation problems.
+
+### Global errors
+
+The `code` and `message` used for `globalErrors` is based on the annotation that was used for validation:
+
+```java
+@Target(ElementType.TYPE)
+@Retention(RetentionPolicy.RUNTIME)
+@Constraint(validatedBy = CustomerValidator.class)
+public @interface ValidCustomer {
+    String message() default "Invalid customer";
+
+    Class<?>[] groups() default {};
+
+    Class<? extends Payload>[] payload() default {};
+}
+```
+
+As well as the template that is used in the validator itself:
+
+```java
+public class CustomerValidator implements ConstraintValidator<ValidCustomer, CreateCustomerFormData> {
+    @Override
+    public boolean isValid(CreateCustomerFormData formData, ConstraintValidatorContext context) {
+
+        if(...) {
+            context.buildConstraintViolationWithTemplate("UserAlreadyExists").addConstraintViolation();
+        }
+    }
+}
+```
+
+If you want to change the message for the global errors, the default Spring mechanism to do so keeps working.
+
+So use `{}` to indicate that Spring should search the `messages.properties` file:
+
+```java
+context.buildConstraintViolationWithTemplate("{UserAlreadyExists}").addConstraintViolation();
+```
+
+Now add the translation to the `messages.properties`:
+
+```properties
+UserAlreadyExists=The user already exists
+```
+
+This results in:
+
+```json
+{
+  "code": "VALIDATION_FAILED",
+  "message": "Validation failed for object='exampleRequestBody'. Error count: 2",
+  "globalErrors": [
+    {
+      "code": "INVALID_CUSTOMER",
+      "message": "Invalid customer"
+    },
+    {
+      "code": "INVALID_CUSTOMER",
+      "message": "The user already exists"
+    }
+  ]
+}
+```
+
+---
+
+## Common Spring exceptions
+
+> The response for unreadable messages, type conversion problems and optimistic locking failures.
+
+Source: https://wimdeblauwe.github.io/error-handling-spring-boot-starter/5.4.0-SNAPSHOT/exception-handling/built-in-handlers/
+
+### Unreadable HTTP message
+
+If a controller receives a message that it cannot read, because the JSON is invalid for example, then a `HttpMessageNotReadableException` is thrown.
+When this happens, the library will return something like the following response:
+
+```json
+{
+  "code": "MESSAGE_NOT_READABLE",
+  "message": "JSON parse error: Unexpected character ('i' (code 105)): was expecting double-quote to start field name; nested exception is com.fasterxml.jackson.core.JsonParseException: Unexpected character ('i' (code 105)): was expecting double-quote to start field name\n at [Source: (PushbackInputStream); line: 1, column: 3]"
+}
+```
+
+### Type conversion exceptions
+
+Type conversion exceptions like `MethodArgumentTypeMismatchException` and `TypeMismatchException` will have some extra info about the class that was expected and the value that was rejected:
+
+```json
+{
+  "code": "ARGUMENT_TYPE_MISMATCH",
+  "message": "Failed to convert value of type 'java.lang.String' to required type 'com.example.user.UserId'; nested exception is org.springframework.core.convert.ConversionFailedException: Failed to convert from type [java.lang.String] to type [@org.springframework.web.bind.annotation.PathVariable com.example.user.UserId] for value 'fake_UUID'; nested exception is java.lang.IllegalArgumentException: Invalid UUID string: fake_UUID",
+  "expectedType": "com.example.user.UserId",
+  "property": "userId",
+  "rejectedValue": "fake_UUID"
+}
+```
+
+### Optimistic locking exceptions
+
+When an `org.springframework.orm.ObjectOptimisticLockingFailureException` is thrown, the resulting response will be something like:
+
+```json
+{
+  "code": "OPTIMISTIC_LOCKING_ERROR",
+  "message": "Object of class [com.example.user.User] with identifier [87518c6b-1ba7-4757-a5d9-46e84c539f43]: optimistic locking failed",
+  "identifier": "87518c6b-1ba7-4757-a5d9-46e84c539f43",
+  "persistentClassName": "com.example.user.User"
+}
+```
+
+---
+
+## Spring Security
+
+> Handle Spring Security exceptions, and return the same responses for unauthorized and denied requests.
+
+Source: https://wimdeblauwe.github.io/error-handling-spring-boot-starter/5.4.0-SNAPSHOT/exception-handling/spring-security/
+
+### Handled exceptions
+
+If Spring Security is on the classpath, then those exceptions will be handled.
+They will just have a `code` and a `message`.
+
+For example:
+
+```json
+{
+  "code": "ACCESS_DENIED",
+  "message": "Access is denied"
+}
+```
+
+The full list of Exception types that are handled:
+
+- `AccessDeniedException`
+- `AuthorizationDeniedException`
+- `AccountExpiredException`
+- `AuthenticationCredentialsNotFoundException`
+- `AuthenticationServiceException`
+- `BadCredentialsException`
+- `UsernameNotFoundException`
+- `InsufficientAuthenticationException`
+- `LockedException`
+- `DisabledException`
+
+### AuthenticationEntryPoint
+
+By default, the library will not provide a response when there is an unauthorized exception.
+It is impossible for this library to provide auto-configuration for this.
+
+There is however a class `io.github.wimdeblauwe.errorhandlingspringbootstarter.UnauthorizedEntryPoint` that you can configure in your own security configuration to get the expected behaviour.
+
+First, define the class as a Spring bean.
+Second, set the bean as the entrypoint.
+
+Example configuration:
+
+```java
+import tools.jackson.databind.ObjectMapper;
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.UnauthorizedEntryPoint;
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.ErrorCodeMapper;
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.ErrorMessageMapper;
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.HttpStatusMapper;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.web.SecurityFilterChain;
+
+public class WebSecurityConfiguration {
+    @Bean
+    public UnauthorizedEntryPoint unauthorizedEntryPoint(HttpStatusMapper httpStatusMapper,
+                                                         ErrorCodeMapper errorCodeMapper,
+                                                         ErrorMessageMapper errorMessageMapper,
+                                                         ObjectMapper objectMapper) {
+        return new UnauthorizedEntryPoint(httpStatusMapper, errorCodeMapper, errorMessageMapper, objectMapper);
+    }
+
+    @Bean
+    public SecurityFilterChain securityFilterChain(HttpSecurity http,
+                                                   UnauthorizedEntryPoint unauthorizedEntryPoint) throws Exception {
+        http.httpBasic(AbstractHttpConfigurer::disable);
+
+        http.authorizeHttpRequests(customizer -> customizer.anyRequest().authenticated());
+
+        http.exceptionHandling(customizer -> customizer.authenticationEntryPoint(unauthorizedEntryPoint));
+
+        return http.build();
+    }
+}
+```
+
+The highlighted lines define the `UnauthorizedEntryPoint` as a bean and use it in the security configuration.
+
+### AccessDeniedHandler
+
+Similar to the [AuthenticationEntryPoint](#authenticationentrypoint), there is also an `AccessDeniedHandler` implementation available at `io.github.wimdeblauwe.errorhandlingspringbootstarter.ApiErrorResponseAccessDeniedHandler`.
+
+Example configuration:
+
+```java
+import tools.jackson.databind.ObjectMapper;
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.ApiErrorResponseAccessDeniedHandler;
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.ErrorCodeMapper;
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.ErrorMessageMapper;
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.HttpStatusMapper;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.AccessDeniedHandler;
+
+public class WebSecurityConfiguration {
+
+    @Bean
+    public AccessDeniedHandler accessDeniedHandler(HttpStatusMapper httpStatusMapper,
+                                                   ErrorCodeMapper errorCodeMapper,
+                                                   ErrorMessageMapper errorMessageMapper,
+                                                   ObjectMapper objectMapper) {
+        return new ApiErrorResponseAccessDeniedHandler(objectMapper, httpStatusMapper, errorCodeMapper, errorMessageMapper);
+    }
+
+    @Bean
+    public SecurityFilterChain securityFilterChain(HttpSecurity http,
+                                                   AccessDeniedHandler accessDeniedHandler) throws Exception {
+        http.httpBasic(AbstractHttpConfigurer::disable);
+
+        http.authorizeHttpRequests(customizer -> customizer.anyRequest().authenticated());
+
+        http.exceptionHandling(customizer -> customizer.accessDeniedHandler(accessDeniedHandler));
+
+        return http.build();
+    }
+}
+```
+
+The highlighted lines define the `AccessDeniedHandler` as a bean and use it in the security configuration.
+
+> **Note**
+>
+> You can perfectly combine the `AccessDeniedHandler` with the `UnauthorizedEntryPoint`:
+>
+> ```java
+>     @Bean
+>     public SecurityFilterChain securityFilterChain(HttpSecurity http,
+>                                                    UnauthorizedEntryPoint unauthorizedEntryPoint,
+>                                                    AccessDeniedHandler accessDeniedHandler) throws Exception {
+>         http.httpBasic(AbstractHttpConfigurer::disable);
+>
+>         http.authorizeHttpRequests(customizer -> customizer.anyRequest().authenticated());
+>
+>         http.exceptionHandling(customizer -> customizer
+>                 .authenticationEntryPoint(unauthorizedEntryPoint)
+>                 .accessDeniedHandler(accessDeniedHandler));
+>
+>         return http.build();
+>     }
+> ```
+
+---
+
+## Exceptions outside REST controllers
+
+> Handle exceptions that never reach a @RestController.
+
+Source: https://wimdeblauwe.github.io/error-handling-spring-boot-starter/5.4.0-SNAPSHOT/exception-handling/non-rest-controllers/
+
+The library is set up in such a way that only exceptions coming from `@RestController` classes are handled.
+This avoids that the library would interfere with `@Controller` method exceptions, if you have a mixed setup with for instance an admin backend using `@Controller` for the web interface and an actual API for a mobile app using `@RestController`.
+
+The consequence of this is that exceptions that never hit an `@RestController` are [not processed by the library](https://github.com/spring-projects/spring-framework/issues/29120).
+Examples of such exceptions:
+
+- `org.springframework.web.HttpRequestMethodNotSupportedException`
+- `org.springframework.web.HttpMediaTypeNotSupportedException`
+
+If you would like to have support for those exceptions (and your project is only using `@RestController` classes), then you can define this class:
+
+```java
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.ErrorHandlingFacade;
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.servlet.ErrorHandlingControllerAdvice;
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.servlet.ServletResponseFactory;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
+import org.springframework.web.bind.annotation.ControllerAdvice;
+
+@ControllerAdvice
+@ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
+public class FallbackExceptionHandler extends ErrorHandlingControllerAdvice {
+
+    public FallbackExceptionHandler(ErrorHandlingFacade errorHandlingFacade,
+                                    ServletResponseFactory responseFactory) {
+        super(errorHandlingFacade, responseFactory);
+    }
+}
+```
+
+---
+
+## Filter exceptions
+
+> Return the same error responses for exceptions thrown from servlet filters.
+
+Source: https://wimdeblauwe.github.io/error-handling-spring-boot-starter/5.4.0-SNAPSHOT/exception-handling/filters/
+
+By default, the library will not handle exceptions from custom filters.
+Those are implementations of `jakarta.servlet.Filter`, usually subclasses of `org.springframework.web.filter.OncePerRequestFilter` in a Spring Boot application.
+
+By setting this property to `true`, the library will handle those exceptions and return error responses just like is done for exceptions coming from controller methods:
+
+```properties
+error.handling.handle-filter-chain-exceptions=true
+```
+
+---
+
+## Custom exception handler
+
+> Write your own ApiExceptionHandler when the configuration options are not enough.
+
+Source: https://wimdeblauwe.github.io/error-handling-spring-boot-starter/5.4.0-SNAPSHOT/exception-handling/custom-handlers/
+
+If the extensive [customization options](https://wimdeblauwe.github.io/error-handling-spring-boot-starter/5.4.0-SNAPSHOT/configuration/http-status.md) are not enough, you can write your own `ApiExceptionHandler` implementation.
+
+The contract that you need to implement is defined in the `io.github.wimdeblauwe.errorhandlingspringbootstarter.ApiExceptionHandler` interface:
+
+```java
+package io.github.wimdeblauwe.errorhandlingspringbootstarter;
+
+public interface ApiExceptionHandler {
+    /**
+     * Determine if this {@link ApiExceptionHandler} can handle the given {@link Throwable}.
+     * It is guaranteed that this method is called first, and the {@link #handle(Throwable)} method
+     * will only be called if this method returns <code>true</code>.
+     *
+     * @param exception the Throwable that needs to be handled
+     * @return true if this handler can handle the Throwable, false otherwise.
+     */
+    boolean canHandle(Throwable exception);
+
+    /**
+     * Handle the given {@link Throwable} and return an {@link ApiErrorResponse} instance
+     * that will be serialized to JSON and returned from the controller method that has
+     * thrown the Throwable.
+     *
+     * @param exception the Throwable that needs to be handled
+     * @return the non-null ApiErrorResponse
+     */
+    ApiErrorResponse handle(Throwable exception);
+}
+```
+
+> **Note**
+>
+> There is also the `io.github.wimdeblauwe.errorhandlingspringbootstarter.handler.AbstractApiExceptionHandler` implementation that you can use as a base class.
+
+### Example
+
+As an example, imagine you want to add the first-level cause of an Exception.
+
+The implementation could look something like this:
+
+```java
+package io.github.wimdeblauwe.errorhandlingspringbootstarter.handler;
+
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.ApiErrorResponse;
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.ApiExceptionHandler;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Component;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Objects;
+
+@Component
+public class CustomExceptionApiExceptionHandler implements ApiExceptionHandler {
+    @Override
+    public boolean canHandle(Throwable exception) {
+        return exception instanceof CustomException;
+    }
+
+    @Override
+    public ApiErrorResponse handle(Throwable exception) {
+        CustomException customException = (CustomException) exception;
+
+        ApiErrorResponse response = new ApiErrorResponse(HttpStatus.INTERNAL_SERVER_ERROR,
+                                                         "MY_CUSTOM_EXCEPTION",
+                                                         Objects.requireNonNull(exception.getMessage()));
+        Throwable cause = customException.getCause();
+        Objects.requireNonNull(cause);
+        Map<String, Object> nestedCause = new HashMap<>();
+        nestedCause.put("code", "CAUSE");
+        nestedCause.put("message", Objects.requireNonNull(cause.getMessage()));
+        response.addErrorProperty("cause", nestedCause);
+
+        return response;
+    }
+}
+```
+
+The highlighted lines:
+
+1. Ensure your custom handler is added to the Spring context.
+   Easiest is to just add the `@Component` annotation.
+2. Implement the `ApiExceptionHandler` interface.
+3. Check the exception type.
+4. Create the `ApiErrorResponse` instance.
+5. Use `addErrorProperty` to add custom fields to the response.
+
+This will result in this JSON response:
+
+```json
+{
+  "code": "MY_CUSTOM_EXCEPTION",
+  "message": "parent exception message",
+  "cause": {
+    "code": "CAUSE",
+    "message": "child IOException message"
+  }
+}
+```
+
+---
+
+## Problem Detail format (RFC 9457)
+
+> Return error responses in the standard Problem Detail format.
+
+Source: https://wimdeblauwe.github.io/error-handling-spring-boot-starter/5.4.0-SNAPSHOT/guides/problem-detail/
+
+The library supports the [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) Problem Detail format as an alternative to the default JSON response format.
+When enabled, error responses will use the standardized Problem Detail structure and the `application/problem+json` content type.
+
+### Enable the format
+
+To enable Problem Detail format, set the following property:
+
+```properties
+error.handling.use-problem-detail-format=true
+```
+
+### Response format comparison
+
+When Problem Detail format is disabled (default), the response looks like this:
+
+```json
+{
+  "code": "USER_NOT_FOUND",
+  "message": "Could not find user with id 123"
+}
+```
+
+When Problem Detail format is enabled, the same error produces:
+
+```json
+{
+  "type": "user-not-found",
+  "title": "Not Found",
+  "status": 404,
+  "detail": "Could not find user with id 123"
+}
+```
+
+The Problem Detail format is built like this:
+
+| Problem Detail field | Description |
+|---|---|
+| `type` | Value of the `code` field (converted to kebab-case by default) |
+| `detail` | Value of the `message` field |
+| `title` | The HTTP status text (This is coming from Spring itself) |
+| `status` | The numeric HTTP status code |
+
+### Configure the type prefix
+
+You can add a prefix to the `type` field to create fully qualified URIs.
+This is useful for providing documentation links for your error types:
+
+```properties
+error.handling.use-problem-detail-format=true
+error.handling.problem-detail-type-prefix=https://api.example.com/errors/
+```
+
+With this configuration, the response becomes:
+
+```json
+{
+  "type": "https://api.example.com/errors/user-not-found",
+  "title": "Not Found",
+  "status": 404,
+  "detail": "Could not find user with id 123"
+}
+```
+
+### Disable kebab-case conversion
+
+By default, error codes are converted to kebab-case for the `type` field (e.g., `USER_NOT_FOUND` becomes `user-not-found`).
+To preserve the original error code format, disable the conversion:
+
+```properties
+error.handling.use-problem-detail-format=true
+error.handling.problem-detail-convert-to-kebab-case=false
+```
+
+Result:
+
+```json
+{
+  "type": "USER_NOT_FOUND",
+  "title": "Not Found",
+  "status": 404,
+  "detail": "Could not find user with id 123"
+}
+```
+
+### Validation errors
+
+Validation errors include `fieldErrors`, `globalErrors` and `parameterErrors` as additional properties in the Problem Detail response:
+
+```json
+{
+  "type": "validation-failed",
+  "title": "Bad Request",
+  "status": 400,
+  "detail": "Validation failed for object='exampleRequestBody'. Error count: 2",
+  "fieldErrors": [
+    {
+      "code": "INVALID_SIZE",
+      "property": "name",
+      "message": "size must be between 10 and 2147483647",
+      "rejectedValue": "",
+      "path": "name"
+    },
+    {
+      "code": "REQUIRED_NOT_BLANK",
+      "property": "favoriteMovie",
+      "message": "must not be blank",
+      "rejectedValue": null,
+      "path": "favoriteMovie"
+    }
+  ]
+}
+```
+
+### Custom properties
+
+Custom properties added via [`@ResponseErrorProperty`](https://wimdeblauwe.github.io/error-handling-spring-boot-starter/5.4.0-SNAPSHOT/configuration/extra-properties.md) are included in the Problem Detail response:
+
+```java
+@ResponseStatus(HttpStatus.CONFLICT)
+@ResponseErrorCode("OPTIMISTIC_LOCKING_ERROR")
+public class OptimisticLockingException extends RuntimeException {
+
+    @ResponseErrorProperty
+    private final String identifier;
+
+    @ResponseErrorProperty
+    private final String persistentClassName;
+
+    // constructor and getters
+}
+```
+
+With the type prefix configured, the response would be:
+
+```json
+{
+  "type": "https://api.example.com/errors/optimistic-locking-error",
+  "title": "Conflict",
+  "status": 409,
+  "detail": "Object of class [com.example.user.User] with identifier [1]: optimistic locking failed",
+  "identifier": "1",
+  "persistentClassName": "com.example.user.User"
+}
+```
+
+---
+
+## OpenAPI documentation
+
+> Document the error responses of your endpoints in OpenAPI (Swagger).
+
+Source: https://wimdeblauwe.github.io/error-handling-spring-boot-starter/5.4.0-SNAPSHOT/guides/openapi/
+
+If your Spring Boot project uses [OpenAPI](https://www.openapis.org/) (Swagger) for API documentation, it is necessary to explicitly define the error response structure in the API documentation.
+
+### Annotate your endpoints
+
+To ensure that error responses are properly documented in Swagger, add the `@ApiResponse` annotation to your controller methods.
+This annotation defines how error responses should be structured in the generated API documentation.
+
+```java
+@GetMapping("/{id}")
+@ApiResponse(
+    responseCode = "404",
+    content = @Content(
+        mediaType = "application/json",
+        schema = @Schema(implementation = ApiErrorResponse.class)
+    )
+)
+public ResponseEntity<String> getExample(@PathVariable String id) {
+    // Your controller logic here
+    return ResponseEntity.ok("Example response");
+}
+```
+
+- `@ApiResponse(responseCode = "404", ...)` specifies that a _404 Not Found_ response should be documented.
+- `@Content(mediaType = "application/json", schema = @Schema(implementation = ApiErrorResponse.class))` defines the response format and links it to the `ApiErrorResponse` class, ensuring consistent error documentation.
+- `ApiErrorResponse.class` should be the class representing your standardized error structure.
+
+---
+
+## Properties
+
+> All error.handling.* configuration properties with their defaults.
+
+Source: https://wimdeblauwe.github.io/error-handling-spring-boot-starter/5.4.0-SNAPSHOT/reference/properties/
+
+For the properties that take HTTP status codes, a fixed code like `500` can be used, or a range like `50x` or `5xx` is also possible.
+
+| Property | Description | Default |
+|---|---|---|
+| `error.handling.enabled` | Allows to enable or disable the error handling. | `true` |
+| `error.handling.exception-logging` | Allows to set how the exception should be logged. One of: `NO_LOGGING`, `MESSAGE_ONLY`, `WITH_STACKTRACE`. | `MESSAGE_ONLY` |
+| `error.handling.full-stacktrace-classes` | Allows to specify a list of full qualified names of Exception classes that will always print a stack trace in the logging, regardless of the `error.handling.exception-logging` setting. See [Logging](https://wimdeblauwe.github.io/error-handling-spring-boot-starter/5.4.0-SNAPSHOT/configuration/logging.md) for more info. | |
+| `error.handling.full-stacktrace-http-statuses` | Allows to specify a list of HTTP error codes (or ranges) that will always print a stack trace in the logging, regardless of the `error.handling.exception-logging` setting. See [Logging](https://wimdeblauwe.github.io/error-handling-spring-boot-starter/5.4.0-SNAPSHOT/configuration/logging.md) for more info. | |
+| `error.handling.log-levels` | Allows to specify a map of HTTP error codes (or ranges) to log levels. This allows to specify for each HTTP error code on what log level the message (and stack trace) should be printed. See [Logging](https://wimdeblauwe.github.io/error-handling-spring-boot-starter/5.4.0-SNAPSHOT/configuration/logging.md) for more info. | |
+| `error.handling.default-error-code-strategy` | Determines how an Exception is converted into a `code` in case there is no `@ResponseErrorCode` present on the class. One of `FULL_QUALIFIED_NAME`, `ALL_CAPS`. | `ALL_CAPS` |
+| `error.handling.http-status-in-json-response` | Boolean that allows to add a `status` field with the HTTP response code in the response JSON body. | `false` |
+| `error.handling.http-statuses` | Allows to set the HttpStatus response code to use for the full qualified name of an `Exception`. | `HttpStatus.INTERNAL_SERVER_ERROR` is used for custom exceptions that have no specific response status set here. |
+| `error.handling.codes` | Allows to set the code that should be used for the full qualified name of an `Exception` or the name of a validation annotation. | |
+| `error.handling.messages` | Allows to set the message that should be used for the full qualified name of an `Exception` or the name of a validation annotation. | |
+| `error.handling.search-super-class-hierarchy` | By default, only the exact full qualified name of an `Exception` is searched for when setting `error.handling.http-statuses`, `error.handling.codes` or `error.handling.messages`. When this is set to `true`, you can use any superclass from your `Exception` type as well. | `false` |
+| `error.handling.json-field-names.code` | The field name that is used to serialize the `code` to JSON. | `code` |
+| `error.handling.json-field-names.message` | The field name that is used to serialize the `message` to JSON. | `message` |
+| `error.handling.json-field-names.field-errors` | The field name that is used to serialize the `fieldErrors` to JSON. | `fieldErrors` |
+| `error.handling.json-field-names.global-errors` | The field name that is used to serialize the `globalErrors` to JSON. | `globalErrors` |
+| `error.handling.json-field-names.parameter-errors` | The field name that is used to serialize the `parameterErrors` to JSON. | `parameterErrors` |
+| `error.handling.add-path-to-error` | This property allows to remove the `path` property in the error response when set to `false`. | `true` |
+| `error.handling.handle-filter-chain-exceptions` | Set this to `true` to have the library intercept any exception thrown from custom filters and also have the same error responses as exceptions thrown from controller methods. | `false` |
+| `error.handling.use-problem-detail-format` | Set this to `true` to use the [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) [Problem Detail format](https://wimdeblauwe.github.io/error-handling-spring-boot-starter/5.4.0-SNAPSHOT/guides/problem-detail.md) for error responses instead of the default format. | `false` |
+| `error.handling.problem-detail-type-prefix` | The prefix to use for the `type` field in Problem Detail responses. This is typically a URL that serves as a namespace for the error types. | Empty string |
+| `error.handling.problem-detail-convert-to-kebab-case` | When using Problem Detail format, this controls whether the error code is converted to kebab-case for the `type` field. For example, `USER_NOT_FOUND` would become `user-not-found`. | `true` |
