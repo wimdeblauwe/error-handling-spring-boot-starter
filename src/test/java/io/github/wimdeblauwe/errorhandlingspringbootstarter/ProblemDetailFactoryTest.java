@@ -48,7 +48,8 @@ class ProblemDetailFactoryTest {
 
         Map<String, Object> result = factory.build(errorResponse).getProperties();
 
-        assertThat(result).containsOnlyKeys("fieldFailures", "globalFailures", "parameterFailures");
+        assertThat(result).containsOnlyKeys("errorCode", "fieldFailures", "globalFailures", "parameterFailures")
+                          .containsEntry("errorCode", "VALIDATION_FAILED");
         assertThat(asMaps(result.get("fieldFailures"))).singleElement().satisfies(error -> assertThat(error)
                 .containsOnlyKeys("errorCode", "description", "property", "rejectedValue", "path")
                 .containsEntry("errorCode", "INVALID_SIZE")
@@ -65,6 +66,18 @@ class ProblemDetailFactoryTest {
 
         assertThat(asMaps(factory.build(errorResponse).getProperties().get("fieldErrors"))).singleElement()
                                                                                            .satisfies(error -> assertThat(error).containsOnlyKeys("code", "message", "property", "rejectedValue"));
+    }
+
+    @Test
+    void codeIsIncluded() {
+        assertThat(factory.build(errorResponse).getProperties()).containsEntry("code", "VALIDATION_FAILED");
+    }
+
+    @Test
+    void codeIsLeftOutWhenItHasTheNameOfAProblemDetailField() {
+        properties.getJsonFieldNames().setCode("type");
+
+        assertThat(factory.build(errorResponse).getProperties()).doesNotContainKey("type");
     }
 
     @Test

@@ -32,7 +32,8 @@ When Problem Detail format is enabled, the same error produces:
   "type": "user-not-found",
   "title": "Not Found",
   "status": 404,
-  "detail": "Could not find user with id 123"
+  "detail": "Could not find user with id 123",
+  "code": "USER_NOT_FOUND"
 }
 ```
 
@@ -44,6 +45,7 @@ The Problem Detail format is built like this:
 | `detail` | Value of the `message` field |
 | `title` | The HTTP status text (This is coming from Spring itself) |
 | `status` | The numeric HTTP status code |
+| `code` | The original value of the `code` field, so clients can use the same code in both formats |
 
 ## Configure the type prefix
 
@@ -62,7 +64,8 @@ With this configuration, the response becomes:
   "type": "https://api.example.com/errors/user-not-found",
   "title": "Not Found",
   "status": 404,
-  "detail": "Could not find user with id 123"
+  "detail": "Could not find user with id 123",
+  "code": "USER_NOT_FOUND"
 }
 ```
 
@@ -83,7 +86,8 @@ Result:
   "type": "USER_NOT_FOUND",
   "title": "Not Found",
   "status": 404,
-  "detail": "Could not find user with id 123"
+  "detail": "Could not find user with id 123",
+  "code": "USER_NOT_FOUND"
 }
 ```
 
@@ -97,6 +101,7 @@ Validation errors include `fieldErrors`, `globalErrors` and `parameterErrors` as
   "title": "Bad Request",
   "status": 400,
   "detail": "Validation failed for object='exampleRequestBody'. Error count: 2",
+  "code": "VALIDATION_FAILED",
   "fieldErrors": [
     {
       "code": "INVALID_SIZE",
@@ -143,6 +148,7 @@ With the type prefix configured, the response would be:
   "title": "Conflict",
   "status": 409,
   "detail": "Object of class [com.example.user.User] with identifier [1]: optimistic locking failed",
+  "code": "OPTIMISTIC_LOCKING_ERROR",
   "identifier": "1",
   "persistentClassName": "com.example.user.User"
 }

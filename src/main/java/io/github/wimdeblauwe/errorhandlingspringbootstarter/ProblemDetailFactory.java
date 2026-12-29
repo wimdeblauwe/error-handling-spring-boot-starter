@@ -10,10 +10,13 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 
 @Component
 public class ProblemDetailFactory {
+    private static final Set<String> PROBLEM_DETAIL_FIELD_NAMES = Set.of("type", "title", "status", "detail", "instance");
+
     private final ErrorHandlingProperties properties;
 
     public ProblemDetailFactory(ErrorHandlingProperties properties) {
@@ -30,7 +33,11 @@ public class ProblemDetailFactory {
         }
 
         ErrorHandlingProperties.JsonFieldNames fieldNames = properties.getJsonFieldNames();
-        Map<String, @Nullable Object> allProperties = new LinkedHashMap<>(errorResponse.getProperties());
+        Map<String, @Nullable Object> allProperties = new LinkedHashMap<>();
+        if (!PROBLEM_DETAIL_FIELD_NAMES.contains(fieldNames.getCode())) {
+            allProperties.put(fieldNames.getCode(), errorResponse.getCode());
+        }
+        allProperties.putAll(errorResponse.getProperties());
         putErrors(allProperties, fieldNames.getFieldErrors(), errorResponse.getFieldErrors(), ApiFieldError::getProperties, this::toMap);
         putErrors(allProperties, fieldNames.getGlobalErrors(), errorResponse.getGlobalErrors(), ApiGlobalError::getProperties, this::toMap);
         putErrors(allProperties, fieldNames.getParameterErrors(), errorResponse.getParameterErrors(), ApiParameterError::getProperties, this::toMap);
