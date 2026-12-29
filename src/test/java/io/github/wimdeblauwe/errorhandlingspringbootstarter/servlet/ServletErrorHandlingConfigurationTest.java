@@ -35,6 +35,7 @@ import org.springframework.web.method.annotation.HandlerMethodValidationExceptio
 import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.ObjectMapper;
 
+import java.io.IOException;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
@@ -170,6 +171,47 @@ class ServletErrorHandlingConfigurationTest {
                          assertThat(response.getMessage()).isEqualTo("Original error");
                          assertThat(output).contains("Error in filter", "Original error");
                      });
+    }
+
+    @Test
+    void checkedExceptionFromCustomizerDoesNotHideTheOriginalException(CapturedOutput output) {
+        contextRunner.withBean(ApiErrorResponseCustomizer.class, () -> (response, context) -> throwUnchecked(new IOException("Error in customizer")))
+                     .run(context -> {
+                         ApiErrorResponse response = context.getBean(ErrorHandlingFacade.class).handle(contextOf(new RuntimeException("Original error")));
+
+                         assertThat(response.getMessage()).isEqualTo("Original error");
+                         assertThat(output).contains("Error in customizer", "Original error");
+                     });
+    }
+
+    /**
+     * Throws a checked exception without declaring it, as all Kotlin code can do.
+     */
+    @SuppressWarnings("unchecked")
+    private static <T extends Throwable> void throwUnchecked(Throwable exception) throws T {
+        throw (T) exception;
+    }
+
+    @Test
+    void customizersRunInOrder() {
+        contextRunner.withUserConfiguration(OrderedCustomizers.class)
+                     .run(context -> assertThat(context.getBean(ErrorHandlingFacade.class).handle(contextOf(new RuntimeException("Error"))).getMessage())
+                             .isEqualTo("Error, first, second"));
+    }
+
+    @Configuration
+    static class OrderedCustomizers {
+        @Bean
+        @Order(2)
+        ApiErrorResponseCustomizer second() {
+            return (response, context) -> response.message(response.message() + ", second");
+        }
+
+        @Bean
+        @Order(1)
+        ApiErrorResponseCustomizer first() {
+            return (response, context) -> response.message(response.message() + ", first");
+        }
     }
 
     @Test

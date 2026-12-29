@@ -33,8 +33,9 @@ class DefaultErrorHandlingFacade implements ErrorHandlingFacade {
                 ApiErrorResponse.Builder builder = errorResponse.toBuilder();
                 responseCustomizer.customize(builder, context);
                 errorResponse = builder.build();
-            } catch (RuntimeException e) {
-                // Continue, so the exception we are handling is still logged and the client still gets a response
+            } catch (Exception e) {
+                // Continue, so the exception we are handling is still logged and the client still gets a response.
+                // Customizers in Kotlin can throw checked exceptions too
                 LOGGER.error("Error response customizer {} failed", responseCustomizer.getClass().getName(), e);
             }
         }
