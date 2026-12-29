@@ -1,0 +1,23 @@
+/* Starlight tweaks. */
+:root {
+  --sl-content-width: 52rem;
+}
+
+/* The accent colour, #0f6e66, with a lighter tint of it in the dark theme, where it would be too dark to read.
+   Starlight's dark theme is :root, its light theme :root[data-theme='light']. */
+:root {
+  --sl-color-accent-low: #0c2725;
+  --sl-color-accent: #3bbfb1;
+  --sl-color-accent-high: #c2ece6;
+}
+
+:root[data-theme='light'] {
+  --sl-color-accent-low: #d3ecea;
+  --sl-color-accent: #0f6e66;
+  --sl-color-accent-high: #0a3a36;
+}
+
+/* The properties table: names wrap at their dots and dashes instead of pushing the descriptions off the page. */
+.sl-markdown-content td code {
+  overflow-wrap: anywhere;
+}

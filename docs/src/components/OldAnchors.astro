@@ -1,0 +1,14 @@
+---
+// Up to 5.2.0 the docs were a single page. Sends links to its headings (current/#error-codes) to the page that has
+// the section now.
+import {oldAnchors} from '../old-anchors.mjs';
+
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+---
+
+<script is:inline define:vars={{oldAnchors, base}}>
+  const target = oldAnchors[location.hash.slice(1)];
+  if (target) {
+    location.replace(base + target);
+  }
+</script>
