@@ -1,20 +1,19 @@
 package io.github.wimdeblauwe.errorhandlingspringbootstarter.handler;
 
-import io.github.wimdeblauwe.errorhandlingspringbootstarter.ApiErrorResponse;
-import io.github.wimdeblauwe.errorhandlingspringbootstarter.ApiFieldError;
-import io.github.wimdeblauwe.errorhandlingspringbootstarter.ApiGlobalError;
-import io.github.wimdeblauwe.errorhandlingspringbootstarter.ErrorContext;
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.*;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.ErrorCodeMapper;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.ErrorMessageMapper;
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.HttpStatusMapper;
 import org.jspecify.annotations.Nullable;
+import org.springframework.beans.BeanUtils;
 import org.springframework.context.MessageSourceResolvable;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.FieldError;
 import org.springframework.validation.method.ParameterErrors;
+import org.springframework.validation.method.ParameterValidationResult;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 
-import java.util.List;
+import java.util.Collection;
 import java.util.Objects;
 
 public class HandlerMethodValidationExceptionHandler extends AbstractApiExceptionHandler {
@@ -43,34 +42,70 @@ public class HandlerMethodValidationExceptionHandler extends AbstractApiExceptio
             // The errors are about data of the server. The client can't do anything about them and should not see that data
             return response.build();
         }
-        validationException.getParameterValidationResults().forEach(result -> {
-            // The errors of ParameterErrors are about the fields or the class of the argument, not about the argument itself
-            String parameterName = result instanceof ParameterErrors ? null : result.getMethodParameter().getParameterName();
-            result.getResolvableErrors().forEach(error -> addError(response, error, parameterName));
-        });
-
+        validationException.getParameterValidationResults().forEach(result -> addErrors(response, result));
         return response.build();
     }
 
-    private void addError(ApiErrorResponse.Builder response, MessageSourceResolvable error, @Nullable String parameterName) {
-        if (error instanceof FieldError fieldError) {
-            String code = Objects.requireNonNull(fieldError.getCode());
-            String fieldSpecificCode = fieldError.getField() + "." + code;
-            response.fieldError(new ApiFieldError(
-                    errorCodeMapper.getErrorCode(fieldSpecificCode, code),
-                    fieldError.getField(),
-                    errorMessageMapper.getErrorMessage(fieldSpecificCode, code, fieldError.getDefaultMessage()),
-                    fieldError.getRejectedValue(),
-                    null));
-        } else {
-            String[] codes = error.getCodes();
-            if (codes != null && codes.length > 0) {
-                String code = codes[codes.length - 1];
-                List<String> parameterSpecificCodes = parameterName != null ? List.of(parameterName + "." + code) : List.of();
-                response.globalError(new ApiGlobalError(
-                        errorCodeMapper.getErrorCode(parameterSpecificCodes, code),
-                        errorMessageMapper.getErrorMessage(parameterSpecificCodes, code, error.getDefaultMessage())));
+    private void addErrors(ApiErrorResponse.Builder response, ParameterValidationResult result) {
+        // The errors of ParameterErrors are about the fields or the class of the argument, not about the argument itself
+        String parameterName = result instanceof ParameterErrors ? null : result.getMethodParameter().getParameterName();
+        for (MessageSourceResolvable error : result.getResolvableErrors()) {
+            if (error instanceof FieldError fieldError) {
+                addFieldError(response, fieldError);
+            } else if (parameterName != null) {
+                addParameterError(response, error, parameterName, result.getArgument());
+            } else {
+                addGlobalError(response, error);
             }
         }
+    }
+
+    private void addFieldError(ApiErrorResponse.Builder response, FieldError fieldError) {
+        String code = Objects.requireNonNull(fieldError.getCode());
+        String fieldSpecificCode = fieldError.getField() + "." + code;
+        response.fieldError(new ApiFieldError(
+                errorCodeMapper.getErrorCode(fieldSpecificCode, code),
+                fieldError.getField(),
+                errorMessageMapper.getErrorMessage(fieldSpecificCode, code, fieldError.getDefaultMessage()),
+                fieldError.getRejectedValue(),
+                null));
+    }
+
+    private void addParameterError(ApiErrorResponse.Builder response, MessageSourceResolvable error, String parameterName,
+                                   @Nullable Object rejectedValue) {
+        String code = getAnnotationName(error);
+        if (code != null) {
+            String parameterSpecificCode = parameterName + "." + code;
+            response.parameterError(new ApiParameterError(
+                    errorCodeMapper.getErrorCode(parameterSpecificCode, code),
+                    parameterName,
+                    errorMessageMapper.getErrorMessage(parameterSpecificCode, code, error.getDefaultMessage()),
+                    isSimpleValue(rejectedValue) ? rejectedValue : null));
+        }
+    }
+
+    private void addGlobalError(ApiErrorResponse.Builder response, MessageSourceResolvable error) {
+        String code = getAnnotationName(error);
+        if (code != null) {
+            response.globalError(new ApiGlobalError(
+                    errorCodeMapper.getErrorCode(code),
+                    errorMessageMapper.getErrorMessage(code, error.getDefaultMessage())));
+        }
+    }
+
+    @Nullable
+    private static String getAnnotationName(MessageSourceResolvable error) {
+        String[] codes = error.getCodes();
+        return codes != null && codes.length > 0 ? codes[codes.length - 1] : null;
+    }
+
+    /**
+     * An uploaded file can be invalid too, but it does not belong in the JSON of the response.
+     */
+    private static boolean isSimpleValue(@Nullable Object value) {
+        if (value instanceof Collection<?> collection) {
+            return collection.stream().allMatch(HandlerMethodValidationExceptionHandler::isSimpleValue);
+        }
+        return value == null || BeanUtils.isSimpleProperty(value.getClass());
     }
 }

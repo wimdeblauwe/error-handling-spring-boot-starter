@@ -36,7 +36,6 @@ When annotating an `@RequestParam` parameter with extra validation annotations.
 For example:
 
 ```java
-import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -46,7 +45,6 @@ import jakarta.validation.constraints.NotBlank;
 
 @RestController
 @RequestMapping("/example")
-@Validated
 public class MyExampleController {
 
     @GetMapping
@@ -56,9 +54,9 @@ public class MyExampleController {
 }
 ```
 
-:::note
-You need to add the `org.springframework.validation.annotation.Validated` annotation on the _controller_ class, otherwise the validation annotations on the request parameter will not work.
-:::
+The problem is in `parameterErrors`, with the name of the method parameter.
+The response is the same with an `org.springframework.validation.annotation.Validated` annotation on the _controller_ class.
+Validation annotations on other arguments, such as a `@PathVariable`, a `@RequestHeader` or a `@RequestPart`, work in the same way.
 
 ### Return value
 
@@ -163,6 +161,7 @@ In all cases, the response JSON will be similar to this:
   It shows the name of the property that failed the validation and the value that was received in the request.
 - The `parameterErrors` array contains all the parameter-level validation problems.
   It shows the name of the parameter that failed the validation and the value that was received in the request.
+  The `rejectedValue` of an uploaded file or another object is always `null`.
 - The `globalErrors` array contains the class-level validation problems.
 
 ## Leave out the rejected value
