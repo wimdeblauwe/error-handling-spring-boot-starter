@@ -12,6 +12,7 @@
     "Use @ResponseErrorCode, @ResponseStatus and @ResponseErrorProperty on custom exceptions to control the error response.",
     "Extend TypedApiExceptionHandler as a Spring bean only when properties and annotations are not sufficient. Implement ApiExceptionHandler for full control over the response.",
     "Use ApiErrorResponseCustomizer to add properties to every error response.",
+    "Set error.handling.servlet.scope=all in a servlet application without HTML pages, to use the same error responses for an unknown URL (404) or an unsupported method (405).",
     "Set error.handling.servlet.handle-security-exceptions=true to use the same error responses for requests that Spring Security rejects in a servlet REST API.",
     "Implement ExceptionReporter as a Spring bean to send exceptions to an error tracker or another external system."
   ],

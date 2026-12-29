@@ -9,25 +9,28 @@ This avoids that the library would interfere with `@Controller` method exception
 The consequence of this is that exceptions that never hit an `@RestController` are [not processed by the library](https://github.com/spring-projects/spring-framework/issues/29120).
 Examples of such exceptions:
 
+- `org.springframework.web.servlet.resource.NoResourceFoundException`, for an unknown URL
 - `org.springframework.web.HttpRequestMethodNotSupportedException`
 - `org.springframework.web.HttpMediaTypeNotSupportedException`
 
-If you would like to have support for those exceptions (and your project is only using `@RestController` classes), then you can define this class:
+If your application only has REST controllers, set this property to handle those exceptions too:
 
-```java
-import io.github.wimdeblauwe.errorhandlingspringbootstarter.ErrorHandlingFacade;
-import io.github.wimdeblauwe.errorhandlingspringbootstarter.servlet.ErrorHandlingControllerAdvice;
-import io.github.wimdeblauwe.errorhandlingspringbootstarter.servlet.ServletResponseFactory;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
-import org.springframework.web.bind.annotation.ControllerAdvice;
+```properties
+error.handling.servlet.scope=all
+```
 
-@ControllerAdvice
-@ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
-public class FallbackExceptionHandler extends ErrorHandlingControllerAdvice {
+An unknown URL then gives this response, with status 404:
 
-    public FallbackExceptionHandler(ErrorHandlingFacade errorHandlingFacade,
-                                    ServletResponseFactory responseFactory) {
-        super(errorHandlingFacade, responseFactory);
-    }
+```json
+{
+  "code": "NO_RESOURCE_FOUND",
+  "message": "No static resource unknown for request '/unknown'."
 }
 ```
+
+The exceptions of `@Controller` methods are then handled by the library too, so don't use this if your application also has HTML pages.
+
+This property is for servlet applications.
+With Spring WebFlux, the library always handles all exceptions.
+
+See [Servlet filter exceptions](../filters/) for exceptions that happen before Spring MVC gets the request.

@@ -290,7 +290,24 @@ public class ErrorHandlingProperties {
         }
     }
 
+    public enum Scope {
+        /**
+         * Only exceptions from a REST controller.
+         */
+        REST_CONTROLLERS,
+        /**
+         * All exceptions in Spring MVC, also those from other controllers and those that never reach a controller.
+         */
+        ALL
+    }
+
     public static class Servlet {
+        /**
+         * Which exceptions are handled. By default, only those from a REST controller. Use all if the application has no
+         * HTML pages, to also handle an unknown URL or an unsupported method.
+         */
+        private Scope scope = Scope.REST_CONTROLLERS;
+
         /**
          * Whether exceptions from servlet filters are handled too.
          */
@@ -300,6 +317,14 @@ public class ErrorHandlingProperties {
          * Whether requests that Spring Security rejects before they reach a controller get a response of this library.
          */
         private boolean handleSecurityExceptions = false;
+
+        public Scope getScope() {
+            return scope;
+        }
+
+        public void setScope(Scope scope) {
+            this.scope = scope;
+        }
 
         public boolean isHandleFilterExceptions() {
             return handleFilterExceptions;

@@ -38,6 +38,15 @@ public class ServletErrorHandlingConfiguration extends AbstractErrorHandlingConf
                                                        errorMessageMapper);
     }
 
+    // The return type is the subclass, because Spring looks for the @ControllerAdvice annotation on that
+    @Bean
+    @ConditionalOnMissingBean(ErrorHandlingControllerAdvice.class)
+    @ConditionalOnProperty(value = "error.handling.servlet.scope", havingValue = "all")
+    GlobalErrorHandlingControllerAdvice globalErrorHandlingControllerAdvice(ErrorHandlingFacade errorHandlingFacade,
+                                                                            ServletResponseFactory responseEntityFactory) {
+        return new GlobalErrorHandlingControllerAdvice(errorHandlingFacade, responseEntityFactory);
+    }
+
     @Bean
     @ConditionalOnMissingBean
     public ErrorHandlingControllerAdvice errorHandlingControllerAdvice(ErrorHandlingFacade errorHandlingFacade,
