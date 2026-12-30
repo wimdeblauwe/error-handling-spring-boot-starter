@@ -63,7 +63,7 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '25'
           cache: maven
 
       # The pnpm version comes from docs/package.json (devEngines.packageManager).
@@ -113,7 +113,7 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '25'
           cache: maven
           server-id: central
           server-username-env-var: MAVEN_CENTRAL_USERNAME
@@ -154,7 +154,7 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '25'
           cache: maven
 
       # The tag exists already, so JReleaser only creates the release (with the notes) on it. The notes start at the
@@ -205,7 +205,7 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '25'
           cache: maven
 
       - name: Set the next development version, commit and push
