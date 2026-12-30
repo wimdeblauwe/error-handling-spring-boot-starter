@@ -294,9 +294,56 @@ If a handler throws an exception, that is logged and the client gets the default
 
 ### Spring Security
 
-The two classes for Spring Security moved to the `io.github.wimdeblauwe.errorhandlingspringbootstarter.security` package, and only need a `ServletErrorHandler`:
+This is only about requests that Spring Security rejects before they reach a controller.
+If you don't use `UnauthorizedEntryPoint` or `ApiErrorResponseAccessDeniedHandler`, nothing changes for those requests.
+
+In 5.x, you had to declare both classes as beans, and set them in your security configuration:
 
 ```java
+// 5.x
+@Bean
+public UnauthorizedEntryPoint unauthorizedEntryPoint(HttpStatusMapper httpStatusMapper, ErrorCodeMapper errorCodeMapper,
+                                                     ErrorMessageMapper errorMessageMapper, ObjectMapper objectMapper) {
+    return new UnauthorizedEntryPoint(httpStatusMapper, errorCodeMapper, errorMessageMapper, objectMapper);
+}
+
+@Bean
+public AccessDeniedHandler accessDeniedHandler(HttpStatusMapper httpStatusMapper, ErrorCodeMapper errorCodeMapper,
+                                               ErrorMessageMapper errorMessageMapper, ObjectMapper objectMapper) {
+    return new ApiErrorResponseAccessDeniedHandler(objectMapper, httpStatusMapper, errorCodeMapper, errorMessageMapper);
+}
+
+@Bean
+public SecurityFilterChain securityFilterChain(HttpSecurity http, UnauthorizedEntryPoint unauthorizedEntryPoint,
+                                               AccessDeniedHandler accessDeniedHandler) {
+    http.exceptionHandling(customizer -> customizer
+            .authenticationEntryPoint(unauthorizedEntryPoint)
+            .accessDeniedHandler(accessDeniedHandler));
+    // ...
+    return http.build();
+}
+```
+
+In 6.0, you can replace the two beans and the `exceptionHandling` with one property:
+
+```properties
+error.handling.servlet.handle-security-exceptions=true
+```
+
+It is `false` by default, and it applies to all your filter chains.
+You still need your own `SecurityFilterChain` beans, but without the `exceptionHandling` part.
+Don't use the property if users log in with a form or with OAuth2 in the browser, because they would get JSON instead of the login page.
+If you use HTTP Basic, wrong credentials [need one more setting](../exception-handling/spring-security/#requests-that-spring-security-rejects).
+
+If you keep the beans, for example because only one of your filter chains uses them, change these things:
+
+- The classes are now in the `io.github.wimdeblauwe.errorhandlingspringbootstarter.security` package.
+- Their constructors only need a `ServletErrorHandler`.
+
+The `SecurityFilterChain` stays the same:
+
+```java
+// 6.0, without the property
 @Bean
 public UnauthorizedEntryPoint unauthorizedEntryPoint(ServletErrorHandler servletErrorHandler) {
     return new UnauthorizedEntryPoint(servletErrorHandler);
@@ -306,15 +353,19 @@ public UnauthorizedEntryPoint unauthorizedEntryPoint(ServletErrorHandler servlet
 public AccessDeniedHandler accessDeniedHandler(ServletErrorHandler servletErrorHandler) {
     return new ApiErrorResponseAccessDeniedHandler(servletErrorHandler);
 }
+
+@Bean
+public SecurityFilterChain securityFilterChain(HttpSecurity http, UnauthorizedEntryPoint unauthorizedEntryPoint,
+                                               AccessDeniedHandler accessDeniedHandler) {
+    http.exceptionHandling(customizer -> customizer
+            .authenticationEntryPoint(unauthorizedEntryPoint)
+            .accessDeniedHandler(accessDeniedHandler));
+    // ...
+    return http.build();
+}
 ```
 
-If they are used for all your filter chains, you can replace them with [one property](../exception-handling/spring-security/#requests-that-spring-security-rejects):
-
-```properties
-error.handling.servlet.handle-security-exceptions=true
-```
-
-These errors are now handled like all others: they are logged, and your handlers, your customizers and the Problem Detail format apply to them.
+In both cases, these errors are now handled like all others: they are logged, and your handlers, your customizers and the Problem Detail format apply to them.
 If you overrode `createResponse`, use a customizer or a custom handler instead.
 
 ### Logging and error trackers
@@ -339,7 +390,7 @@ There is no default bean anymore, and `AlwaysLogLoggingServiceFilter` is removed
 | `getCodes()` and `getMessages()` of `ErrorHandlingProperties` contain the values of the library | They only contain your own values. Use `ErrorCodeMapper` and `ErrorMessageMapper` to get the result |
 | The other getters and setters of `ErrorHandlingProperties` | They follow the new properties, such as `getResponse().getFieldNames()` |
 | The methods of `ErrorCodeMapper` and `ErrorMessageMapper` with a `String` also find exception classes | They only find validation annotations. Use the methods with the exception |
-| A copy of `FallbackExceptionHandler` from the docs | It keeps working. You can replace it with [`error.handling.servlet.scope=all`](../exception-handling/non-rest-controllers/) |
+| Your own `@ControllerAdvice` class that extends `ErrorHandlingControllerAdvice`, to also handle errors outside `@RestController` classes, such as an unknown URL | Remove the class, and use the property [`error.handling.servlet.scope=all`](../exception-handling/non-rest-controllers/) <Info>The docs of 5.x had an example of this class with the name `FallbackExceptionHandler`.</Info> |
 
 ## Check your clients and alerts
 

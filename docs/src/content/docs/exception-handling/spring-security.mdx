@@ -35,9 +35,20 @@ Set this property to `true` to change that in a servlet application:
 error.handling.servlet.handle-security-exceptions=true
 ```
 
+You still define your own `SecurityFilterChain`, but it needs nothing from the library:
+
+```java
+    @Bean
+    public SecurityFilterChain securityFilterChain(HttpSecurity http) {
+        http.authorizeHttpRequests(customizer -> customizer.anyRequest().authenticated());
+        // ...
+        return http.build();
+    }
+```
+
 The response is then the same as for an exception from a controller, including your customizers, the logging and the [Problem Detail format](../../guides/problem-detail/).
 
-This sets the `authenticationEntryPoint` and the `accessDeniedHandler` of `exceptionHandling` for every `SecurityFilterChain`.
+The property sets the `authenticationEntryPoint` and the `accessDeniedHandler` of `exceptionHandling` for every `SecurityFilterChain`.
 If you set one of them in your own security configuration, then yours is used.
 
 :::caution
@@ -58,7 +69,8 @@ For HTTP Basic, set it like this:
     }
 ```
 
-The next sections show how to configure the classes yourself, for example to use them in only one `SecurityFilterChain`.
+With the property, you don't need the next two sections.
+They show how to configure the classes yourself, for example to use them in only one `SecurityFilterChain`.
 
 ## AuthenticationEntryPoint
 
