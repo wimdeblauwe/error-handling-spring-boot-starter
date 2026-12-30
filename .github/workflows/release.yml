@@ -7,7 +7,7 @@ run-name: Release ${{ inputs.release-version }}
 #   3. deploys to Maven Central (central-publishing-maven-plugin, waits until published)
 #   4. creates the GitHub release with JReleaser's notes from the conventional commits since the previous release
 #   5. publishes the docs (/<version>/ and /current/)
-#   6. sets the next development version, commits it and runs the Build workflow for the next snapshot pre-release
+#   6. sets the next development version, commits it and runs the Build workflow for the next draft release
 # Secrets: OSSRH_USERNAME and OSSRH_PASSWORD (a Central Portal user token), GPG_PRIVATE_KEY (ASCII-armored secret key:
 # gpg --armor --export-secret-keys <id>) and GPG_PASSPHRASE. The release workflow of the 4.x branch uses them too.
 # Every step that publishes something is its own job. When one fails, "Re-run failed jobs" continues from there, on the
@@ -158,7 +158,7 @@ jobs:
           cache: maven
 
       # The tag exists already, so JReleaser only creates the release (with the notes) on it. The notes start at the
-      # previous release, not at the snapshot tag on the commit before this one. A final release skips its own release
+      # previous release, not at a release candidate or an old snapshot tag. A final release skips its own release
       # candidates, so its notes are complete.
       - name: Create the GitHub release
         env:
@@ -216,7 +216,7 @@ jobs:
           git commit -am "chore(release): prepare for next development iteration $NEXT_VERSION"
           git push origin HEAD:main
 
-      # Rebuilds main on the new SNAPSHOT: its snapshot pre-release then starts from this release.
+      # Rebuilds main on the new SNAPSHOT: its draft release then starts from this release.
       - name: Run the Build workflow on main
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -34,11 +34,11 @@
         <versions-maven-plugin.version>2.22.0</versions-maven-plugin.version>
         <jreleaser-maven-plugin.version>1.26.0</jreleaser-maven-plugin.version>
 
-        <!-- The release workflow tags the release commit itself, before the build. JReleaser only creates the tag of the
-             snapshot pre-release (e.g. 5.3.0-SNAPSHOT), which it moves to every new commit on main. -->
-        <release.skip-tag>false</release.skip-tag>
-        <!-- The tag the release notes start from, set by the release workflow to the last real release. JReleaser's own
-             choice would be the snapshot pre-release's tag on the commit before the release. -->
+        <!-- The release workflow tags the release commit itself, before the build. JReleaser never creates
+             a tag. -->
+        <release.skip-tag>true</release.skip-tag>
+        <!-- The tag the release notes start from, set by the workflows to the last real release. JReleaser's own
+             choice could be another tag, such as that of a release candidate. -->
         <release.previous-tag/>
     </properties>
     <licenses>
@@ -131,8 +131,8 @@
                 <version>${versions-maven-plugin.version}</version>
             </plugin>
             <!-- GitHub releases with release notes from the conventional commits: mvn jreleaser:release.
-                 A SNAPSHOT version gives a pre-release tagged with that version, recreated on every push to main with
-                 everything since the last release. Maven Central is not JReleaser's job: see the release profile. -->
+                 For a SNAPSHOT version, the Build workflow only uses jreleaser:changelog, for the notes of a draft release.
+                 Maven Central is not JReleaser's job: see the release profile. -->
             <plugin>
                 <groupId>org.jreleaser</groupId>
                 <artifactId>jreleaser-maven-plugin</artifactId>
@@ -153,8 +153,7 @@
                             </links>
                             <snapshot>
                                 <pattern>.*-SNAPSHOT</pattern>
-                                <!-- The snapshot's tag. The version, not JReleaser's default early-access: GitHub lists
-                                     tags that parse as versions first, so the pre-release sits above the last release. -->
+                                <!-- The version, not JReleaser's default early-access -->
                                 <label>{{projectVersion}}</label>
                                 <!-- Everything since the last release, not since the previous snapshot -->
                                 <fullChangelog>true</fullChangelog>
