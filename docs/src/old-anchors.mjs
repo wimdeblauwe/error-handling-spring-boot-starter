@@ -60,7 +60,7 @@ export const oldAnchors = {
   'custom-exception-handler': 'exception-handling/custom-handlers/',
   'properties': 'reference/properties/',
   'adding-error-responses-to-openapi-documentation': 'guides/openapi/',
-  'how-to-annotate-endpoints-for-error-responses': 'guides/openapi/#annotate-your-endpoints',
-  'example-usage': 'guides/openapi/#annotate-your-endpoints',
-  'explanation': 'guides/openapi/#annotate-your-endpoints',
+  'how-to-annotate-endpoints-for-error-responses': 'guides/openapi/#document-a-specific-status',
+  'example-usage': 'guides/openapi/#document-a-specific-status',
+  'explanation': 'guides/openapi/#document-a-specific-status',
 };

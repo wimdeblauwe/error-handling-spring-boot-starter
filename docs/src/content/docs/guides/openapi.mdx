@@ -3,28 +3,140 @@ title: OpenAPI documentation
 description: Document the error responses of your endpoints in OpenAPI (Swagger).
 ---
 
-If your Spring Boot project uses [OpenAPI](https://www.openapis.org/) (Swagger) for API documentation, it is necessary to explicitly define the error response structure in the API documentation.
+[springdoc-openapi](https://springdoc.org/) generates [OpenAPI](https://www.openapis.org/) (Swagger) documentation from your controllers.
+It doesn't know about the error responses of this library, so you have to add them.
 
-## Annotate your endpoints
+The examples on this page need springdoc in your project:
 
-To ensure that error responses are properly documented in Swagger, add the `@ApiResponse` annotation to your controller methods.
-This annotation defines how error responses should be structured in the generated API documentation.
+```xml
+<dependency>
+    <groupId>org.springdoc</groupId>
+    <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+</dependency>
+```
+
+For WebFlux, use `springdoc-openapi-starter-webflux-ui`.
+
+## Add the error response to all endpoints
+
+Declare an `OpenApiCustomizer` bean to document the error response of all endpoints at once:
 
 ```java
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.ApiErrorResponse;
+import io.swagger.v3.core.converter.ModelConverters;
+import io.swagger.v3.oas.models.media.Content;
+import io.swagger.v3.oas.models.media.MediaType;
+import io.swagger.v3.oas.models.media.Schema;
+import io.swagger.v3.oas.models.responses.ApiResponse;
+import org.springdoc.core.customizers.OpenApiCustomizer;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+import java.util.Map;
+
+@Configuration
+public class OpenApiConfiguration {
+
+    @Bean
+    public OpenApiCustomizer errorResponseOpenApiCustomizer() {
+        return openApi -> {
+            Map<String, Schema> schemas = ModelConverters.getInstance(true).readAll(ApiErrorResponse.class);
+            // The JSON has no "properties" field: extra properties are next to the other fields
+            schemas.values().forEach(schema -> schema.getProperties().remove("properties"));
+            schemas.forEach(openApi::schema);
+
+            Content content = new Content().addMediaType("application/json",
+                    new MediaType().schema(new Schema<>().$ref("ApiErrorResponse")));
+            openApi.getPaths().values().stream()
+                   .flatMap(path -> path.readOperations().stream())
+                   .forEach(operation -> operation.getResponses()
+                                                  .putIfAbsent("default", new ApiResponse().description("Error").content(content)));
+        };
+    }
+}
+```
+
+In OpenAPI, the `default` response is the one for every status that is not documented separately.
+Each endpoint now has its normal response and this error response.
+
+The code is for OpenAPI 3.1, which is the default of springdoc 3.
+
+## Document a specific status
+
+Use `@ApiResponse` on a controller method if clients should know that it can return a certain status:
+
+```java
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.ApiErrorResponse;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+
 @GetMapping("/{id}")
+@ApiResponse(responseCode = "200", useReturnTypeSchema = true)
 @ApiResponse(
     responseCode = "404",
+    description = "There is no user with this id",
     content = @Content(
         mediaType = "application/json",
         schema = @Schema(implementation = ApiErrorResponse.class)
     )
 )
-public ResponseEntity<String> getExample(@PathVariable String id) {
-    // Your controller logic here
-    return ResponseEntity.ok("Example response");
+public User getUser(@PathVariable Long id) {
+    return repository.findById(id)
+                     .orElseThrow(() -> new UserNotFoundException(id));
 }
 ```
 
-- `@ApiResponse(responseCode = "404", ...)` specifies that a _404 Not Found_ response should be documented.
-- `@Content(mediaType = "application/json", schema = @Schema(implementation = ApiErrorResponse.class))` defines the response format and links it to the `ApiErrorResponse` class, ensuring consistent error documentation.
-- `ApiErrorResponse.class` should be the class representing your standardized error structure.
+:::caution
+Don't leave out the `@ApiResponse` for the 200.
+As soon as a method has an `@ApiResponse`, springdoc only documents the responses that you list.
+:::
+
+Without the `OpenApiCustomizer` bean, the schema of `ApiErrorResponse` has a `properties` field that is not in the JSON.
+
+## If you changed the response format
+
+The schema comes from the `ApiErrorResponse` class, so it doesn't follow the `error.handling.response` properties.
+If you use those to change the JSON, make the same change in the `OpenApiCustomizer` bean, before the line with `schemas.forEach(openApi::schema)`.
+Some of the examples need an extra import of `java.util.Set`.
+
+### Problem Detail
+
+[Problem Detail](../problem-detail/) responses have other fields:
+
+```java
+Schema<?> response = schemas.get("ApiErrorResponse");
+response.getProperties().remove("message");
+response.addProperty("type", new Schema<>().types(Set.of("string")));
+response.addProperty("title", new Schema<>().types(Set.of("string")));
+response.addProperty("status", new Schema<>().types(Set.of("integer")));
+response.addProperty("detail", new Schema<>().types(Set.of("string")));
+```
+
+They also have another content type.
+Replace `application/json` with `application/problem+json`, in the bean and in your `@ApiResponse` annotations.
+
+### Other field names
+
+This is the change for a `code` that is [renamed](../../configuration/json-field-names/) to `errorCode`, in the response and in all errors in it:
+
+```java
+schemas.values().forEach(schema ->
+        schema.addProperty("errorCode", (Schema<?>) schema.getProperties().remove("code")));
+```
+
+### Added or removed fields
+
+Add the `status` field if you use `error.handling.response.include-status=true`:
+
+```java
+schemas.get("ApiErrorResponse").addProperty("status", new Schema<>().types(Set.of("integer")));
+```
+
+Remove the `path` field if you use `error.handling.response.include-path=false`:
+
+```java
+schemas.get("ApiFieldError").getProperties().remove("path");
+```
+
+For `error.handling.response.include-rejected-value=false`, remove `rejectedValue` from `ApiFieldError` and `ApiParameterError` in the same way.
