@@ -3,17 +3,13 @@ title: Testing
 description: Use the library in tests with @SpringBootTest, @WebMvcTest and @WebFluxTest.
 ---
 
-## `@SpringBootTest`
+The auto-configuration that makes the library work is active automatically when using the following test annotations:
 
-There is nothing special to configure for unit tests that use `@SpringBootTest`.
-The library is automatically active when it is on the classpath.
+* `@SpringBootTest`
+* `@WebMvcTest`
+* `@WebFluxTest`
 
-## `@WebMvcTest`
-
-There is nothing special to configure for unit tests that use `@WebMvcTest`.
-The library is automatically active when it is on the classpath.
-
-If you have [custom exception handlers](../exception-handling/custom-handlers/), you will need to add them using `@Import` to have them loaded in your `@WebMvcTest`:
+For `@WebMvcTest` and `@WebFluxTest`, if you have [custom exception handlers](../exception-handling/custom-handlers/), you will need to add them using `@Import`:
 
 ```java
 @WebMvcTest(MyController.class)
@@ -23,17 +19,30 @@ class MyControllerTests {
 }
 ```
 
-## `@WebFluxTest`
+## Custom test slices
 
-There is nothing special to configure for unit tests that use `@WebFluxTest`.
-The library is automatically active when it is on the classpath.
+If you have created your own test slice annotation, the library is also active automatically when that annotation uses `@WebMvcTest`, `@WebFluxTest`, `@AutoConfigureMockMvc`, `@AutoConfigureWebMvc` or `@AutoConfigureWebFlux`.
 
-If you have [custom exception handlers](../exception-handling/custom-handlers/), you will need to add them using `@Import` to have them loaded in your `@WebFluxTest`:
+In all other cases, add the auto-configuration of the library to your annotation with `@ImportAutoConfiguration`:
 
 ```java
-@WebFluxTest(MyController.class)
-@Import(MyCustomExceptionHandler.class)
-class MyControllerTests {
+@Target(ElementType.TYPE)
+@Retention(RetentionPolicy.RUNTIME)
+// ... the other annotations of your test slice
+@ImportAutoConfiguration(ServletErrorHandlingConfiguration.class)
+public @interface MyTestSlice {
 
 }
 ```
+
+Use `ServletErrorHandlingConfiguration` for Spring MVC, and `ReactiveErrorHandlingConfiguration` for Spring WebFlux.
+
+If your test slice lists its auto-configurations in a `META-INF/spring/<fully qualified name of your annotation>.imports` file, you can add the class there instead:
+
+```text
+io.github.wimdeblauwe.errorhandlingspringbootstarter.servlet.ServletErrorHandlingConfiguration
+```
+
+:::note
+Use `@ImportAutoConfiguration` and not `@Import`, because Spring Boot handles auto-configuration classes in a specific way.
+:::
