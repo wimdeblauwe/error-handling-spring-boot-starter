@@ -9,8 +9,7 @@ run-name: Release ${{ inputs.release-version }}
 #   4. creates the GitHub release with JReleaser's notes from the conventional commits since the previous release, or
 #      with the notes in src/jreleaser/templates/changelog-<version>.tpl if that file exists
 #   5. publishes the docs (/<version>/ and /current/)
-#   6. sets the next development version, commits it and runs the Build workflow (on main: for the next snapshot
-#      pre-release)
+#   6. sets the next development version, commits it and runs the Build workflow (on main: for the next draft release)
 # Secrets: OSSRH_USERNAME and OSSRH_PASSWORD (a Central Portal user token), GPG_PRIVATE_KEY (ASCII-armored secret key:
 # gpg --armor --export-secret-keys <id>) and GPG_PASSPHRASE. The release workflow of the 4.x branch uses them too.
 # Every step that publishes something is its own job. When one fails, "Re-run failed jobs" continues from there, on the
@@ -165,9 +164,9 @@ jobs:
           cache: maven
 
       # The tag exists already, so JReleaser only creates the release (with the notes) on it. The notes start at the
-      # previous release, not at the snapshot tag on the commit before this one. A final release skips its own release
-      # candidates, so its notes are complete. A version with its own template, such as changelog-6.0.0.tpl, has notes
-      # written by hand. Its release candidates use them too.
+      # previous release, not at an old snapshot tag. A final release skips its own release candidates, so its notes are
+      # complete. A version with its own template, such as changelog-6.0.0.tpl, has notes written by hand. Its release
+      # candidates use them too.
       - name: Create the GitHub release
         env:
           JRELEASER_GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -228,7 +227,7 @@ jobs:
           git commit -am "chore(release): prepare for next development iteration $NEXT_VERSION"
           git push origin "HEAD:$GITHUB_REF_NAME"
 
-      # Builds the new SNAPSHOT. On main, its snapshot pre-release then starts from this release.
+      # Builds the new SNAPSHOT. On main, its draft release then starts from this release.
       - name: Run the Build workflow
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
