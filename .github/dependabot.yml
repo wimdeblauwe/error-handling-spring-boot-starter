@@ -1,0 +1,40 @@
+# Dependabot only reads this file on the default branch. The updates go to 6.x, where version 6 is developed.
+# Remove every target-branch once 6.x is merged into main.
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/docs"
+    target-branch: "6.x"
+    schedule:
+      interval: "monthly"
+    groups:
+      # Major versions get a pull request each
+      minor-and-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    target-branch: "6.x"
+    schedule:
+      interval: "monthly"
+    groups:
+      all-actions:
+        patterns:
+          - "*"
+
+  - package-ecosystem: "maven"
+    directory: "/"
+    target-branch: "6.x"
+    schedule:
+      interval: "monthly"
+    groups:
+      minor-and-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"

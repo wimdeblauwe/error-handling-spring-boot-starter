@@ -224,8 +224,8 @@
                 <configuration>
                     <rules>
                         <requireJavaVersion>
-                            <!-- The JDK we compile with needs to be at least 21, but the resulting jar will work on 17 -->
-                            <version>[21, )</version>
+                            <!-- The JDK we compile with needs to be at least 25, but the resulting jar will work on 17 -->
+                            <version>[25,)</version>
                         </requireJavaVersion>
                     </rules>
                 </configuration>
@@ -345,6 +345,28 @@
         </plugins>
     </build>
     <profiles>
+        <!-- Run the tests on another JDK than the one that compiles: mvn verify -Dtest.java.version=17. That JDK must be
+             in ~/.m2/toolchains.xml. -->
+        <profile>
+            <id>test-jdk</id>
+            <activation>
+                <property>
+                    <name>test.java.version</name>
+                </property>
+            </activation>
+            <build>
+                <plugins>
+                    <plugin>
+                        <artifactId>maven-surefire-plugin</artifactId>
+                        <configuration>
+                            <jdkToolchain>
+                                <version>${test.java.version}</version>
+                            </jdkToolchain>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
         <!-- Maven Central: mvn -Prelease deploy. Signing uses the Bouncy Castle signer: key and passphrase come from
              MAVEN_GPG_KEY and MAVEN_GPG_PASSPHRASE, no gpg executable or keyring needed. The credentials are the
              `central` server in settings.xml. -->
@@ -352,25 +374,6 @@
             <id>release</id>
             <build>
                 <plugins>
-                    <plugin>
-                        <artifactId>maven-enforcer-plugin</artifactId>
-                        <executions>
-                            <execution>
-                                <id>enforce-versions</id>
-                                <goals>
-                                    <goal>enforce</goal>
-                                </goals>
-                            </execution>
-                        </executions>
-                        <configuration>
-                            <rules>
-                                <requireJavaVersion>
-                                    <!-- The JDK we compile with needs to be at least 21, but the resulting jar will work on 17 -->
-                                    <version>[21, )</version>
-                                </requireJavaVersion>
-                            </rules>
-                        </configuration>
-                    </plugin>
                     <plugin>
                         <groupId>org.apache.maven.plugins</groupId>
                         <artifactId>maven-gpg-plugin</artifactId>
