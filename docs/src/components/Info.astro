@@ -1,0 +1,81 @@
+---
+// An (i) icon in the text that shows a short explanation on hover, click or tap: 500 <Info>Why it is a 500.</Info>
+// A popover, because a table would cut off a normal tooltip. The Markdown copies have the text between parentheses.
+import {Icon} from '@astrojs/starlight/components';
+import {createHash} from 'node:crypto';
+
+const text = (await Astro.slots.render('default')).trim();
+const id = 'info-' + createHash('sha256').update(text).digest('hex').slice(0, 8);
+---
+
+<button class="info" type="button" popovertarget={id} aria-label="More information"><Icon name="information" size="1em"/></button><span class="info-text" id={id} popover set:html={text}/>
+
+<style>
+  .info {
+    display: inline-flex;
+    position: relative;
+    top: -2px;
+    padding: 0.25rem;
+    margin: -0.25rem 0;
+    border: 0;
+    background: none;
+    color: var(--sl-color-text-accent);
+    vertical-align: middle;
+    cursor: pointer;
+  }
+
+  .info-text {
+    max-width: min(20rem, calc(100vw - 2rem));
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.25rem;
+    background: var(--sl-color-bg-nav);
+    color: var(--sl-color-text);
+    font-size: var(--sl-text-sm);
+    line-height: 1.5;
+    box-shadow: var(--sl-shadow-md);
+  }
+</style>
+
+<script>
+  for (const button of document.querySelectorAll<HTMLButtonElement>('button.info')) {
+    const text = button.popoverTargetElement as HTMLElement | null;
+    if (!text) {
+      continue;
+    }
+    let timer: number | undefined;
+
+    const show = () => {
+      clearTimeout(timer);
+      if (text.matches(':popover-open')) {
+        return;
+      }
+      text.showPopover();
+      // Above the icon, or below it if there is no room, and always inside the window.
+      const icon = button.getBoundingClientRect();
+      const {width, height} = text.getBoundingClientRect();
+      const left = icon.left + icon.width / 2 - width / 2;
+      const top = icon.top - height - 4;
+      text.style.inset = 'auto';
+      text.style.margin = '0';
+      text.style.left = `${Math.max(16, Math.min(left, document.documentElement.clientWidth - width - 16))}px`;
+      text.style.top = `${top < 72 ? icon.bottom + 4 : top}px`;
+    };
+    // With a delay, so the mouse can move to the text.
+    const hideSoon = () => {
+      clearTimeout(timer);
+      timer = window.setTimeout(() => text.hidePopover(), 200);
+    };
+
+    button.addEventListener('click', event => {
+      event.preventDefault();
+      show();
+    });
+    // A tap is a click, so hovering is only for a mouse.
+    button.addEventListener('pointerenter', event => event.pointerType === 'mouse' && show());
+    button.addEventListener('pointerleave', event => event.pointerType === 'mouse' && hideSoon());
+    text.addEventListener('pointerenter', () => clearTimeout(timer));
+    text.addEventListener('pointerleave', event => event.pointerType === 'mouse' && hideSoon());
+    document.addEventListener('scroll', () => text.hidePopover(), {passive: true, capture: true});
+  }
+</script>

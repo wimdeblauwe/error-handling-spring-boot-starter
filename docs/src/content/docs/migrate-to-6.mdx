@@ -3,6 +3,8 @@ title: Migrate from 5.x to 6.0
 description: What to change in your configuration, your code and your clients when you upgrade from version 5 to version 6.
 ---
 
+import Info from '../../components/Info.astro';
+
 Version 6 has new names for most properties, safer defaults, and a simpler way to customize the response.
 You need Java 17 and Spring Boot 4.1 or higher.
 
@@ -15,6 +17,31 @@ Most applications only need these steps:
 5. [Check your clients and alerts](#check-your-clients-and-alerts), if they use error codes, statuses or the text of the log lines.
 
 You can [go back to the old defaults](#go-back-to-the-old-defaults) for the logging, the messages and the superclasses.
+
+:::tip[Let your AI agent do the migration]
+Start your coding agent in the root of your project and give it this prompt:
+
+```text wrap
+Migrate this project from version 5 to version 6 of error-handling-spring-boot-starter.
+
+Read the whole migration guide first, and follow it:
+https://wimdeblauwe.github.io/error-handling-spring-boot-starter/current/migrate-to-6.md
+The other pages of the documentation are listed in:
+https://wimdeblauwe.github.io/error-handling-spring-boot-starter/current/llms.txt
+
+Before you change anything, find all customizations of the library in this project: the error.handling properties in all profiles, tests and deployment files, the annotations on exceptions, and beans such as customizers, exception handlers, logging filters and the classes for Spring Security.
+
+Then decide for each customization:
+- If it is clearly specific to this project, such as the error code of one of our own exceptions, keep it and convert it to version 6. Don't ask me about it.
+- If it changes the general behaviour of the library, such as the logging, the format of the response or the matching of superclasses, ask me if I want to keep it or use the new default of version 6. Explain what changes for our clients and our logs, and what you recommend.
+
+Ask these questions together, and wait for my answers before you change those customizations.
+
+Don't restore an old default that we did not configure ourselves. Tell me instead if a new default changes something that our code, tests or clients depend on.
+
+When you are done, run the tests and start the application if possible, to check that no old properties are left. Don't change the expected result of a test only to make it pass: tell me which response changed and why. End with a summary of what you changed, what you kept, and what I should check in our clients and alerts.
+```
+:::
 
 ## Rename the properties
 
@@ -183,12 +210,12 @@ If you already used `search-super-class-hierarchy=true`, these things are differ
 | Bad credentials, an unknown user, or an expired, locked or disabled account, thrown from a controller | 400 | 401 |
 | Subclasses of `AuthenticationException` that 5.x did not know, such as your own | 500 | 401 |
 | Subclasses of `AccessDeniedException` that 5.x did not know, such as your own or `CsrfException` | 500 | 403 |
-| `AuthenticationServiceException`, handled by `UnauthorizedEntryPoint` | 401 | 500 |
+| `AuthenticationServiceException`, handled by `UnauthorizedEntryPoint` | 401 | 500 <Info>This exception means that credentials could not be checked, for example because the user database is down. That is an error of the server, not of the client.</Info> |
 | Exceptions of Spring that know their status, such as `HttpRequestMethodNotSupportedException` | 500 | The status of Spring, such as 405 |
 | `ConversionNotSupportedException` | 400 | 500 |
-| A failed call with `RestClient` or `RestTemplate` | The status of the other service | 500 |
-| An exception without a status, caused by one with `@ResponseStatus` or by a `ResponseStatusException` | 500, or the default of the library | The status of the cause |
-| An invalid return value of a controller method | 400, with the errors | 500, without the errors. They are in the log |
+| A failed call with `RestClient` or `RestTemplate` | The status of the other service | 500 <Info>See [Calling other services](../guides/calling-other-services/) for more info on this change.</Info> |
+| An exception without a status, but with a `cause` that has `@ResponseStatus` or is a `ResponseStatusException` | Usually 500 | The status of the `cause`, such as 404 <Info>Spring does the same. See [From the cause of the exception](../configuration/http-status/#from-the-cause-of-the-exception).</Info> |
+| An invalid return value of a controller method or of a `@Validated` component, such as `null` from a method with `@NotNull` | 400, with the errors | 500, without the errors <Info>The server made the mistake, not the client. The errors are in the log. See [Return value](../exception-handling/validation/#return-value).</Info> |
 
 Responses also have the headers of Spring's exceptions now, such as `Allow` for a 405.
 See [HTTP response status](../configuration/http-status/).

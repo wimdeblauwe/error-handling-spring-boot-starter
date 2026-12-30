@@ -72,8 +72,8 @@ function demoteHeadings(markdown: string): string {
 
 /**
  * The MDX body with everything that is not Markdown replaced: imports and OldAnchors dropped, DependencySnippet written
- * out, Starlight's asides as block quotes, and links to other pages pointed at their Markdown copies. Code blocks are
- * left alone.
+ * out, the text of Info between parentheses, Starlight's asides as block quotes, and links to other pages pointed at
+ * their Markdown copies. Code blocks are left alone.
  */
 export function bodyMarkdown(entry: DocsEntry): string {
   const out: string[] = [];
@@ -113,7 +113,7 @@ export function bodyMarkdown(entry: DocsEntry): string {
       out.push(`Maven:\n\n\`\`\`xml\n${maven}\n\`\`\`\n\nGradle:\n\n\`\`\`groovy\n${gradle}\n\`\`\``);
       continue;
     }
-    push(rewriteLinks(line, entry));
+    push(rewriteLinks(line.replace(/<Info>(.*?)<\/Info>/g, '($1)'), entry));
   }
   return out.join('\n').replace(/\n{3,}/g, '\n\n');
 }
