@@ -226,8 +226,8 @@ Skip this part if you only use properties and annotations.
 
 ### Customizers
 
-An `ApiErrorResponse` can't be changed anymore.
-A customizer gets a builder and the context of the error, so it can also change the status, the code and the message:
+The `ApiErrorResponse` class has been made immutable.
+A customizer now gets an `ApiErrorResponse.Builder` builder and the context of the error, so it can also change the status, the code and the message:
 
 ```java
 // 5.x
@@ -281,10 +281,8 @@ public ApiErrorResponse handle(ErrorContext context) {
 }
 ```
 
-:::caution
-Pass the status to `getErrorMessage`.
-The method without the status still compiles, but it always returns the original message, also for a 5xx response.
-:::
+`getErrorMessage` needs the status now, so that the library can hide the message of the exception in a 5xx response.
+Use `getOriginalErrorMessage` if you always want the original message.
 
 For one type of exception, a [`TypedApiExceptionHandler`](../exception-handling/custom-handlers/#handle-one-type-of-exception) is shorter.
 It also replaces `AbstractApiExceptionHandler`, which is internal now.

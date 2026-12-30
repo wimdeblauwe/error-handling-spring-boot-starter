@@ -34,7 +34,7 @@ public class ErrorMessageMapper {
     @Nullable
     public String getErrorMessage(Throwable exception, HttpStatusCode httpStatus) {
         boolean isOriginalMessage = properties.getResponse().getIncludeMessage() == IncludeMessage.ALWAYS;
-        return getErrorMessage(exception, httpStatus, isOriginalMessage ? getErrorMessage(exception) : getMessageForClient(exception));
+        return getErrorMessage(exception, httpStatus, isOriginalMessage ? getOriginalErrorMessage(exception) : getMessageForClient(exception));
     }
 
     /**
@@ -51,7 +51,7 @@ public class ErrorMessageMapper {
             }
             Throwable cause = current.getCause();
             if (cause == null || hasText(findErrorMessage(current.getClass(), true)) || !cause.toString().equals(current.getMessage())) {
-                return getErrorMessage(current);
+                return getOriginalErrorMessage(current);
             }
             current = cause;
         }
@@ -108,11 +108,12 @@ public class ErrorMessageMapper {
     }
 
     /**
-     * Returns the message from the properties, or else the message of the exception. It can contain details that a client
-     * should not see. Use {@link #getErrorMessage(Throwable, HttpStatusCode)} for a response.
+     * Returns the message from the properties, or else the message of the exception, whatever the status of the response is.
+     * It can contain details that a client should not see. Use {@link #getErrorMessage(Throwable, HttpStatusCode)} for a
+     * response, unless you always want the original message.
      */
     @Nullable
-    public String getErrorMessage(Throwable exception) {
+    public String getOriginalErrorMessage(Throwable exception) {
         String message = findErrorMessage(exception.getClass(), true);
         if (hasText(message)) {
             return message;

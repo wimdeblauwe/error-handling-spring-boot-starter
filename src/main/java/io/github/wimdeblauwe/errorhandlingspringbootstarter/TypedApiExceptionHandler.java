@@ -100,7 +100,7 @@ public abstract class TypedApiExceptionHandler<T extends Throwable> implements A
          * The handler gets the original message, also when the response will not contain it.
          */
         ApiErrorResponse.Builder createBuilder(ApiErrorResponse defaultResponse, Throwable exception) {
-            return defaultResponse.toBuilder().originalMessage(errorMessageMapper.getErrorMessage(exception));
+            return defaultResponse.toBuilder().originalMessage(errorMessageMapper.getOriginalErrorMessage(exception));
         }
 
         void applyConfiguration(ApiErrorResponse.Builder response, Throwable exception) {
