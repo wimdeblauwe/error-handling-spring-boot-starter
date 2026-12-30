@@ -12,7 +12,22 @@ import OldAnchors from '../../components/OldAnchors.astro';
 The goal of the project is to make it easy to have proper error responses for REST APIs built with Spring Boot.
 Just like Spring Boot itself, it takes an opinionated approach to what the response body should look like in the case of an error.
 
-With the library on the classpath, an exception with `@ResponseStatus(HttpStatus.NOT_FOUND)` that is thrown from a controller becomes a response like this:
+With the library on the classpath, an exception like this:
+
+```java
+package com.company.application.user;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.ResponseStatus;
+
+@ResponseStatus(HttpStatus.NOT_FOUND)
+public class UserNotFoundException extends RuntimeException {
+    public UserNotFoundException(UserId userId) {
+        super("Could not find user with id %s".formatted(userId.value()));
+    }
+}
+```
+that is thrown from a controller becomes a response like this:
 
 ```json
 {
@@ -20,6 +35,11 @@ With the library on the classpath, an exception with `@ResponseStatus(HttpStatus
   "message": "Could not find user with id 123"
 }
 ```
+With the _404 Not Found_ response status.
+
+The library also has special handling of [validation errors](./exception-handling/validation/),
+[common Spring exceptions](./exception-handling/built-in-handlers/) and
+[Spring Security errors](./exception-handling/spring-security/).
 
 [Getting started](./getting-started/) shows how to add it to your project.
 If you use version 5, see [Migrate from 5.x to 6.0](./migrate-to-6/).

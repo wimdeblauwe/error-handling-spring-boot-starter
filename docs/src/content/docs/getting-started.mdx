@@ -33,7 +33,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 @ResponseStatus(HttpStatus.NOT_FOUND)
 public class UserNotFoundException extends RuntimeException {
     public UserNotFoundException(UserId userId) {
-        super("Could not find user with id " + userId);
+        super("Could not find user with id %s".formatted(userId.value()));
     }
 }
 ```
@@ -50,8 +50,8 @@ When this `UserNotFoundException` is thrown from a controller method, the librar
 The HTTP status code will be _404 Not Found_, because of the `@ResponseStatus` annotation.
 
 Without that annotation, the status is _500 Internal Server Error_.
-The message in the response is then `Internal Server Error`, because the message of an unexpected exception can contain details that a client should not see.
-You can [change that](../configuration/error-messages/#hide-or-show-the-message-of-the-exception).
+The message in the response is then `Internal Server Error`. This is good practice for production because the message of an unexpected exception can contain details that a client should not see.
+You can [change that](../configuration/error-messages/#hide-or-show-the-message-of-the-exception) (e.g. for QA or local development).
 
 Next to this quite simple default behaviour, there is special handling for some of the common Spring exceptions and there is an extensive amount of [customization options](../configuration/http-status/) that should make this library a good fit for all of your error handling for REST controllers.
 
