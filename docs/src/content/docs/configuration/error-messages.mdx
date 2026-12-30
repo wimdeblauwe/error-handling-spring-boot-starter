@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 @ResponseStatus(HttpStatus.NOT_FOUND)
 public class UserNotFoundException extends RuntimeException {
     public UserNotFoundException(UserId userId) {
-        super("Could not find user with id " + userId);
+        super("Could not find user with id %s".formatted(userId.value()));
     }
 }
 ```
@@ -54,7 +54,7 @@ Use the `error.handling.response.include-message` property to change this:
 |---|---|
 | `always` | For every status |
 | `client-errors` | For every status, except 5xx. This is the default |
-| `never` | Never. The response always contains the standard text of the status |
+| `never` | Never. The response always contains the standard text of the status (e.g. `Internal Server Error` or `Bad Request`) |
 
 An unreadable request body and a value of the wrong type have a [neutral message](../../exception-handling/built-in-handlers/), unless you use `always`.
 The original message contains the text of the JSON parser or the names of Java classes.
