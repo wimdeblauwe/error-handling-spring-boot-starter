@@ -136,12 +136,13 @@ Blogs and articles about this library:
 
 Commit messages follow https://www.conventionalcommits.org/[Conventional Commits]; the release notes are generated from them by https://jreleaser.org[JReleaser].
 
-=== Snapshot pre-release
+=== Draft of the next release
 
-Every build of `main` publishes the docs of the development version (e.g. `/5.3.0-SNAPSHOT/`) and recreates the snapshot pre-release on the GitHub releases page.
+Every build of `main` publishes the docs of the development version (e.g. `/5.3.0-SNAPSHOT/`) and updates a draft release with the name of that version on the GitHub releases page.
 Its notes list every commit since the last release, i.e. what the next release would contain.
+Only people with write access can see the draft, and watchers of the repository don't get an email for it.
 Nothing is published to Maven Central.
-Delete the snapshot's release and tag by hand once its version has been released.
+Don't publish the draft: delete it once its version has been released.
 
 === A release
 
