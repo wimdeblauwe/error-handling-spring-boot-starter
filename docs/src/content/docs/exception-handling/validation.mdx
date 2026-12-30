@@ -60,9 +60,49 @@ Validation annotations on other arguments, such as a `@PathVariable`, a `@Reques
 
 ### Return value
 
-The return value of a controller method can have validation annotations too.
-If it is invalid, then the response is a _500 Internal Server Error_, because the server made the mistake and not the client.
+When using validation annotations on a controller method itself, they apply to what the method returns.
+For example:
+
+```java {11}
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RestController;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Email;
+
+@RestController
+public class UserController {
+
+    @Valid
+    @GetMapping("/users/{id}")
+    public UserResponse getUser(@PathVariable Long id) {
+        // ...
+    }
+
+    public record UserResponse(String name, @Email String email) {
+    }
+}
+```
+
+If the `email` of the user is not a valid email address, the client gets a _500 Internal Server Error_, because the server made the mistake and not the client:
+
+```json
+{
+  "code": "VALIDATION_FAILED",
+  "message": "Internal Server Error"
+}
+```
+
 The errors are not in the response, since they are about data of the server.
+You can find them in the log:
+
+```text
+GET /users/123 failed with 500 VALIDATION_FAILED: 1 error: email must be a well-formed email address [Email] (HandlerMethodValidationException)
+```
+
+The response is the same if the controller class has the `@Validated` annotation, and for an invalid return value of a [Spring component](#spring-component).
+In those cases, the errors are in the message of the `ConstraintViolationException` in the log.
 
 ## Class mapped to request parameters
 

@@ -8,11 +8,15 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import org.hamcrest.Matchers;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.stereotype.Service;
@@ -408,6 +412,31 @@ class ConstraintViolationApiExceptionHandlerTest {
         ;
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "/test/return-value/controller-null",
+            "/test/return-value/controller-invalid",
+            "/test/return-value/service-invalid"})
+    @WithMockUser
+    void invalidReturnValueIsAnErrorOfTheServer(String path) throws Exception {
+        mockMvc.perform(get(path))
+               .andExpect(status().isInternalServerError())
+               .andExpect(jsonPath("code").value("VALIDATION_FAILED"))
+               .andExpect(jsonPath("message").value("Internal Server Error"))
+               .andExpect(jsonPath("fieldErrors").doesNotExist())
+               .andExpect(jsonPath("globalErrors").doesNotExist())
+               .andExpect(jsonPath("parameterErrors").doesNotExist());
+    }
+
+    @Test
+    @WithMockUser
+    void configuredStatusIsUsedForAnInvalidReturnValue(@Autowired ErrorHandlingProperties properties) throws Exception {
+        properties.getHttpStatuses().put("jakarta.validation.ConstraintViolationException", HttpStatus.BAD_GATEWAY);
+        mockMvc.perform(get("/test/return-value/controller-invalid"))
+               .andExpect(status().isBadGateway())
+               .andExpect(jsonPath("fieldErrors").doesNotExist());
+    }
+
     @Nested
     @TestPropertySource(properties = "error.handling.response.format=problem-detail")
     class ProblemDetailsFormatTests {
@@ -470,6 +499,11 @@ class ConstraintViolationApiExceptionHandlerTest {
         public void doMultiNestedValidation(@RequestBody MultiNestedRequest request) {
             service.doSomethingWithMultiNested(request);
         }
+
+        @GetMapping("/test/return-value/service-invalid")
+        public Person getInvalidPersonOfService() {
+            return service.getInvalidPerson();
+        }
     }
 
     @RestController
@@ -480,6 +514,18 @@ class ConstraintViolationApiExceptionHandlerTest {
         @GetMapping("/test/validation/parameter-validation")
         public void someGetMethod(@RequestParam("page") @Min(value = 0) int page) {
 
+        }
+
+        @NotNull
+        @GetMapping("/test/return-value/controller-null")
+        public @Nullable Person getNull() {
+            return null;
+        }
+
+        @Valid
+        @GetMapping("/test/return-value/controller-invalid")
+        public Person getInvalidPerson() {
+            return new Person("", List.of());
         }
     }
 
@@ -508,6 +554,11 @@ class ConstraintViolationApiExceptionHandlerTest {
 
         public void doSomethingWithMultiNested(@Valid MultiNestedRequest request) {
 
+        }
+
+        @Valid
+        public Person getInvalidPerson() {
+            return new Person("", List.of());
         }
     }
 

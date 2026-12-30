@@ -47,9 +47,14 @@ public class ConstraintViolationApiExceptionHandler extends AbstractApiException
     public ApiErrorResponse handle(ErrorContext context) {
         Throwable exception = context.exception();
         ConstraintViolationException ex = (ConstraintViolationException) exception;
-        HttpStatusCode httpStatus = getHttpStatus(exception, HttpStatus.BAD_REQUEST);
+        boolean isForReturnValue = isForReturnValue(ex);
+        HttpStatusCode httpStatus = getHttpStatus(exception, isForReturnValue ? HttpStatus.INTERNAL_SERVER_ERROR : HttpStatus.BAD_REQUEST);
         ApiErrorResponse.Builder response = ApiErrorResponse.builder(httpStatus, getErrorCode(exception))
                                                             .message(getMessage(ex, httpStatus));
+        if (isForReturnValue) {
+            // The errors are about data of the server. The client can't do anything about them and should not see that data
+            return response.build();
+        }
         Set<ConstraintViolation<?>> violations = ex.getConstraintViolations();
         violations.stream()
                   // sort violations to ensure deterministic order
@@ -85,6 +90,15 @@ public class ConstraintViolationApiExceptionHandler extends AbstractApiException
         } else {
             LOGGER.warn("Unable to convert constraint violation with element kind {}: {}", elementKind, constraintViolation);
         }
+    }
+
+    /**
+     * The arguments and the return value of a method are never validated together, so one violation is enough to know it.
+     */
+    private static boolean isForReturnValue(ConstraintViolationException exception) {
+        return exception.getConstraintViolations().stream()
+                        .flatMap(violation -> StreamSupport.stream(violation.getPropertyPath().spliterator(), false))
+                        .anyMatch(node -> node.getKind() == ElementKind.RETURN_VALUE);
     }
 
     private Optional<Path.Node> getLeafNode(Path path) {
