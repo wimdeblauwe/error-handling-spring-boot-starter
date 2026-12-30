@@ -37,6 +37,8 @@
         <!-- The tag the release notes start from, set by the release workflow to the last real release. JReleaser's own
              choice would be the snapshot pre-release's tag on the commit before the release. -->
         <release.previous-tag/>
+        <!-- The release notes. The release workflow uses changelog-<version>.tpl instead if that file exists -->
+        <release.changelog-template>src/jreleaser/templates/changelog.tpl</release.changelog-template>
     </properties>
     <licenses>
         <license>
@@ -179,7 +181,7 @@
                                     <formatted>ALWAYS</formatted>
                                     <preset>conventional-commits</preset>
                                     <!-- Links the migration guide. Remove the link in version 7 -->
-                                    <contentTemplate>src/jreleaser/templates/changelog.tpl</contentTemplate>
+                                    <contentTemplate>${release.changelog-template}</contentTemplate>
                                     <!-- A commit can have several breaking changes. JReleaser only removes the first prefix -->
                                     <replacers>
                                         <replacer>

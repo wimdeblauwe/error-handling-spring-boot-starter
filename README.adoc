@@ -143,6 +143,10 @@ Blogs and articles about this library:
 
 Commit messages follow https://www.conventionalcommits.org/[Conventional Commits]; the release notes are generated from them by https://jreleaser.org[JReleaser].
 
+To write the notes of a version by hand, add `src/jreleaser/templates/changelog-<version>.tpl`, such as `changelog-6.0.0.tpl`.
+The release workflow then uses that file for the version and its release candidates.
+The snapshot pre-release always has the generated notes.
+
 === Snapshot pre-release
 
 Every build of `main` publishes the docs of the development version (e.g. `/5.3.0-SNAPSHOT/`) and recreates the snapshot pre-release on the GitHub releases page.
@@ -175,7 +179,7 @@ The workflow refuses a final release on such a branch.
 
 * On GitHub, it is a pre-release. The last final release keeps the "Latest" label.
 * The docs go to `/6.0.0-rc.1/`. `/current/` stays on the last final release.
-* The notes list every commit since the previous release or release candidate. The notes of the final release start from the previous final release.
+* The generated notes list every commit since the previous release or release candidate. The notes of the final release start from the previous final release.
 * It counts for the https://central.sonatype.org/publish/maven-central-publishing-limits/[monthly publishing limits] of Maven Central.
 
 Before the final release, merge the branch into `main` with a merge commit: `git merge --no-ff 6.x`.
@@ -212,6 +216,7 @@ Use "Re-run failed jobs" here too, or finish the remaining steps by hand:
 # The GitHub release, from the tag
 git fetch --tags && git checkout 5.3.0
 JRELEASER_GITHUB_TOKEN=<token> ./mvnw -B jreleaser:release -Drelease.skip-tag=true -Drelease.previous-tag=5.2.0
+# Add -Drelease.changelog-template=src/jreleaser/templates/changelog-<version>.tpl if the version has its own notes
 
 # The docs: run the "Publish docs" workflow on main with the tag as ref
 

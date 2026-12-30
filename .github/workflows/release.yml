@@ -6,7 +6,8 @@ run-name: Release ${{ inputs.release-version }}
 #   1. sets the release version, commits and tags it (e.g. 5.3.0)
 #   2. builds and tests the library and the docs, then pushes the commit and the tag
 #   3. deploys to Maven Central (central-publishing-maven-plugin, waits until published)
-#   4. creates the GitHub release with JReleaser's notes from the conventional commits since the previous release
+#   4. creates the GitHub release with JReleaser's notes from the conventional commits since the previous release, or
+#      with the notes in src/jreleaser/templates/changelog-<version>.tpl if that file exists
 #   5. publishes the docs (/<version>/ and /current/)
 #   6. sets the next development version, commits it and runs the Build workflow (on main: for the next snapshot
 #      pre-release)
@@ -165,7 +166,8 @@ jobs:
 
       # The tag exists already, so JReleaser only creates the release (with the notes) on it. The notes start at the
       # previous release, not at the snapshot tag on the commit before this one. A final release skips its own release
-      # candidates, so its notes are complete.
+      # candidates, so its notes are complete. A version with its own template, such as changelog-6.0.0.tpl, has notes
+      # written by hand. Its release candidates use them too.
       - name: Create the GitHub release
         env:
           JRELEASER_GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -174,7 +176,11 @@ jobs:
           [[ "$RELEASE_VERSION" == *-* ]] || exclude='*-*'
           PREVIOUS_TAG=$(git describe --tags --abbrev=0 --exclude="$exclude" "$RELEASE_VERSION^")
           echo "Release notes from $PREVIOUS_TAG to $RELEASE_VERSION"
-          ./mvnw -B -ntp jreleaser:release -Drelease.skip-tag=true "-Drelease.previous-tag=$PREVIOUS_TAG"
+          template="src/jreleaser/templates/changelog-${RELEASE_VERSION%%-*}.tpl"
+          [[ -f "$template" ]] || template=src/jreleaser/templates/changelog.tpl
+          echo "Template of the release notes: $template"
+          ./mvnw -B -ntp jreleaser:release -Drelease.skip-tag=true "-Drelease.previous-tag=$PREVIOUS_TAG" \
+            "-Drelease.changelog-template=$template"
 
       - name: Keep the JReleaser output
         if: ${{ !cancelled() }}
