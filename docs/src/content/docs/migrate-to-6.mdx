@@ -371,7 +371,51 @@ If you overrode `createResponse`, use a customizer or a custom handler instead.
 ### Logging and error trackers
 
 `LoggingService` is internal.
-If you extended it to send exceptions to another system, use an [`ExceptionReporter`](../exception-handling/reporting/).
+If you extended it to send exceptions to another system, use an [`ExceptionReporter`](../exception-handling/reporting/):
+
+```java
+// 5.x
+@Component
+public class ErrorTrackerLoggingService extends LoggingService {
+
+    private final ErrorTracker errorTracker;
+
+    public ErrorTrackerLoggingService(ErrorHandlingProperties properties, LoggingServiceFilter loggingServiceFilter,
+                                      ErrorTracker errorTracker) {
+        super(properties, loggingServiceFilter);
+        this.errorTracker = errorTracker;
+    }
+
+    @Override
+    public void logException(ApiErrorResponse errorResponse, Throwable exception) {
+        super.logException(errorResponse, exception);
+        errorTracker.send(exception);
+    }
+}
+```
+
+```java
+// 6.0
+@Component
+public class ErrorTrackerReporter implements ExceptionReporter {
+
+    private final ErrorTracker errorTracker;
+
+    public ErrorTrackerReporter(ErrorTracker errorTracker) {
+        this.errorTracker = errorTracker;
+    }
+
+    @Override
+    public void report(ErrorContext context, ApiErrorResponse response) {
+        errorTracker.send(context.exception());
+    }
+}
+```
+
+The library still does the logging itself, so there is no call to `super` anymore.
+A `LoggingServiceFilter` only decides what is logged.
+If some exceptions should not be reported either, check that in the reporter.
+
 To change what is logged, use the [logging properties](../configuration/logging/) or a `LoggingServiceFilter`.
 
 You can now have several `LoggingServiceFilter` beans.
