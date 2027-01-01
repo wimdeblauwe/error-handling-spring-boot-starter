@@ -5,6 +5,9 @@ import org.springframework.http.HttpStatusCode;
 /**
  * This interface can be used to contribute Spring beans that can extract
  * a {@link HttpStatusCode} from the exception instance.
+ * <p>
+ * If one of the methods throws an exception, that exception is logged and the status is determined as if this mapper
+ * does not support the exception.
  */
 public interface HttpResponseStatusFromExceptionMapper {
     /**

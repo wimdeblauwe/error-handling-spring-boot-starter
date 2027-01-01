@@ -2,6 +2,8 @@ package io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper;
 
 import io.github.wimdeblauwe.errorhandlingspringbootstarter.ErrorHandlingProperties;
 import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -15,6 +17,8 @@ import java.util.*;
  * This class contains the logic for getting the matching HTTP Status for the given {@link Throwable}.
  */
 public class HttpStatusMapper {
+    private static final Logger LOGGER = LoggerFactory.getLogger(HttpStatusMapper.class);
+
     private final ErrorHandlingProperties properties;
     private final List<HttpResponseStatusFromExceptionMapper> httpResponseStatusFromExceptionMapperList;
 
@@ -48,8 +52,13 @@ public class HttpStatusMapper {
         }
 
         for (HttpResponseStatusFromExceptionMapper statusFromExceptionMapper : httpResponseStatusFromExceptionMapperList) {
-            if (statusFromExceptionMapper.canExtractResponseStatus(exception)) {
-                return Optional.of(statusFromExceptionMapper.getResponseStatus(exception));
+            try {
+                if (statusFromExceptionMapper.canExtractResponseStatus(exception)) {
+                    return Optional.of(statusFromExceptionMapper.getResponseStatus(exception));
+                }
+            } catch (Exception e) {
+                // Continue, so the exception we are handling is still logged and the client still gets a response
+                LOGGER.error("HTTP status mapper {} failed", statusFromExceptionMapper.getClass().getName(), e);
             }
         }
 

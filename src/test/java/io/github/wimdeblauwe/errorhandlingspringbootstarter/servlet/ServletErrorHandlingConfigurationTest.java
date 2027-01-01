@@ -22,11 +22,7 @@ import org.springframework.context.support.DefaultMessageSourceResolvable;
 import org.springframework.core.MethodParameter;
 import org.springframework.core.annotation.AliasFor;
 import org.springframework.core.annotation.Order;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.HttpStatusCode;
-import org.springframework.http.ProblemDetail;
+import org.springframework.http.*;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.access.AccessDeniedException;
@@ -285,6 +281,25 @@ class ServletErrorHandlingConfigurationTest {
                          }
                      })
                      .run(context -> assertHttpStatus(context, new ResponseStatusException(HttpStatus.GONE), HttpStatus.I_AM_A_TEAPOT));
+    }
+
+    @Test
+    void failingStatusMapperIsSkipped() {
+        contextRunner.withBean(HttpResponseStatusFromExceptionMapper.class, () -> new HttpResponseStatusFromExceptionMapper() {
+                         @Override
+                         public boolean canExtractResponseStatus(Throwable exception) {
+                             return true;
+                         }
+
+                         @Override
+                         public HttpStatusCode getResponseStatus(Throwable exception) {
+                             return HttpStatusCode.valueOf(0);
+                         }
+                     })
+                     .run(context -> {
+                         assertHttpStatus(context, new IllegalStateException(), HttpStatus.INTERNAL_SERVER_ERROR);
+                         assertHttpStatus(context, new ResponseStatusException(HttpStatus.GONE), HttpStatus.GONE);
+                     });
     }
 
     @Test
